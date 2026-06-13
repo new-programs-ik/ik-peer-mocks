@@ -84,5 +84,19 @@ This file is the *how we work together* layer on top of it.
     only — NOT wired into the app; OPENAI_API_KEY is local-only, NOT on Vercel.**
     Note: `tsconfig` now has `allowImportingTsExtensions` so node-run scripts can
     import shared `.ts` lib modules with explicit `.ts` extensions.
-- Next in Phase 1: onboarding form (no resume), Onboarding + Quiz agents,
-  consent + delete-my-data.
+- **Phase 2 started — create-a-request flow.**
+  - Migration `0008_request_rls.sql` adds own-row RLS to request & slot
+    (insert/select/update scoped to the caller's learner id; no "read others"
+    policy yet — board/matching come later).
+  - `/request/new` (protected; redirects to `/onboarding` if no learner row):
+    topic, role_domain (taxonomy), target_company, level, interview_types
+    (multi-select jsonb), cross_country_ok, and 3–5 availability windows entered
+    in the learner's timezone, each ≥90 min. Windows are converted to **UTC** in
+    the browser (Intl offset, DST-aware) and stored as `slot` rows (status
+    'open'); request stored with status 'open', expires_at = now()+7d. Inserts
+    run under the user's session (own-row RLS; no service-role key); on slot
+    failure the orphan request is deleted.
+  - `/requests` lists the learner's own requests with windows shown back in their
+    local timezone + expiry countdown. Dashboard links to both.
+  - No matching / board / invitations / emails yet.
+- Deferred in Phase 1: Quiz agent, consent + delete-my-data.

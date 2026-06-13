@@ -72,13 +72,21 @@ export default async function Dashboard({
             <Row label="Status" value={profile.status} />
           </dl>
 
-          <div className="mt-8 text-center">
+          <div className="mt-8 flex flex-col items-center gap-3">
             <Link
-              href="/onboarding"
+              href="/request/new"
               className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90"
             >
-              {ctaLabel}
+              Request a mock
             </Link>
+            <div className="flex gap-4 text-sm">
+              <Link href="/requests" className="text-gray-600 hover:underline dark:text-gray-300">
+                View my requests
+              </Link>
+              <Link href="/onboarding" className="text-gray-600 hover:underline dark:text-gray-300">
+                {ctaLabel}
+              </Link>
+            </div>
           </div>
         </section>
       ) : (
