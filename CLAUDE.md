@@ -33,9 +33,13 @@ This file is the *how we work together* layer on top of it.
 - **Phase 0 complete.** Scaffold + landing page deployed and live on Vercel; Google
   sign-in + a protected dashboard are working (Supabase Auth via `@supabase/ssr`,
   session refresh in `proxy.ts` — Next 16's renamed middleware).
-- **Phase 1 started.** Database foundation landed: full core schema + Row Level
-  Security in `supabase/migrations/0001_core_schema.sql` (run via the Supabase SQL
-  Editor — not yet applied by code). No import logic or UI yet.
-- Next in Phase 1: onboarding form (no resume), one-time CSV import of the existing
-  onboarding export (Section 6 mapping, excluding bucket B), claim-on-sign-in by
-  email, Onboarding + Quiz agents, consent + delete-my-data.
+- **Phase 1 in progress.**
+  - Database schema **applied** to stage (Section-14 model + RLS, migration
+    `supabase/migrations/0001_core_schema.sql`).
+  - Dummy data + importer added (import **not yet run**): `scripts/seed-data/
+    dummy_learners.csv` (~60 fake, diverse learners, human-readable headers) and
+    `scripts/import-learners.ts` (standalone CLI; service-role key from env;
+    header→column map; IANA timezone + domain-taxonomy transforms; idempotent
+    upsert-by-email). Run: `node --env-file=.env.local scripts/import-learners.ts`.
+- Next in Phase 1: onboarding form (no resume), claim-on-sign-in by email,
+  Onboarding + Quiz agents, consent + delete-my-data.
