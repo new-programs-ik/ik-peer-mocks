@@ -70,5 +70,19 @@ This file is the *how we work together* layer on top of it.
     primary_language (common + Other) are now selects (domains already were);
     unknown stored values are preserved. Dropdown contrast bug fixed (explicit
     bg/text on select + options). `language_skill` stays a 1–4 selector.
+  - **AI harness + first agent (Onboarding/Profile).** Reusable `lib/ai/`
+    (`client.ts` = OpenAI client from `OPENAI_API_KEY`, `MODEL="gpt-4o-mini"`;
+    `structured.ts` = `callStructured` → JSON mode, zod-validate, retry once, log
+    token usage). Versioned prompt `prompts/onboarding-agent.v1.ts`. Agent
+    `lib/agents/onboarding.ts` (`normalizeLearner`) → AI result or deterministic
+    fallback (never throws), tagged with source/model/prompt_version/usage.
+    Output: seniority, profile_summary, normalized primary/secondary/role domains
+    (taxonomy), specialties[]. Stored in learner.normalized_profile/normalized_at
+    (migration `0007_normalized_profile.sql`). Run via
+    `scripts/run-onboarding-agent.ts` (service-role key; `--limit N`, `--all`;
+    default = rows where normalized_at IS NULL; idempotent). **Standalone script
+    only — NOT wired into the app; OPENAI_API_KEY is local-only, NOT on Vercel.**
+    Note: `tsconfig` now has `allowImportingTsExtensions` so node-run scripts can
+    import shared `.ts` lib modules with explicit `.ts` extensions.
 - Next in Phase 1: onboarding form (no resume), Onboarding + Quiz agents,
   consent + delete-my-data.
