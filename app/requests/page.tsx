@@ -2,11 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { interviewTypeLabel } from "../request/interview-types";
+import { friendlyTz } from "../request/timezone";
 
 type SlotRow = { request_id: string; start_time: string; end_time: string; status: string };
 type RequestRow = {
   id: string;
   topic: string | null;
+  description: string | null;
   role_domain: string | null;
   target_company: string | null;
   level: string | null;
@@ -66,7 +68,7 @@ export default async function RequestsPage({
   const { data: requests } = await supabase
     .from("request")
     .select(
-      "id, topic, role_domain, target_company, level, interview_types, cross_country_ok, status, created_at, expires_at",
+      "id, topic, description, role_domain, target_company, level, interview_types, cross_country_ok, status, created_at, expires_at",
     )
     .order("created_at", { ascending: false });
 
@@ -105,7 +107,8 @@ export default async function RequestsPage({
         )}
 
         <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-          Times shown in your timezone: <span className="font-medium">{tz}</span>
+          Times shown in your timezone:{" "}
+          <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
         </p>
 
         {reqList.length === 0 ? (
@@ -132,6 +135,12 @@ export default async function RequestsPage({
                     {[r.role_domain, r.level, r.target_company].filter(Boolean).join(" · ") || "—"}
                     {r.cross_country_ok ? " · cross-country OK" : ""}
                   </p>
+
+                  {r.description && (
+                    <p className="mt-3 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-200">
+                      {r.description}
+                    </p>
+                  )}
 
                   {r.interview_types && r.interview_types.length > 0 && (
                     <div className="mt-3 flex flex-wrap gap-2">

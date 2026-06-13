@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { INTERVIEW_TYPES } from "../interview-types";
+import { friendlyTz } from "../timezone";
 
 const DOMAINS = [
   "backend",
@@ -25,7 +26,7 @@ const LEVELS = [
 
 const MIN_WINDOWS = 3;
 const MAX_WINDOWS = 5;
-const MIN_MINUTES = 90;
+const MIN_MINUTES = 60;
 
 type Prefill = {
   learnerId: string;
@@ -88,6 +89,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     prefill.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 
   const [topic, setTopic] = useState("");
+  const [description, setDescription] = useState("");
   const [roleDomain, setRoleDomain] = useState(prefill.role_domain);
   const [targetCompany, setTargetCompany] = useState(prefill.target_company);
   const [level, setLevel] = useState(prefill.level);
@@ -166,6 +168,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
       .insert({
         requester_id: prefill.learnerId,
         topic: topic.trim(),
+        description: description.trim() || null,
         role_domain: roleDomain || null,
         target_company: targetCompany.trim() || null,
         level: level || null,
@@ -222,6 +225,21 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           className={inputClass}
         />
         {errors.topic && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.topic}</p>}
+      </div>
+
+      <div>
+        <label className="block text-sm font-medium">
+          What do you want to focus on? (optional)
+        </label>
+        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+          Topics, target role/company, specific areas to practice.
+        </p>
+        <textarea
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          rows={3}
+          className={`${inputClass} resize-y`}
+        />
       </div>
 
       <div>
@@ -289,7 +307,12 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           </label>
         </div>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-          Times are in your timezone: <span className="font-medium">{tz}</span>
+          Times are in your timezone:{" "}
+          <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
+        </p>
+        <p className="mt-2 rounded-md bg-black/[.03] px-3 py-2 text-xs text-gray-600 dark:bg-white/[.04] dark:text-gray-300">
+          Sessions are designed as 90 minutes — about 45 minutes each, so you both
+          interview one another. You and your match can agree to run shorter or longer.
         </p>
 
         <div className="mt-3 space-y-3">

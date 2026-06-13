@@ -89,13 +89,17 @@ This file is the *how we work together* layer on top of it.
     (insert/select/update scoped to the caller's learner id; no "read others"
     policy yet — board/matching come later).
   - `/request/new` (protected; redirects to `/onboarding` if no learner row):
-    topic, role_domain (taxonomy), target_company, level, interview_types
-    (multi-select jsonb), cross_country_ok, and 3–5 availability windows entered
-    in the learner's timezone, each ≥90 min. Windows are converted to **UTC** in
-    the browser (Intl offset, DST-aware) and stored as `slot` rows (status
-    'open'); request stored with status 'open', expires_at = now()+7d. Inserts
-    run under the user's session (own-row RLS; no service-role key); on slot
-    failure the orphan request is deleted.
+    topic, optional **description** (practice focus; migration
+    `0009_request_description.sql` adds `request.description`), role_domain
+    (taxonomy), target_company, level, interview_types (multi-select jsonb),
+    cross_country_ok, and 3–5 custom availability windows (date + native start/end
+    time inputs) entered in the learner's timezone, each **≥60 min**, with a
+    90-minute session framing note shown. Timezone label shown friendly (e.g.
+    "EST", via `app/request/timezone.ts`) alongside the IANA name. Windows convert
+    to **UTC** in the browser (Intl offset, DST-aware) and store as `slot` rows
+    (status 'open'); request status 'open', expires_at = now()+7d. Inserts run
+    under the user's session (own-row RLS; no service-role key); orphan request
+    deleted if slot insert fails.
   - `/requests` lists the learner's own requests with windows shown back in their
     local timezone + expiry countdown. Dashboard links to both.
   - No matching / board / invitations / emails yet.
