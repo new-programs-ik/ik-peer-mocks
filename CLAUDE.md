@@ -42,15 +42,16 @@ This file is the *how we work together* layer on top of it.
     service-role key from env; header→column map; IANA timezone + domain-taxonomy
     transforms; idempotent upsert-by-email). Source: `scripts/seed-data/
     dummy_learners.csv` (~60 fake, diverse learners).
-  - **Claim-on-sign-in** (migration `0003_claim_policy.sql` added an RLS UPDATE
-    policy, kept in place). Being finalized via migration `0004_claim_function.sql`:
-    a SECURITY DEFINER `claim_learner_row()` that resolves the caller's email from
-    the JWT (top-level OR user_metadata — Google OAuth often nests it) and links
-    the matching unclaimed learner row to auth.uid(). `/dashboard` calls it via
-    `supabase.rpc(...)` under the user's session (NO service-role key in the app).
-    Migration 0004 also adds a TEMPORARY `claim_debug_identity()` for the debug
-    panel. `/dashboard` shows the claimed profile (or a friendly "no record"
-    message) + TEMPORARY diagnostic + DEBUG panel — **remove debug bits + drop
-    `claim_debug_identity()` before launch**; `/auth/callback` is plain exchange.
+  - **Claim-on-sign-in: working and verified** (claim returns 1 row; dashboard
+    shows the claimed profile; RLS confirmed — a user sees only their own row).
+    `/dashboard` calls SECURITY DEFINER `claim_learner_row()` (migration
+    `0004_claim_function.sql`) via `supabase.rpc(...)` under the user's session
+    (NO service-role key in the app); it resolves the caller's email from the JWT
+    (top-level OR user_metadata — Google OAuth nests it) and links the matching
+    unclaimed learner row to auth.uid(). `/auth/callback` is plain exchange.
+    The RLS claim policy from `0003_claim_policy.sql` remains in place.
+  - **Debug scaffolding removed:** dashboard DEBUG panel + RLS diagnostic line
+    gone; migration `0005_drop_claim_debug.sql` drops the temporary
+    `claim_debug_identity()` helper (keeps `claim_learner_row()`).
 - Next in Phase 1: onboarding form (no resume), Onboarding + Quiz agents,
   consent + delete-my-data.
