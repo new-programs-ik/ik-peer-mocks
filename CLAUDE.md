@@ -38,10 +38,15 @@ This file is the *how we work together* layer on top of it.
     `supabase/migrations/0001_core_schema.sql`).
   - Migration `0002_learner_email_unique.sql` adds `UNIQUE(email)` on learner
     (natural identifier for claim-on-sign-in + duplicate backstop).
-  - Dummy data + importer added (import **not yet run**): `scripts/seed-data/
-    dummy_learners.csv` (~60 fake, diverse learners, human-readable headers) and
-    `scripts/import-learners.ts` (standalone CLI; service-role key from env;
-    header→column map; IANA timezone + domain-taxonomy transforms; idempotent
-    upsert-by-email). Run: `node --env-file=.env.local scripts/import-learners.ts`.
-- Next in Phase 1: onboarding form (no resume), claim-on-sign-in by email,
-  Onboarding + Quiz agents, consent + delete-my-data.
+  - Dummy data **imported** to stage via `scripts/import-learners.ts` (CLI;
+    service-role key from env; header→column map; IANA timezone + domain-taxonomy
+    transforms; idempotent upsert-by-email). Source: `scripts/seed-data/
+    dummy_learners.csv` (~60 fake, diverse learners).
+  - **Claim-on-sign-in** added (migration `0003_claim_policy.sql`): one extra RLS
+    UPDATE policy lets a signed-in user set auth_user_id on the unclaimed learner
+    row matching their email. `/auth/callback` performs the claim under the user's
+    session (NO service-role key in the web app). `/dashboard` shows the claimed
+    profile (or a friendly "no record" message) + a TEMPORARY RLS diagnostic
+    ("records visible: N", must be 1) — **remove the diagnostic before launch**.
+- Next in Phase 1: onboarding form (no resume), Onboarding + Quiz agents,
+  consent + delete-my-data.

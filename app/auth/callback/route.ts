@@ -12,6 +12,20 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
+      // Claim-on-sign-in: link this account to its pre-seeded learner row by
+      // email. Runs under the USER's session (not the service-role key) and is
+      // permitted by the "learner_claim_unclaimed" RLS policy. It's idempotent:
+      // on later sign-ins the row is already claimed, so this matches 0 rows.
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (user?.email) {
+        await supabase
+          .from("learner")
+          .update({ auth_user_id: user.id })
+          .eq("email", user.email)
+          .is("auth_user_id", null);
+      }
       return NextResponse.redirect(`${origin}/dashboard`);
     }
   }

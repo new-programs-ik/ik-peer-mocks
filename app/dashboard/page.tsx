@@ -12,21 +12,82 @@ export default async function Dashboard() {
     redirect("/");
   }
 
+  // Select from learner with the user's own session client. Row Level Security
+  // returns ONLY rows this account is allowed to see (its own claimed row), so
+  // this both fetches the profile and proves the isolation (see diagnostic).
+  const { data: learners } = await supabase
+    .from("learner")
+    .select(
+      "full_name, cohort, primary_domain, total_experience_years, timezone, status",
+    );
+
+  const visibleCount = learners?.length ?? 0;
+  const profile = learners?.[0] ?? null;
+
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-6 text-center">
-      <p className="text-lg">
-        You&apos;re signed in as{" "}
-        <span className="font-medium">{user.email}</span>
+    <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+      {profile ? (
+        <section className="w-full max-w-md">
+          <h1 className="text-center text-2xl font-semibold tracking-tight">
+            Your profile
+          </h1>
+          <p className="mt-1 text-center text-sm text-gray-500 dark:text-gray-400">
+            {user.email}
+          </p>
+
+          <dl className="mt-8 divide-y divide-black/[.08] dark:divide-white/[.12]">
+            <Row label="Full name" value={profile.full_name} />
+            <Row label="Cohort" value={profile.cohort} />
+            <Row label="Primary domain" value={profile.primary_domain} />
+            <Row
+              label="Total experience (years)"
+              value={
+                profile.total_experience_years === null
+                  ? null
+                  : String(profile.total_experience_years)
+              }
+            />
+            <Row label="Timezone" value={profile.timezone} />
+            <Row label="Status" value={profile.status} />
+          </dl>
+        </section>
+      ) : (
+        <section className="w-full max-w-md text-center">
+          <h1 className="text-2xl font-semibold tracking-tight">
+            Signed in as {user.email}
+          </h1>
+          <p className="mt-4 text-gray-600 dark:text-gray-300">
+            We don&apos;t have an onboarding record for this email yet — please
+            contact your program team.
+          </p>
+        </section>
+      )}
+
+      {/* TEMPORARY DIAGNOSTIC — remove before launch. Proves RLS isolation: a
+          signed-in user can only ever see their own learner row, so N must be 1
+          for a claimed account (0 if their email isn't in the onboarding data). */}
+      <p className="mt-8 text-center text-xs text-gray-400">
+        [diagnostic] Learner records visible to your account: {visibleCount}
       </p>
 
-      <form action="/auth/signout" method="post">
+      <form action="/auth/signout" method="post" className="mt-8 text-center">
         <button
           type="submit"
-          className="mt-8 rounded-full border border-black/[.12] px-6 py-3 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.18] dark:hover:bg-white/[.06]"
+          className="rounded-full border border-black/[.12] px-6 py-3 text-sm font-medium transition-colors hover:bg-black/[.04] dark:border-white/[.18] dark:hover:bg-white/[.06]"
         >
           Sign out
         </button>
       </form>
     </main>
+  );
+}
+
+// Small presentational helper for one label/value line in the profile list.
+function Row({ label, value }: { label: string; value: string | null }) {
+  return (
+    <div className="flex justify-between gap-4 py-3 text-sm">
+      <dt className="text-gray-500 dark:text-gray-400">{label}</dt>
+      <dd className="text-right font-medium">{value ?? "—"}</dd>
+    </div>
   );
 }
