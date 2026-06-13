@@ -1,15 +1,21 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { filterEligible } from "./eligibility.ts";
 import { scoreCandidate } from "./score.ts";
-import { candidateSeniority, type Learner, type RequestRow, type ScoredCandidate } from "./types.ts";
+import { aiRankCandidates, type ShortlistEntry } from "./ai-score.ts";
+import { candidateSeniority, type Learner, type RequestRow } from "./types.ts";
+import type { Usage } from "../ai/structured.ts";
 
 // SERVER/SCRIPT-ONLY. Uses the service-role key. Never import into client code.
 
 const LEARNER_COLUMNS =
   "id, full_name, country, primary_language, primary_domain, secondary_domain, role_domain, " +
-  "target_domain, total_experience_years, recent_company, target_companies, tech_stack, normalized_profile";
+  "target_domain, total_experience_years, recent_company, recent_title, target_companies, tech_stack, normalized_profile";
 
-// Build a service-role Supabase client (bypasses RLS — server-side only).
+// How many deterministic top candidates the AI re-ranks. Tunable.
+export const AI_SHORTLIST_SIZE = 12;
+
+const NO_USAGE: Usage = { prompt: 0, completion: 0, total: 0 };
+
 export function getServiceClient(): SupabaseClient {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -21,18 +27,48 @@ export function getServiceClient(): SupabaseClient {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
+export type EnrichedMatch = {
+  id: string;
+  name: string | null;
+  domain: string | null;
+  seniority: string;
+  country: string | null;
+  score: number; // deterministic baseline score
+  reasons: string[]; // deterministic reasons
+  confidence?: "high" | "medium" | "low"; // AI only
+  rationale?: string; // AI only
+};
+
 export type FindMatchesResult = {
   request: RequestRow;
   requester: Learner;
   poolSize: number;
   eligibleCount: number;
-  matches: ScoredCandidate[];
+  source: "deterministic" | "ai" | "fallback";
+  usage: Usage;
+  matches: EnrichedMatch[];
 };
 
-// Find ranked matches for a request. Loads the request + requester, takes the
-// whole learner pool (minus the requester) as candidates, applies the hard
-// eligibility filter, scores the survivors, and returns the top `limit`.
-export async function findMatches(requestId: string, limit = 10): Promise<FindMatchesResult> {
+export type FindMatchesOptions = { useAi?: boolean; limit?: number };
+
+function toMatch(entry: ShortlistEntry): EnrichedMatch {
+  const c = entry.learner;
+  return {
+    id: c.id,
+    name: c.full_name,
+    domain: c.primary_domain,
+    seniority: candidateSeniority(c),
+    country: c.country,
+    score: entry.score,
+    reasons: entry.reasons,
+  };
+}
+
+export async function findMatches(
+  requestId: string,
+  options: FindMatchesOptions = {},
+): Promise<FindMatchesResult> {
+  const { useAi = false, limit = 10 } = options;
   const supabase = getServiceClient();
 
   // 1. Request + requester.
@@ -68,30 +104,50 @@ export async function findMatches(requestId: string, limit = 10): Promise<FindMa
   }
   const pool = (poolRows as unknown as Learner[]) ?? [];
 
-  // 3. Hard filter, then soft score.
+  // 3. Hard filter, then deterministic soft score.
   const eligible = filterEligible(requester, request, pool);
-  const scored = eligible.map((c) => {
+  const scored: ShortlistEntry[] = eligible.map((c) => {
     const { score, reasons } = scoreCandidate(requester, request, c);
-    const item: ScoredCandidate = {
-      id: c.id,
-      name: c.full_name,
-      domain: c.primary_domain,
-      seniority: candidateSeniority(c),
-      country: c.country,
-      score,
-      reasons,
-    };
-    return item;
+    return { learner: c, score, reasons };
   });
-
-  // 4. Sort by score desc and take the top `limit`.
   scored.sort((a, b) => b.score - a.score);
 
-  return {
+  const base = {
     request,
     requester,
     poolSize: pool.length,
     eligibleCount: eligible.length,
-    matches: scored.slice(0, limit),
   };
+
+  // Deterministic-only (default).
+  if (!useAi) {
+    return {
+      ...base,
+      source: "deterministic",
+      usage: NO_USAGE,
+      matches: scored.slice(0, limit).map(toMatch),
+    };
+  }
+
+  // AI re-ranking: feed the deterministic top-N as the shortlist.
+  const shortlist = scored.slice(0, AI_SHORTLIST_SIZE);
+  try {
+    const { ranked, usage } = await aiRankCandidates(requester, request, shortlist);
+    const byId = new Map(shortlist.map((e) => [e.learner.id, e]));
+    // ids were validated against the shortlist inside aiRankCandidates.
+    const matches: EnrichedMatch[] = ranked.slice(0, 5).map((m) => {
+      const entry = byId.get(m.candidate_id)!;
+      return { ...toMatch(entry), confidence: m.confidence, rationale: m.rationale };
+    });
+    return { ...base, source: "ai", usage, matches };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn(`[matching] AI re-ranking failed, falling back to deterministic top-5: ${msg}`);
+    return {
+      ...base,
+      source: "fallback",
+      usage: NO_USAGE,
+      matches: shortlist.slice(0, 5).map(toMatch),
+    };
+  }
 }

@@ -11,6 +11,7 @@ export type Learner = {
   target_domain: string | null;
   total_experience_years: number | null;
   recent_company: string | null;
+  recent_title: string | null;
   target_companies: string[] | null;
   tech_stack: string[] | null;
   normalized_profile: unknown;
@@ -44,7 +45,7 @@ const SENIORITY_ORDER = ["junior", "mid", "senior", "staff_plus"];
 // we actually store ({ output: {...} }) and a flat shape, and missing data.
 export function normalizedOutput(
   l: Learner,
-): { seniority?: string; specialties?: string[] } {
+): { seniority?: string; specialties?: string[]; profile_summary?: string } {
   const raw = l.normalized_profile as Record<string, unknown> | null;
   if (!raw || typeof raw !== "object") return {};
   const out = (raw.output as Record<string, unknown>) ?? raw;
@@ -52,7 +53,9 @@ export function normalizedOutput(
   const specialties = Array.isArray(out.specialties)
     ? (out.specialties as unknown[]).map(String)
     : undefined;
-  return { seniority, specialties };
+  const profile_summary =
+    typeof out.profile_summary === "string" ? out.profile_summary : undefined;
+  return { seniority, specialties, profile_summary };
 }
 
 // Fallback seniority bucket from years of experience.

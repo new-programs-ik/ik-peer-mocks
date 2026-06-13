@@ -139,5 +139,19 @@ This file is the *how we work together* layer on top of it.
     from the normalized timezone (Asia/Kolkata→India; the three US zones→United
     States; others logged + left unchanged). Updates ONLY the country column;
     idempotent. Run manually.
+  - **Matching engine — Step 2 (AI scoring, Agent 2).** Versioned prompt
+    `prompts/matching-agent.v1.ts` + `lib/matching/ai-score.ts` (`aiRankCandidates`)
+    reuse the `lib/ai` harness (callStructured, JSON mode, zod-validate, retry once,
+    token logging; MODEL=gpt-4o-mini). It re-ranks the deterministic top-N
+    (`AI_SHORTLIST_SIZE`=12) into a **top-5** with `confidence` (high/medium/low) +
+    `rationale` (≤200 chars), grounded only in the shortlist. Output wrapped as
+    `{matches:[...]}` (JSON-object mode); every returned `candidate_id` is validated
+    against the shortlist (unknown id → whole result invalid → throw).
+    `findMatches(requestId, {useAi, limit})` runs deterministic filter+score, then
+    (if useAi) AI re-ranks; on any AI failure it FALLS BACK to the deterministic
+    top-5. Returns `source` ("deterministic"|"ai"|"fallback") + token `usage`;
+    each match enriched with display fields + AI confidence/rationale + the
+    underlying deterministic score/reasons. Test: `scripts/run-matching.ts --ai`.
+    Server/script-only; OPENAI_API_KEY local-only (NOT on Vercel); no UI yet.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
