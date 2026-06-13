@@ -105,6 +105,17 @@ This file is the *how we work together* layer on top of it.
     move of existing learners onto the four pilot zones (`PILOT_TIMEZONES` in
     `app/request/timezone.ts`: Asia/Kolkata, America/Los_Angeles, America/Chicago,
     America/New_York). Updates ONLY the timezone column; idempotent. Run manually.
+  - **Session limit + edit/delete** (migration `0010_request_limit_and_edit.sql`):
+    `request.max_sessions` (1–3, default 1; CHECK; enforcement deferred to
+    booking) selectable on the form. RLS adds request DELETE (own) and slot
+    UPDATE/DELETE (own, only `status='open'` AND `start_time > now()+24h`).
+    `/request/[id]/edit` lets the owner edit details + open/>24h slots while the
+    request is `open` and has no booked slot; locked/imminent slots shown
+    read-only. Slot edits implemented as replace (insert new + delete old
+    editable). `/requests` shows Edit/Delete (delete blocked if any slot booked;
+    request delete cascades to slots). Availability picker extracted to
+    `app/request/availability.ts` + `availability-picker.tsx` (shared by create +
+    edit). Booking/limit enforcement still deferred.
   - `/requests` lists the learner's own requests with windows shown back in their
     local timezone + expiry countdown. Dashboard links to both.
   - No matching / board / invitations / emails yet.

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
+import { RequestActions } from "../request/request-actions";
 
 type SlotRow = { request_id: string; start_time: string; end_time: string; status: string };
 type RequestRow = {
@@ -14,6 +15,7 @@ type RequestRow = {
   level: string | null;
   interview_types: string[] | null;
   cross_country_ok: boolean | null;
+  max_sessions: number | null;
   status: string | null;
   created_at: string;
   expires_at: string | null;
@@ -68,7 +70,7 @@ export default async function RequestsPage({
   const { data: requests } = await supabase
     .from("request")
     .select(
-      "id, topic, description, role_domain, target_company, level, interview_types, cross_country_ok, status, created_at, expires_at",
+      "id, topic, description, role_domain, target_company, level, interview_types, cross_country_ok, max_sessions, status, created_at, expires_at",
     )
     .order("created_at", { ascending: false });
 
@@ -119,6 +121,7 @@ export default async function RequestsPage({
           <ul className="mt-6 space-y-5">
             {reqList.map((r) => {
               const slots = slotsByReq[r.id] ?? [];
+              const anyBooked = slots.some((s) => s.status !== "open");
               return (
                 <li
                   key={r.id}
@@ -134,6 +137,7 @@ export default async function RequestsPage({
                   <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                     {[r.role_domain, r.level, r.target_company].filter(Boolean).join(" · ") || "—"}
                     {r.cross_country_ok ? " · cross-country OK" : ""}
+                    {` · open to ${r.max_sessions ?? 1} session${(r.max_sessions ?? 1) === 1 ? "" : "s"}`}
                   </p>
 
                   {r.description && (
@@ -172,7 +176,14 @@ export default async function RequestsPage({
                     </ul>
                   </div>
 
-                  <p className="mt-4 text-xs text-gray-400">{expiresLabel(r.expires_at)}</p>
+                  <div className="mt-4 flex items-center justify-between">
+                    <p className="text-xs text-gray-400">{expiresLabel(r.expires_at)}</p>
+                    <RequestActions
+                      requestId={r.id}
+                      status={r.status ?? "open"}
+                      anyBooked={anyBooked}
+                    />
+                  </div>
                 </li>
               );
             })}
