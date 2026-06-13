@@ -119,7 +119,16 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
 
     if (reqErr || !req) {
       setSaving(false);
-      setErrors({ windows: {}, form: `Could not create request: ${reqErr?.message ?? "unknown error"}` });
+      const msg = reqErr?.message ?? "";
+      if (msg.includes("open_request_limit_reached")) {
+        setErrors({
+          windows: {},
+          form:
+            "You already have 3 open requests — the maximum. Close or delete one (or wait for it to be booked or expire) before posting another.",
+        });
+      } else {
+        setErrors({ windows: {}, form: `Could not create request: ${msg || "unknown error"}` });
+      }
       return;
     }
 

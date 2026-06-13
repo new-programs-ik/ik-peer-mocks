@@ -1,6 +1,11 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import RequestForm from "./request-form";
+import { Card } from "@/components/ui/card";
+import { buttonClasses } from "@/components/ui/button";
+
+const MAX_OPEN_REQUESTS = 3;
 
 // Protected create-a-request page. Requires a learner row; if none, send the
 // user to onboarding (create mode) first.
@@ -21,6 +26,36 @@ export default async function NewRequest() {
 
   if (!learner) {
     redirect("/onboarding");
+  }
+
+  // Cap: at most 3 OPEN requests at a time (own-row select; the DB trigger is the
+  // ultimate backstop). Show a friendly message instead of the form if at limit.
+  const { count: openCount } = await supabase
+    .from("request")
+    .select("id", { count: "exact", head: true })
+    .eq("requester_id", learner.id)
+    .eq("status", "open");
+
+  if ((openCount ?? 0) >= MAX_OPEN_REQUESTS) {
+    return (
+      <main className="mx-auto w-full max-w-lg px-6 py-16">
+        <Card className="text-center">
+          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+            You&apos;ve reached the limit of {MAX_OPEN_REQUESTS} open requests
+          </h1>
+          <p className="mt-3 text-sm text-muted">
+            You can have up to {MAX_OPEN_REQUESTS} open mock-interview requests at a time.
+            Close or delete one — or wait for it to be booked or to expire — to free up a
+            slot, then come back to post another.
+          </p>
+          <div className="mt-6 flex justify-center">
+            <Link href="/requests" className={buttonClasses("primary", "sm")}>
+              View your requests
+            </Link>
+          </div>
+        </Card>
+      </main>
+    );
   }
 
   const np = learner.normalized_profile as { output?: { seniority?: string } } | null;

@@ -1,0 +1,31 @@
+import type { ConfidenceLabel } from "@/lib/matching/confidence";
+
+// One open request shown as a selectable tab.
+export type RequestTab = {
+  id: string;
+  topic: string | null;
+  role_domain: string | null;
+  level: string | null;
+  interview_types: string[] | null;
+};
+
+// A match as rendered in the UI (serializable; returned by the server action).
+export type UiMatch = {
+  id: string;
+  name: string | null;
+  domain: string | null;
+  seniority: string;
+  country: string | null;
+  reasons: string[];
+  rawScore: number;
+  normalizedDeterministic: number;
+  aiRelevance: number | null;
+  finalScore: number;
+  confidence: ConfidenceLabel;
+  rationale: string | null;
+};
+
+// Result of loading one request's matches on demand.
+export type LoadResult =
+  | { ok: true; source: "deterministic" | "ai" | "fallback"; matches: UiMatch[] }
+  | { ok: false; kind: "not_found" | "error"; message?: string };

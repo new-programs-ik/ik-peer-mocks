@@ -189,5 +189,17 @@ This file is the *how we work together* layer on top of it.
     levels), rationale; AI path sorts by finalScore desc. Badge supports four
     levels (green/blue/amber/gray, AA) + cards show "Label · score". `--ai` script
     prints AI/det/final/label breakdown + MAX_DETERMINISTIC_SCORE.
+  - **Open-request cap (3) + per-request matches.** Migration
+    `0011_open_request_cap.sql`: BEFORE INSERT trigger `enforce_open_request_limit`
+    raises `open_request_limit_reached` if a learner already has 3 `status='open'`
+    requests (only open counts; SECURITY DEFINER). `/request/new` checks the count
+    first and shows a friendly Card (link to `/requests`) instead of the form at
+    the limit, and catches the DB error on submit. `/matches` rebuilt as a
+    per-request browser: server lists the learner's OPEN requests (own-row) as
+    selectable tabs; `MatchesBrowser` (client) loads each request's matches **on
+    demand** via a `loadMatches` server action (ownership-checked `getMatchesForOwner`),
+    auto-loading the first and caching per request (one AI call at a time), with a
+    skeleton while loading and the polished match cards (extracted to
+    `match-card.tsx`). Designed empty state when no open requests.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
