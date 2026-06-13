@@ -87,6 +87,10 @@ export default async function Dashboard({
                 {ctaLabel}
               </Link>
             </div>
+            {/* Temporary verification link — matching has no polished UI yet. */}
+            <Link href="/matches" className="text-sm text-gray-500 underline">
+              View matches (temporary)
+            </Link>
           </div>
         </section>
       ) : (

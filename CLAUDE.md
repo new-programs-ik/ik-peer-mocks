@@ -152,6 +152,17 @@ This file is the *how we work together* layer on top of it.
     top-5. Returns `source` ("deterministic"|"ai"|"fallback") + token `usage`;
     each match enriched with display fields + AI confidence/rationale + the
     underlying deterministic score/reasons. Test: `scripts/run-matching.ts --ai`.
-    Server/script-only; OPENAI_API_KEY local-only (NOT on Vercel); no UI yet.
+    Server/script-only; never imported into client code.
+  - **Matching — Step 3a (LIVE in the app, plain page).** `app/matches/get-matches.ts`
+    (SERVER-ONLY) resolves the request (explicit `?request=` id or the user's most
+    recent open request), enforces ownership (loads via the USER session client —
+    own-row RLS — AND asserts `requester_id == caller's learner id`), then runs
+    `findMatches(rid, {useAi:true, limit:5})` (service-role engine). `/matches`
+    (protected; redirects to `/onboarding` if no learner row) renders the top-5 as
+    **plain unstyled text** (rank, name, domain, seniority, country, AI confidence
+    + rationale, baseline reasons) plus source (AI vs FALLBACK) + token usage; plain
+    empty/error states. Temporary dashboard link added. **Vercel needs two
+    server-side env vars (NOT NEXT_PUBLIC): `OPENAI_API_KEY` and
+    `SUPABASE_SERVICE_ROLE_KEY`.** Design/polish + invite/booking are later steps.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
