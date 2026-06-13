@@ -161,8 +161,21 @@ This file is the *how we work together* layer on top of it.
     (protected; redirects to `/onboarding` if no learner row) renders the top-5 as
     **plain unstyled text** (rank, name, domain, seniority, country, AI confidence
     + rationale, baseline reasons) plus source (AI vs FALLBACK) + token usage; plain
-    empty/error states. Temporary dashboard link added. **Vercel needs two
-    server-side env vars (NOT NEXT_PUBLIC): `OPENAI_API_KEY` and
-    `SUPABASE_SERVICE_ROLE_KEY`.** Design/polish + invite/booking are later steps.
+    empty/error states. **Vercel needs two server-side env vars (NOT NEXT_PUBLIC):
+    `OPENAI_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.**
+  - **Matching — Step 3b (design foundations + polished /matches).** Design tokens
+    in `app/globals.css` (calm teal brand + slate neutrals + semantic
+    success/warning/danger + confidence high/med/low; light+dark via CSS vars
+    mapped in `@theme inline`; WCAG AA; body now uses Geist not Arial). Reusable
+    presentational components in `components/ui/`: `Button` (primary/secondary/
+    subtle + sizes + disabled, plus `buttonClasses` for link styling), `Card`,
+    `Badge` (confidence, color + dot), `Avatar` (deterministic initials), `Tag`,
+    `cn` helper. `/matches` rebuilt: page shell streams a Suspense **skeleton**
+    while matching runs, then `matches-list.tsx` renders header sub-line + match
+    **Cards** (avatar, name, role·seniority·country, confidence Badge, AI
+    rationale, reason Tags, rank, disabled **Invite** = visual-only "coming soon");
+    designed empty/not-found/error states; responsive single-column. Same
+    ownership-checked `getMatchesForOwner` data flow as 3a (logic unchanged).
+    Dashboard entry point restyled. Tokens/components are the app-wide template.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

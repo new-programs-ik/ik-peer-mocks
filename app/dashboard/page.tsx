@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { buttonClasses } from "@/components/ui/button";
 
 // Protected page. If there is no signed-in user, bounce to the landing page.
 export default async function Dashboard({
@@ -87,9 +88,8 @@ export default async function Dashboard({
                 {ctaLabel}
               </Link>
             </div>
-            {/* Temporary verification link — matching has no polished UI yet. */}
-            <Link href="/matches" className="text-sm text-gray-500 underline">
-              View matches (temporary)
+            <Link href="/matches" className={buttonClasses("secondary", "sm")}>
+              View suggested matches
             </Link>
           </div>
         </section>
