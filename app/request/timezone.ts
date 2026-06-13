@@ -24,3 +24,17 @@ const FRIENDLY: Record<string, string> = {
 export function friendlyTz(iana: string): string {
   return FRIENDLY[iana] ?? iana;
 }
+
+// Country derived from a pilot timezone. Returns null for any timezone that
+// isn't one of the four pilot zones (caller should leave such rows unchanged).
+export function countryForTimezone(tz: string): string | null {
+  if (tz === PILOT_TIMEZONES.india) return "India";
+  if (
+    tz === PILOT_TIMEZONES.pacific ||
+    tz === PILOT_TIMEZONES.central ||
+    tz === PILOT_TIMEZONES.eastern
+  ) {
+    return "United States";
+  }
+  return null;
+}

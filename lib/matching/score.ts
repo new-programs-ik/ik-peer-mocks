@@ -8,15 +8,22 @@ import {
 
 // ---- Tunable weights (all in one place) ------------------------------------
 export const WEIGHTS = {
-  DOMAIN_PRIMARY: 50, // request domain == candidate primary domain
-  DOMAIN_SECONDARY: 25, // == candidate secondary domain
-  DOMAIN_ROLE: 20, // == candidate role domain
-  SENIORITY_EQUAL: 30, // same seniority bucket
-  SENIORITY_STEP_PENALTY: 10, // subtracted per step of seniority gap (never below 0)
-  TARGET_COMPANY: 20, // shares a target/recent company with the request
+  // Domain is the strongest signal. Primary-domain and role-domain matches are
+  // scored independently (a candidate can earn both). Secondary domain = 0.
+  DOMAIN_PRIMARY: 60, // request.role_domain == candidate.primary_domain
+  ROLE_MATCH: 50, // request.role_domain == candidate.role_domain
+
+  // Seniority: asymmetric soft preference (never excludes).
+  SENIORITY_EQUAL: 30, // same bucket
+  SENIORITY_OVER_STEP: 3, // candidate MORE senior: tiny penalty per step above
+  SENIORITY_UNDER_STEP: 12, // candidate MORE junior: real penalty per step below
+
+  // Tech/skills overlap: strong — below domain/role, clearly above company/language.
+  TECH_OVERLAP_EACH: 12, // per overlapping skill/keyword
+  TECH_OVERLAP_MAX: 40, // cap on tech-overlap contribution
+
+  TARGET_COMPANY: 8, // shares a target/recent company (lighter signal)
   LANGUAGE: 10, // same primary language as the requester
-  TECH_OVERLAP_EACH: 5, // per overlapping skill/tech keyword
-  TECH_OVERLAP_MAX: 20, // cap on tech-overlap contribution
 };
 
 const norm = (s: unknown): string => String(s ?? "").trim().toLowerCase();
@@ -29,35 +36,63 @@ export function scoreCandidate(
   let score = 0;
   const reasons: string[] = [];
 
-  // --- Domain alignment (best single match wins) ---
+  // --- Domain alignment: primary and role scored independently; secondary = 0 ---
   const rd = request.role_domain;
   if (rd) {
     if (candidate.primary_domain === rd) {
       score += WEIGHTS.DOMAIN_PRIMARY;
       reasons.push(`Same primary domain (${rd})`);
-    } else if (candidate.secondary_domain === rd) {
-      score += WEIGHTS.DOMAIN_SECONDARY;
-      reasons.push(`Shares secondary domain (${rd})`);
-    } else if (candidate.role_domain === rd) {
-      score += WEIGHTS.DOMAIN_ROLE;
+    }
+    if (candidate.role_domain === rd) {
+      score += WEIGHTS.ROLE_MATCH;
       reasons.push(`Same role domain (${rd})`);
     }
   }
 
-  // --- Seniority closeness (SOFT — never excludes) ---
+  // --- Seniority closeness (ASYMMETRIC soft preference — never excludes) ---
   const reqIdx = seniorityIndex(request.level);
   const candSen = candidateSeniority(candidate);
   const candIdx = seniorityIndex(candSen);
   if (reqIdx >= 0 && candIdx >= 0) {
-    const gap = Math.abs(reqIdx - candIdx);
-    const senScore = Math.max(0, WEIGHTS.SENIORITY_EQUAL - gap * WEIGHTS.SENIORITY_STEP_PENALTY);
-    if (senScore > 0) {
-      score += senScore;
-      reasons.push(gap === 0 ? `Seniority match (${candSen})` : `Close seniority (${candSen})`);
+    const gap = candIdx - reqIdx; // >0 candidate more senior, <0 more junior
+    let senScore: number;
+    let label: string;
+    if (gap === 0) {
+      senScore = WEIGHTS.SENIORITY_EQUAL;
+      label = `Equal seniority (${candSen})`;
+    } else if (gap > 0) {
+      senScore = Math.max(0, WEIGHTS.SENIORITY_EQUAL - gap * WEIGHTS.SENIORITY_OVER_STEP);
+      label = `More senior (great) (${candSen})`;
+    } else {
+      senScore = Math.max(0, WEIGHTS.SENIORITY_EQUAL - Math.abs(gap) * WEIGHTS.SENIORITY_UNDER_STEP);
+      label = `More junior (less ideal) (${candSen})`;
     }
+    score += senScore;
+    reasons.push(label);
   }
 
-  // --- Target company overlap ---
+  // --- Tech / specialty overlap (strong) ---
+  const candTerms = new Set(
+    [...(candidate.tech_stack ?? []), ...(normalizedOutput(candidate).specialties ?? [])]
+      .map(norm)
+      .filter(Boolean),
+  );
+  const matched = new Set<string>();
+  for (const t of (requester.tech_stack ?? []).map(norm)) {
+    if (t && candTerms.has(t)) matched.add(t);
+  }
+  const topic = norm(request.topic);
+  if (topic) {
+    for (const term of candTerms) {
+      if (term.length >= 3 && topic.includes(term)) matched.add(term);
+    }
+  }
+  if (matched.size > 0) {
+    score += Math.min(WEIGHTS.TECH_OVERLAP_MAX, matched.size * WEIGHTS.TECH_OVERLAP_EACH);
+    reasons.push(`Strong skills overlap (${[...matched].slice(0, 3).join(", ")})`);
+  }
+
+  // --- Target company overlap (lighter) ---
   const tc = norm(request.target_company);
   if (tc) {
     const companies = [candidate.recent_company, ...(candidate.target_companies ?? [])]
@@ -74,29 +109,6 @@ export function scoreCandidate(
   if (reqLang && norm(candidate.primary_language) === reqLang) {
     score += WEIGHTS.LANGUAGE;
     reasons.push(`Same language (${requester.primary_language})`);
-  }
-
-  // --- Tech / specialty overlap ---
-  const candTerms = new Set(
-    [...(candidate.tech_stack ?? []), ...(normalizedOutput(candidate).specialties ?? [])]
-      .map(norm)
-      .filter(Boolean),
-  );
-  const matched = new Set<string>();
-  // Overlap with the requester's own tech stack.
-  for (const t of (requester.tech_stack ?? []).map(norm)) {
-    if (t && candTerms.has(t)) matched.add(t);
-  }
-  // Overlap with keywords mentioned in the request topic.
-  const topic = norm(request.topic);
-  if (topic) {
-    for (const term of candTerms) {
-      if (term.length >= 3 && topic.includes(term)) matched.add(term);
-    }
-  }
-  if (matched.size > 0) {
-    score += Math.min(WEIGHTS.TECH_OVERLAP_MAX, matched.size * WEIGHTS.TECH_OVERLAP_EACH);
-    reasons.push(`Overlapping skills (${[...matched].slice(0, 3).join(", ")})`);
   }
 
   return { score, reasons };

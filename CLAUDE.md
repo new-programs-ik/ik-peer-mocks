@@ -120,15 +120,24 @@ This file is the *how we work together* layer on top of it.
     local timezone + expiry countdown. Dashboard links to both.
   - **Matching engine — Step 1 (deterministic, no AI/UI).** `lib/matching/`:
     `eligibility.ts` (hard filter — excludes self; respects `cross_country_ok` by
-    requiring same country when false), `score.ts` (soft baseline ranking with
-    tunable `WEIGHTS`: domain alignment, seniority closeness [SOFT, never
-    excludes], target-company overlap, language match, tech/specialty overlap),
-    `types.ts` (reads onboarding seniority/specialties from BOTH nested
+    requiring same country when false), `score.ts` (soft ranking with tunable
+    `WEIGHTS`), `types.ts` (reads onboarding seniority/specialties from BOTH nested
     `normalized_profile.output` and flat shapes; year-based seniority fallback),
     `index.ts` `findMatches(requestId, limit=10)` (service-role client; whole
     learner pool minus requester → filter → score → top N; returns pool/eligible
     counts). Test via `scripts/run-matching.ts` (service-role key; optional
     request-id arg, else most recent open request). Server/script-only — never
     imported into client code. Availability/interview-type not yet factors.
+  - **Re-tuned weights:** domain is strongest — primary-domain match and
+    role-domain match scored **independently** (secondary domain = 0); tech/skills
+    overlap is strong (below domain/role, above company/language); seniority is an
+    **asymmetric** soft preference (equal best, more-senior ~nearly equal,
+    more-junior penalized the further below); target company lowered to ~8,
+    language ~10. `app/request/timezone.ts` gains `countryForTimezone()`.
+  - `scripts/fix-country-from-timezone.ts` (standalone CLI, service-role key):
+    one-time correction of stale `country` values (e.g. "UK") by deriving country
+    from the normalized timezone (Asia/Kolkata→India; the three US zones→United
+    States; others logged + left unchanged). Updates ONLY the country column;
+    idempotent. Run manually.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
