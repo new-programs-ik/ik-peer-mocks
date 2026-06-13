@@ -84,12 +84,19 @@ export default async function Dashboard({
       ) : (
         <section className="w-full max-w-md text-center">
           <h1 className="text-2xl font-semibold tracking-tight">
-            Signed in as {user.email}
+            Welcome, {user.email}
           </h1>
           <p className="mt-4 text-gray-600 dark:text-gray-300">
-            We don&apos;t have an onboarding record for this email yet — please
-            contact your program team.
+            Let&apos;s set up your profile so peers can match with you.
           </p>
+          <div className="mt-8">
+            <Link
+              href="/onboarding"
+              className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90"
+            >
+              Create your profile
+            </Link>
+          </div>
         </section>
       )}
 

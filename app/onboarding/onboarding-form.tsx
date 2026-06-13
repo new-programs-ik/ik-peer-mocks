@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import { COUNTRIES, LANGUAGES } from "./options";
 
 // Fixed domain taxonomy — must match the importer (scripts/import-learners.ts).
 const DOMAINS = [
@@ -46,12 +47,31 @@ export type Learner = {
 const s = (v: string | null) => v ?? "";
 const list = (v: string[] | null) => (v ? v.join(", ") : "");
 
-export default function OnboardingForm({ learner }: { learner: Learner }) {
+// The IANA timezone list from the browser, typed defensively (older runtimes
+// may not have supportedValuesOf).
+function getTimezones(): string[] {
+  const intl = Intl as { supportedValuesOf?: (key: string) => string[] };
+  try {
+    return intl.supportedValuesOf ? intl.supportedValuesOf("timeZone") : [];
+  } catch {
+    return [];
+  }
+}
+
+export default function OnboardingForm({
+  learner,
+  mode,
+  suggestedName,
+}: {
+  learner: Learner;
+  mode: "edit" | "create";
+  suggestedName: string | null;
+}) {
   const router = useRouter();
   const supabase = createClient();
 
   const [form, setForm] = useState({
-    full_name: s(learner.full_name),
+    full_name: s(learner.full_name) || (suggestedName ?? ""),
     country: s(learner.country),
     timezone: s(learner.timezone),
     primary_language: s(learner.primary_language),
@@ -72,6 +92,13 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
     tech_stack: list(learner.tech_stack),
     education: s(learner.education),
   });
+
+  // Timezones populate on the client (after hydration) to avoid a server/client
+  // mismatch; the current value is always shown via SelectField's fallback.
+  const [timezones, setTimezones] = useState<string[]>([]);
+  useEffect(() => {
+    setTimezones(getTimezones());
+  }, []);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -130,7 +157,7 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
 
     const patch = {
       full_name: form.full_name.trim(),
-      country: orNull(form.country),
+      country: form.country || null,
       timezone: form.timezone.trim(),
       primary_language: form.primary_language.trim(),
       language_skill: form.language_skill === "" ? null : Number(form.language_skill),
@@ -172,44 +199,51 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
 
       {/* Read-only, managed by IK */}
       <div className="rounded-md border border-black/[.08] bg-black/[.02] p-4 text-sm dark:border-white/[.12] dark:bg-white/[.03]">
-        <p className="text-gray-500 dark:text-gray-400">
-          Managed by IK (read-only):
-        </p>
+        <p className="text-gray-500 dark:text-gray-400">Managed by IK (read-only):</p>
         <p className="mt-1">
           <span className="font-medium">Email:</span> {learner.email ?? "—"}
-          {"   "}
           <span className="ml-4 font-medium">Cohort:</span> {learner.cohort ?? "—"}
         </p>
       </div>
 
       <Text label="Full name" field="full_name" value={form.full_name} set={set} error={errors.full_name} />
-      <Text label="Country" field="country" value={form.country} set={set} />
-      <Text
+
+      <SelectField
+        label="Country"
+        field="country"
+        value={form.country}
+        set={set}
+        options={COUNTRIES}
+        allowBlank
+      />
+      <SelectField
         label="Timezone (IANA, e.g. America/Los_Angeles)"
         field="timezone"
         value={form.timezone}
         set={set}
+        options={timezones}
         error={errors.timezone}
       />
-      <Text
+      <SelectField
         label="Primary coding language"
         field="primary_language"
         value={form.primary_language}
         set={set}
+        options={LANGUAGES}
         error={errors.primary_language}
       />
 
-      <Field label="Experience with primary language (1–4)" error={undefined}>
+      <Field label="Experience with primary language (1–4: beginner → expert)">
         <select
           value={form.language_skill}
           onChange={(e) => set("language_skill", e.target.value)}
           className={selectClass}
         >
-          <option value="">—</option>
-          <option value="1">1</option>
-          <option value="2">2</option>
-          <option value="3">3</option>
-          <option value="4">4</option>
+          <option className={optionClass} value="">—</option>
+          <option className={optionClass} value="1">1 — Beginner</option>
+          <option className={optionClass} value="2">2</option>
+          <option className={optionClass} value="3">3</option>
+          <option className={optionClass} value="4">4 — Expert</option>
         </select>
       </Field>
 
@@ -221,13 +255,13 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
         error={errors.total_experience_years}
       />
 
-      <DomainSelect
+      <SelectField
         label="Primary domain"
         field="primary_domain"
         value={form.primary_domain}
         set={set}
+        options={DOMAINS}
         error={errors.primary_domain}
-        allowBlank={false}
       />
       <NumberField
         label="Years in primary domain"
@@ -236,10 +270,10 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
         set={set}
         error={errors.primary_domain_years}
       />
-      <DomainSelect label="Secondary domain" field="secondary_domain" value={form.secondary_domain} set={set} allowBlank />
-      <DomainSelect label="Primary domain of recent role" field="role_domain" value={form.role_domain} set={set} allowBlank />
+      <SelectField label="Secondary domain" field="secondary_domain" value={form.secondary_domain} set={set} options={DOMAINS} allowBlank />
+      <SelectField label="Primary domain of recent role" field="role_domain" value={form.role_domain} set={set} options={DOMAINS} allowBlank />
 
-      <Field label="Interested in switching domains?" error={undefined}>
+      <Field label="Interested in switching domains?">
         <label className="flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -250,24 +284,14 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
           Yes, I want to switch domains
         </label>
       </Field>
-      <DomainSelect label="Target domain (if switching)" field="target_domain" value={form.target_domain} set={set} allowBlank />
+      <SelectField label="Target domain (if switching)" field="target_domain" value={form.target_domain} set={set} options={DOMAINS} allowBlank />
 
       <Text label="Most recent company" field="recent_company" value={form.recent_company} set={set} />
       <Text label="Title at this company" field="recent_title" value={form.recent_title} set={set} />
       <Text label="Level of this role" field="recent_level" value={form.recent_level} set={set} />
 
-      <Text
-        label="Target companies (comma-separated)"
-        field="target_companies"
-        value={form.target_companies}
-        set={set}
-      />
-      <Text
-        label="Tech stack (comma-separated)"
-        field="tech_stack"
-        value={form.tech_stack}
-        set={set}
-      />
+      <Text label="Target companies (comma-separated)" field="target_companies" value={form.target_companies} set={set} />
+      <Text label="Tech stack (comma-separated)" field="tech_stack" value={form.tech_stack} set={set} />
       <Text label="Formal training / education" field="education" value={form.education} set={set} />
 
       <div className="flex items-center gap-4 pt-2">
@@ -276,7 +300,7 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
           disabled={saving}
           className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
         >
-          {saving ? "Saving…" : "Confirm profile"}
+          {saving ? "Saving…" : mode === "create" ? "Create profile" : "Confirm profile"}
         </button>
         <a href="/dashboard" className="text-sm text-gray-500 hover:underline dark:text-gray-400">
           Cancel
@@ -286,11 +310,16 @@ export default function OnboardingForm({ learner }: { learner: Learner }) {
   );
 }
 
-// ---- small presentational helpers ----
-const inputClass =
-  "mt-1 w-full rounded-md border border-black/[.15] bg-transparent px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
-const selectClass = inputClass;
+// ---- shared styling ----
+const fieldBase =
+  "mt-1 w-full rounded-md border border-black/[.15] px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
+const inputClass = `${fieldBase} bg-transparent`;
+// Explicit background + text color so the open dropdown menu and its options are
+// always readable (fixes white-on-white options).
+const selectClass = `${fieldBase} bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100`;
+const optionClass = "bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100";
 
+// ---- small presentational helpers ----
 function Field({
   label,
   error,
@@ -326,12 +355,7 @@ function Text({
 }) {
   return (
     <Field label={label} error={error}>
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => set(field, e.target.value)}
-        className={inputClass}
-      />
+      <input type="text" value={value} onChange={(e) => set(field, e.target.value)} className={inputClass} />
     </Field>
   );
 }
@@ -362,11 +386,14 @@ function NumberField({
   );
 }
 
-function DomainSelect({
+// Generic single-select. If the stored value isn't in `options`, it's preserved
+// by prepending it as a selectable option (so existing data is never lost).
+function SelectField({
   label,
   field,
   value,
   set,
+  options,
   error,
   allowBlank,
 }: {
@@ -374,17 +401,28 @@ function DomainSelect({
   field: string;
   value: string;
   set: SetFn;
+  options: string[];
   error?: string;
-  allowBlank: boolean;
+  allowBlank?: boolean;
 }) {
+  const opts = value && !options.includes(value) ? [value, ...options] : options;
   return (
     <Field label={label} error={error}>
       <select value={value} onChange={(e) => set(field, e.target.value)} className={selectClass}>
-        {allowBlank && <option value="">—</option>}
-        {!allowBlank && value === "" && <option value="">Select…</option>}
-        {DOMAINS.map((d) => (
-          <option key={d} value={d}>
-            {d}
+        {allowBlank ? (
+          <option className={optionClass} value="">
+            —
+          </option>
+        ) : (
+          value === "" && (
+            <option className={optionClass} value="">
+              Select…
+            </option>
+          )
+        )}
+        {opts.map((o) => (
+          <option key={o} className={optionClass} value={o}>
+            {o}
           </option>
         ))}
       </select>
