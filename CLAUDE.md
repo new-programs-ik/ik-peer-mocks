@@ -53,5 +53,13 @@ This file is the *how we work together* layer on top of it.
   - **Debug scaffolding removed:** dashboard DEBUG panel + RLS diagnostic line
     gone; migration `0005_drop_claim_debug.sql` drops the temporary
     `claim_debug_identity()` helper (keeps `claim_learner_row()`).
+  - **Onboarding form built** (`/onboarding`): a claimed learner reviews/edits
+    their pre-filled profile (domain fields use the fixed taxonomy dropdown;
+    target_companies/tech_stack are comma-separated → jsonb; email/cohort
+    read-only) and confirms. Save UPDATEs their own row under the session client
+    (own-row UPDATE policy; no service-role key) and sets `status='active'` — an
+    engagement marker, NOT a matchability gate (every imported learner is always
+    a match candidate). Dashboard links to it ("Review & confirm" / "Update your
+    profile" when already active) and shows a success banner after saving.
 - Next in Phase 1: onboarding form (no resume), Onboarding + Quiz agents,
   consent + delete-my-data.

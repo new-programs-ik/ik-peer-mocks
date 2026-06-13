@@ -1,8 +1,15 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 
 // Protected page. If there is no signed-in user, bounce to the landing page.
-export default async function Dashboard() {
+export default async function Dashboard({
+  searchParams,
+}: {
+  searchParams: Promise<{ updated?: string }>;
+}) {
+  const { updated } = await searchParams;
+
   const supabase = await createClient();
   const {
     data: { user },
@@ -27,8 +34,19 @@ export default async function Dashboard() {
 
   const profile = learners?.[0] ?? null;
 
+  const ctaLabel =
+    profile?.status === "active"
+      ? "Update your profile"
+      : "Review & confirm your profile";
+
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+      {updated === "1" && (
+        <p className="mb-6 w-full max-w-md rounded-md bg-green-50 px-4 py-3 text-center text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
+          Your profile has been confirmed.
+        </p>
+      )}
+
       {profile ? (
         <section className="w-full max-w-md">
           <h1 className="text-center text-2xl font-semibold tracking-tight">
@@ -53,6 +71,15 @@ export default async function Dashboard() {
             <Row label="Timezone" value={profile.timezone} />
             <Row label="Status" value={profile.status} />
           </dl>
+
+          <div className="mt-8 text-center">
+            <Link
+              href="/onboarding"
+              className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90"
+            >
+              {ctaLabel}
+            </Link>
+          </div>
         </section>
       ) : (
         <section className="w-full max-w-md text-center">

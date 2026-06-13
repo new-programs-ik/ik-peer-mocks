@@ -1,0 +1,393 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/utils/supabase/client";
+
+// Fixed domain taxonomy — must match the importer (scripts/import-learners.ts).
+const DOMAINS = [
+  "backend",
+  "frontend",
+  "fullstack",
+  "data_ml",
+  "mobile",
+  "devops",
+  "product",
+  "other",
+];
+
+// The learner fields this form reads/writes (plus id for the update filter and
+// the read-only email/cohort/status).
+export type Learner = {
+  id: string;
+  email: string | null;
+  cohort: string | null;
+  status: string | null;
+  full_name: string | null;
+  country: string | null;
+  timezone: string | null;
+  primary_language: string | null;
+  language_skill: number | null;
+  total_experience_years: number | null;
+  primary_domain: string | null;
+  primary_domain_years: number | null;
+  secondary_domain: string | null;
+  role_domain: string | null;
+  wants_switch: boolean | null;
+  target_domain: string | null;
+  recent_company: string | null;
+  recent_title: string | null;
+  recent_level: string | null;
+  target_companies: string[] | null;
+  tech_stack: string[] | null;
+  education: string | null;
+};
+
+const s = (v: string | null) => v ?? "";
+const list = (v: string[] | null) => (v ? v.join(", ") : "");
+
+export default function OnboardingForm({ learner }: { learner: Learner }) {
+  const router = useRouter();
+  const supabase = createClient();
+
+  const [form, setForm] = useState({
+    full_name: s(learner.full_name),
+    country: s(learner.country),
+    timezone: s(learner.timezone),
+    primary_language: s(learner.primary_language),
+    language_skill: learner.language_skill === null ? "" : String(learner.language_skill),
+    total_experience_years:
+      learner.total_experience_years === null ? "" : String(learner.total_experience_years),
+    primary_domain: s(learner.primary_domain),
+    primary_domain_years:
+      learner.primary_domain_years === null ? "" : String(learner.primary_domain_years),
+    secondary_domain: s(learner.secondary_domain),
+    role_domain: s(learner.role_domain),
+    wants_switch: learner.wants_switch === true,
+    target_domain: s(learner.target_domain),
+    recent_company: s(learner.recent_company),
+    recent_title: s(learner.recent_title),
+    recent_level: s(learner.recent_level),
+    target_companies: list(learner.target_companies),
+    tech_stack: list(learner.tech_stack),
+    education: s(learner.education),
+  });
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  function set(field: string, value: string | boolean) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  // empty string -> null; otherwise non-negative integer or an error
+  function numberOrError(value: string, label: string, errs: Record<string, string>, key: string) {
+    if (value.trim() === "") return null;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 0) {
+      errs[key] = `${label} must be a whole number that is 0 or more.`;
+      return null;
+    }
+    return n;
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setFormError(null);
+
+    const errs: Record<string, string> = {};
+    if (!form.full_name.trim()) errs.full_name = "Full name is required.";
+    if (!form.timezone.trim()) errs.timezone = "Timezone is required.";
+    if (!form.primary_language.trim()) errs.primary_language = "Primary language is required.";
+    if (!form.primary_domain) errs.primary_domain = "Please choose a primary domain.";
+
+    const totalExp = numberOrError(
+      form.total_experience_years,
+      "Total experience",
+      errs,
+      "total_experience_years",
+    );
+    const domainYears = numberOrError(
+      form.primary_domain_years,
+      "Years in primary domain",
+      errs,
+      "primary_domain_years",
+    );
+
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
+      return;
+    }
+    setErrors({});
+    setSaving(true);
+
+    const toList = (v: string) => {
+      const items = v.split(",").map((x) => x.trim()).filter(Boolean);
+      return items.length > 0 ? items : null;
+    };
+    const orNull = (v: string) => (v.trim() === "" ? null : v.trim());
+
+    const patch = {
+      full_name: form.full_name.trim(),
+      country: orNull(form.country),
+      timezone: form.timezone.trim(),
+      primary_language: form.primary_language.trim(),
+      language_skill: form.language_skill === "" ? null : Number(form.language_skill),
+      total_experience_years: totalExp,
+      primary_domain: form.primary_domain,
+      primary_domain_years: domainYears,
+      secondary_domain: form.secondary_domain || null,
+      role_domain: form.role_domain || null,
+      wants_switch: form.wants_switch,
+      target_domain: form.target_domain || null,
+      recent_company: orNull(form.recent_company),
+      recent_title: orNull(form.recent_title),
+      recent_level: orNull(form.recent_level),
+      target_companies: toList(form.target_companies),
+      tech_stack: toList(form.tech_stack),
+      education: orNull(form.education),
+      // Engagement marker — confirms the learner has reviewed their profile.
+      // Does NOT affect matchability.
+      status: "active",
+    };
+
+    const { error } = await supabase.from("learner").update(patch).eq("id", learner.id);
+
+    if (error) {
+      setSaving(false);
+      setFormError(`Could not save: ${error.message}`);
+      return;
+    }
+    router.push("/dashboard?updated=1");
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
+      {formError && (
+        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+          {formError}
+        </p>
+      )}
+
+      {/* Read-only, managed by IK */}
+      <div className="rounded-md border border-black/[.08] bg-black/[.02] p-4 text-sm dark:border-white/[.12] dark:bg-white/[.03]">
+        <p className="text-gray-500 dark:text-gray-400">
+          Managed by IK (read-only):
+        </p>
+        <p className="mt-1">
+          <span className="font-medium">Email:</span> {learner.email ?? "—"}
+          {"   "}
+          <span className="ml-4 font-medium">Cohort:</span> {learner.cohort ?? "—"}
+        </p>
+      </div>
+
+      <Text label="Full name" field="full_name" value={form.full_name} set={set} error={errors.full_name} />
+      <Text label="Country" field="country" value={form.country} set={set} />
+      <Text
+        label="Timezone (IANA, e.g. America/Los_Angeles)"
+        field="timezone"
+        value={form.timezone}
+        set={set}
+        error={errors.timezone}
+      />
+      <Text
+        label="Primary coding language"
+        field="primary_language"
+        value={form.primary_language}
+        set={set}
+        error={errors.primary_language}
+      />
+
+      <Field label="Experience with primary language (1–4)" error={undefined}>
+        <select
+          value={form.language_skill}
+          onChange={(e) => set("language_skill", e.target.value)}
+          className={selectClass}
+        >
+          <option value="">—</option>
+          <option value="1">1</option>
+          <option value="2">2</option>
+          <option value="3">3</option>
+          <option value="4">4</option>
+        </select>
+      </Field>
+
+      <NumberField
+        label="Total engineering experience (years)"
+        field="total_experience_years"
+        value={form.total_experience_years}
+        set={set}
+        error={errors.total_experience_years}
+      />
+
+      <DomainSelect
+        label="Primary domain"
+        field="primary_domain"
+        value={form.primary_domain}
+        set={set}
+        error={errors.primary_domain}
+        allowBlank={false}
+      />
+      <NumberField
+        label="Years in primary domain"
+        field="primary_domain_years"
+        value={form.primary_domain_years}
+        set={set}
+        error={errors.primary_domain_years}
+      />
+      <DomainSelect label="Secondary domain" field="secondary_domain" value={form.secondary_domain} set={set} allowBlank />
+      <DomainSelect label="Primary domain of recent role" field="role_domain" value={form.role_domain} set={set} allowBlank />
+
+      <Field label="Interested in switching domains?" error={undefined}>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.wants_switch}
+            onChange={(e) => set("wants_switch", e.target.checked)}
+            className="h-4 w-4"
+          />
+          Yes, I want to switch domains
+        </label>
+      </Field>
+      <DomainSelect label="Target domain (if switching)" field="target_domain" value={form.target_domain} set={set} allowBlank />
+
+      <Text label="Most recent company" field="recent_company" value={form.recent_company} set={set} />
+      <Text label="Title at this company" field="recent_title" value={form.recent_title} set={set} />
+      <Text label="Level of this role" field="recent_level" value={form.recent_level} set={set} />
+
+      <Text
+        label="Target companies (comma-separated)"
+        field="target_companies"
+        value={form.target_companies}
+        set={set}
+      />
+      <Text
+        label="Tech stack (comma-separated)"
+        field="tech_stack"
+        value={form.tech_stack}
+        set={set}
+      />
+      <Text label="Formal training / education" field="education" value={form.education} set={set} />
+
+      <div className="flex items-center gap-4 pt-2">
+        <button
+          type="submit"
+          disabled={saving}
+          className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+        >
+          {saving ? "Saving…" : "Confirm profile"}
+        </button>
+        <a href="/dashboard" className="text-sm text-gray-500 hover:underline dark:text-gray-400">
+          Cancel
+        </a>
+      </div>
+    </form>
+  );
+}
+
+// ---- small presentational helpers ----
+const inputClass =
+  "mt-1 w-full rounded-md border border-black/[.15] bg-transparent px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
+const selectClass = inputClass;
+
+function Field({
+  label,
+  error,
+  children,
+}: {
+  label: string;
+  error?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label className="block text-sm font-medium">{label}</label>
+      {children}
+      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+    </div>
+  );
+}
+
+type SetFn = (field: string, value: string | boolean) => void;
+
+function Text({
+  label,
+  field,
+  value,
+  set,
+  error,
+}: {
+  label: string;
+  field: string;
+  value: string;
+  set: SetFn;
+  error?: string;
+}) {
+  return (
+    <Field label={label} error={error}>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => set(field, e.target.value)}
+        className={inputClass}
+      />
+    </Field>
+  );
+}
+
+function NumberField({
+  label,
+  field,
+  value,
+  set,
+  error,
+}: {
+  label: string;
+  field: string;
+  value: string;
+  set: SetFn;
+  error?: string;
+}) {
+  return (
+    <Field label={label} error={error}>
+      <input
+        type="number"
+        min={0}
+        value={value}
+        onChange={(e) => set(field, e.target.value)}
+        className={inputClass}
+      />
+    </Field>
+  );
+}
+
+function DomainSelect({
+  label,
+  field,
+  value,
+  set,
+  error,
+  allowBlank,
+}: {
+  label: string;
+  field: string;
+  value: string;
+  set: SetFn;
+  error?: string;
+  allowBlank: boolean;
+}) {
+  return (
+    <Field label={label} error={error}>
+      <select value={value} onChange={(e) => set(field, e.target.value)} className={selectClass}>
+        {allowBlank && <option value="">—</option>}
+        {!allowBlank && value === "" && <option value="">Select…</option>}
+        {DOMAINS.map((d) => (
+          <option key={d} value={d}>
+            {d}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
