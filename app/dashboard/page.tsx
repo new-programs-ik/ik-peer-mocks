@@ -3,6 +3,8 @@ import { createClient } from "@/utils/supabase/server";
 
 // Protected page. If there is no signed-in user, bounce to the landing page.
 export default async function Dashboard() {
+  // This is the USER SESSION client (publishable/anon key + the user's auth
+  // cookies). It is NOT the service-role client — the web app never uses that.
   const supabase = await createClient();
   const {
     data: { user },
@@ -12,17 +14,40 @@ export default async function Dashboard() {
     redirect("/");
   }
 
-  // Select from learner with the user's own session client. Row Level Security
-  // returns ONLY rows this account is allowed to see (its own claimed row), so
-  // this both fetches the profile and proves the isolation (see diagnostic).
-  const { data: learners } = await supabase
+  // --- Claim-on-sign-in (runs here, where the session is fully established) ---
+  // Set auth_user_id on the unclaimed learner row whose email matches this
+  // account. .select() makes the UPDATE return the rows it actually changed so
+  // we can see, at runtime, whether it claimed 1 row or 0. Idempotent: once
+  // claimed the row no longer matches `auth_user_id is null`.
+  const claim = await supabase
+    .from("learner")
+    .update({ auth_user_id: user.id })
+    .eq("email", user.email ?? "")
+    .is("auth_user_id", null)
+    .select("id");
+
+  // --- Read this account's learner row(s). The own-row SELECT policy returns
+  //     only rows belonging to this account. ---
+  const read = await supabase
     .from("learner")
     .select(
       "full_name, cohort, primary_domain, total_experience_years, timezone, status",
     );
 
+  const learners = read.data;
   const visibleCount = learners?.length ?? 0;
   const profile = learners?.[0] ?? null;
+
+  const debugLines = [
+    "=== TEMPORARY DEBUG — remove before launch ===",
+    "client: USER SESSION client (publishable/anon key + auth cookies) — NOT service-role",
+    `getUser().id    : ${user.id}`,
+    `getUser().email : ${user.email ?? "(none)"}`,
+    `claim UPDATE rows returned : ${claim.data?.length ?? 0}`,
+    `claim UPDATE error         : ${claim.error?.message ?? "none"}`,
+    `follow-up SELECT rows      : ${visibleCount}`,
+    `follow-up SELECT error     : ${read.error?.message ?? "none"}`,
+  ].join("\n");
 
   return (
     <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
@@ -69,6 +94,11 @@ export default async function Dashboard() {
       <p className="mt-8 text-center text-xs text-gray-400">
         [diagnostic] Learner records visible to your account: {visibleCount}
       </p>
+
+      {/* TEMPORARY DEBUG PANEL — remove before launch. */}
+      <pre className="mt-6 w-full max-w-md overflow-x-auto rounded-md border border-black/[.12] bg-black/[.03] p-4 text-left text-xs leading-relaxed dark:border-white/[.18] dark:bg-white/[.04]">
+        {debugLines}
+      </pre>
 
       <form action="/auth/signout" method="post" className="mt-8 text-center">
         <button
