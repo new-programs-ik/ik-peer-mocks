@@ -36,6 +36,8 @@ This file is the *how we work together* layer on top of it.
 - **Phase 1 in progress.**
   - Database schema **applied** to stage (Section-14 model + RLS, migration
     `supabase/migrations/0001_core_schema.sql`).
+  - Migration `0002_learner_email_unique.sql` adds `UNIQUE(email)` on learner
+    (natural identifier for claim-on-sign-in + duplicate backstop).
   - Dummy data + importer added (import **not yet run**): `scripts/seed-data/
     dummy_learners.csv` (~60 fake, diverse learners, human-readable headers) and
     `scripts/import-learners.ts` (standalone CLI; service-role key from env;
