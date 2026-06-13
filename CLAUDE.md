@@ -30,5 +30,12 @@ This file is the *how we work together* layer on top of it.
 - **Time:** store everything in UTC; convert only at display.
 
 ## Current state
-- Phase 0 in progress. Step A (scaffold + landing page + Vercel deploy) is done; the
-  app is live. Next: Step B — Google sign-in + an empty protected dashboard.
+- **Phase 0 complete.** Scaffold + landing page deployed and live on Vercel; Google
+  sign-in + a protected dashboard are working (Supabase Auth via `@supabase/ssr`,
+  session refresh in `proxy.ts` — Next 16's renamed middleware).
+- **Phase 1 started.** Database foundation landed: full core schema + Row Level
+  Security in `supabase/migrations/0001_core_schema.sql` (run via the Supabase SQL
+  Editor — not yet applied by code). No import logic or UI yet.
+- Next in Phase 1: onboarding form (no resume), one-time CSV import of the existing
+  onboarding export (Section 6 mapping, excluding bucket B), claim-on-sign-in by
+  email, Onboarding + Quiz agents, consent + delete-my-data.
