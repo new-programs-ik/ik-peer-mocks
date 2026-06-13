@@ -42,11 +42,15 @@ This file is the *how we work together* layer on top of it.
     service-role key from env; header→column map; IANA timezone + domain-taxonomy
     transforms; idempotent upsert-by-email). Source: `scripts/seed-data/
     dummy_learners.csv` (~60 fake, diverse learners).
-  - **Claim-on-sign-in** added (migration `0003_claim_policy.sql`): one extra RLS
-    UPDATE policy lets a signed-in user set auth_user_id on the unclaimed learner
-    row matching their email. `/auth/callback` performs the claim under the user's
-    session (NO service-role key in the web app). `/dashboard` shows the claimed
-    profile (or a friendly "no record" message) + a TEMPORARY RLS diagnostic
-    ("records visible: N", must be 1) — **remove the diagnostic before launch**.
+  - **Claim-on-sign-in** (migration `0003_claim_policy.sql` added an RLS UPDATE
+    policy, kept in place). Being finalized via migration `0004_claim_function.sql`:
+    a SECURITY DEFINER `claim_learner_row()` that resolves the caller's email from
+    the JWT (top-level OR user_metadata — Google OAuth often nests it) and links
+    the matching unclaimed learner row to auth.uid(). `/dashboard` calls it via
+    `supabase.rpc(...)` under the user's session (NO service-role key in the app).
+    Migration 0004 also adds a TEMPORARY `claim_debug_identity()` for the debug
+    panel. `/dashboard` shows the claimed profile (or a friendly "no record"
+    message) + TEMPORARY diagnostic + DEBUG panel — **remove debug bits + drop
+    `claim_debug_identity()` before launch**; `/auth/callback` is plain exchange.
 - Next in Phase 1: onboarding form (no resume), Onboarding + Quiz agents,
   consent + delete-my-data.

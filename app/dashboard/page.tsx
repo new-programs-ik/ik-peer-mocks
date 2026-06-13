@@ -15,16 +15,24 @@ export default async function Dashboard() {
   }
 
   // --- Claim-on-sign-in (runs here, where the session is fully established) ---
-  // Set auth_user_id on the unclaimed learner row whose email matches this
-  // account. .select() makes the UPDATE return the rows it actually changed so
-  // we can see, at runtime, whether it claimed 1 row or 0. Idempotent: once
-  // claimed the row no longer matches `auth_user_id is null`.
-  const claim = await supabase
-    .from("learner")
-    .update({ auth_user_id: user.id })
-    .eq("email", user.email ?? "")
-    .is("auth_user_id", null)
-    .select("id");
+  // Call the SECURITY DEFINER function claim_learner_row(): it resolves the
+  // caller's email from the JWT (top-level OR user_metadata) and links the
+  // matching unclaimed learner row to this account. Returns the number of rows
+  // claimed. Idempotent: 0 once already claimed.
+  const claim = await supabase.rpc("claim_learner_row");
+  const claimedCount = (claim.data as number | null) ?? 0;
+
+  // --- TEMPORARY: ask the DB what it sees in this caller's token ---
+  const ident = await supabase.rpc("claim_debug_identity");
+  const id0 = (
+    ident.data as
+      | {
+          jwt_top_level_email: string | null;
+          jwt_user_metadata_email: string | null;
+          jwt_uid: string | null;
+        }[]
+      | null
+  )?.[0];
 
   // --- Read this account's learner row(s). The own-row SELECT policy returns
   //     only rows belonging to this account. ---
@@ -41,12 +49,17 @@ export default async function Dashboard() {
   const debugLines = [
     "=== TEMPORARY DEBUG — remove before launch ===",
     "client: USER SESSION client (publishable/anon key + auth cookies) — NOT service-role",
-    `getUser().id    : ${user.id}`,
-    `getUser().email : ${user.email ?? "(none)"}`,
-    `claim UPDATE rows returned : ${claim.data?.length ?? 0}`,
-    `claim UPDATE error         : ${claim.error?.message ?? "none"}`,
-    `follow-up SELECT rows      : ${visibleCount}`,
-    `follow-up SELECT error     : ${read.error?.message ?? "none"}`,
+    `getUser().id              : ${user.id}`,
+    `getUser().email           : ${user.email ?? "(none)"}`,
+    `claim_learner_row() rows  : ${claimedCount}`,
+    `claim_learner_row() error : ${claim.error?.message ?? "none"}`,
+    `follow-up SELECT rows     : ${visibleCount}`,
+    `follow-up SELECT error    : ${read.error?.message ?? "none"}`,
+    "--- token as seen by the database ---",
+    `jwt_top_level_email       : ${id0?.jwt_top_level_email ?? "(null)"}`,
+    `jwt_user_metadata_email   : ${id0?.jwt_user_metadata_email ?? "(null)"}`,
+    `jwt_uid                   : ${id0?.jwt_uid ?? "(null)"}`,
+    `claim_debug_identity error: ${ident.error?.message ?? "none"}`,
   ].join("\n");
 
   return (
