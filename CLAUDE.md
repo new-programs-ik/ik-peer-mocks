@@ -224,5 +224,18 @@ This file is the *how we work together* layer on top of it.
     full / past / no-longer-active → friendly message + refresh). `/sessions` lists
     scheduled sessions. Dashboard links + pending-invite count. Each slot = one
     person. (Request edit/delete still per 0009/0010; change-and-reconfirm is 4c.)
+  - **Cancel a confirmed session.** Migration `0013_cancel_session.sql` renames
+    session.cancelled_by → cancelled_by_learner_id and adds cancel_reason +
+    cancelled_late (cancelled_at already existed). SECURITY DEFINER
+    `cancel_session(session_id, reason)` (atomic, row-locked): requires a non-empty
+    reason; either participant of a `scheduled` session may cancel; marks it
+    `cancelled` (records who + reason + cancelled_at + `cancelled_late` if start
+    ≤24h away — reliability deferred to Step 6); frees the booked slot back to
+    `open`; reopens the request if it's `closed` and still before expires_at. Read
+    fn `get_my_cancelled_sessions`. Action `app/sessions/actions.ts cancelSession`.
+    `/sessions`: each scheduled card has a Cancel action (inline confirm: required
+    reason + 24h warning) and a secondary "Recently cancelled" section showing the
+    other person, original time, who cancelled, and the reason (in-app notice;
+    email in 4b).
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

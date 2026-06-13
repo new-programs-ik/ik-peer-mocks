@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
 import { friendlyTz } from "../request/timezone";
 import { formatRange } from "../request/availability";
+import { CancelSession } from "./cancel-session";
 
 type SessionRow = {
   session_id: string;
@@ -13,6 +14,11 @@ type SessionRow = {
   end_time: string;
   status: string;
   other_name: string | null;
+};
+
+type CancelledRow = SessionRow & {
+  cancel_reason: string | null;
+  cancelled_by_me: boolean;
 };
 
 export default async function SessionsPage() {
@@ -26,9 +32,11 @@ export default async function SessionsPage() {
   if (!learners || learners.length === 0) redirect("/onboarding");
   const tz = ((learners[0].timezone as string | null) || "UTC") as string;
 
-  // SECURITY DEFINER read: the caller's scheduled sessions with the other name.
-  const { data } = await supabase.rpc("get_my_sessions");
-  const sessions = (data as SessionRow[] | null) ?? [];
+  const { data: scheduledData } = await supabase.rpc("get_my_sessions");
+  const sessions = (scheduledData as SessionRow[] | null) ?? [];
+
+  const { data: cancelledData } = await supabase.rpc("get_my_cancelled_sessions");
+  const cancelled = (cancelledData as CancelledRow[] | null) ?? [];
 
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
@@ -76,10 +84,35 @@ export default async function SessionsPage() {
                 </h3>
                 <p className="mt-1 text-sm text-muted">{formatRange(s.start_time, s.end_time, tz)}</p>
                 {s.topic && <p className="mt-2 text-sm text-foreground">Topic: {s.topic}</p>}
+                <div className="mt-3">
+                  <CancelSession sessionId={s.session_id} />
+                </div>
               </Card>
             </li>
           ))}
         </ul>
+      )}
+
+      {cancelled.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-sm font-semibold text-subtle">Recently cancelled</h2>
+          <ul className="mt-3 space-y-3">
+            {cancelled.map((c) => (
+              <li key={c.session_id}>
+                <div className="rounded-lg border border-border bg-surface-muted px-4 py-3">
+                  <p className="text-sm text-foreground">
+                    With {c.other_name ?? "your peer"} ·{" "}
+                    <span className="text-muted">{formatRange(c.start_time, c.end_time, tz)}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-subtle">
+                    {c.cancelled_by_me ? "You cancelled" : `${c.other_name ?? "Your peer"} cancelled`}
+                    {c.cancel_reason ? ` — “${c.cancel_reason}”` : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </main>
   );
