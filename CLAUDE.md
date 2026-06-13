@@ -237,5 +237,21 @@ This file is the *how we work together* layer on top of it.
     reason + 24h warning) and a secondary "Recently cancelled" section showing the
     other person, original time, who cancelled, and the reason (in-app notice;
     email in 4b).
+  - **Transactional email (Step 4b).** Reusable server-only `lib/email/` sends via
+    the Gmail API (Mail project's OAuth refresh token; raw REST via fetch, no SDK).
+    `sendEmail({to,subject,html,text})` refreshes an access token, builds a MIME
+    multipart/alternative message, and **never throws** (catches + logs, returns
+    {ok:false}). Test-mode: if `EMAIL_REDIRECT_TO` is set, every email goes there
+    with "[TEST MODE] Intended recipient: …" prepended. Env vars (server-side, NOT
+    NEXT_PUBLIC): `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN`,
+    `GMAIL_SENDER`, `APP_URL`, optional `EMAIL_REDIRECT_TO`. Three templates
+    (`lib/email/templates.ts`): invitation_received (→ invitee), invitation_accepted
+    (→ requester), session_cancelled (→ other participant). `lib/email/notify.ts`
+    assembles each (recipient email/name/timezone looked up via the **service-role
+    admin client** `lib/supabase/admin.ts`, since RLS hides other learners' emails)
+    and is wired into the actions **after** the RPC commits, as non-blocking
+    best-effort (a send failure never rolls back or surfaces). Auto-cancel of other
+    pendings when a request fills is intentionally NOT emailed. Request-updated/
+    reconfirm email is 4c.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
