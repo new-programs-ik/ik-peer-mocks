@@ -6,7 +6,7 @@ import {
   buildUserMessage,
   type MatchItem,
   type MatchingInput,
-} from "../../prompts/matching-agent.v1.ts";
+} from "../../prompts/matching-agent.v2.ts";
 import { type Learner, type RequestRow, candidateSeniority, normalizedOutput } from "./types.ts";
 
 // One scored candidate from the deterministic baseline (the AI's shortlist input).
@@ -64,5 +64,11 @@ export async function aiRankCandidates(
     }
   }
 
-  return { ranked: data.matches, usage };
+  // Clamp relevance_score into 0-100 (safety net around the model's output).
+  const ranked: MatchItem[] = data.matches.map((m) => ({
+    ...m,
+    relevance_score: Math.max(0, Math.min(100, Math.round(m.relevance_score))),
+  }));
+
+  return { ranked, usage };
 }

@@ -177,5 +177,17 @@ This file is the *how we work together* layer on top of it.
     designed empty/not-found/error states; responsive single-column. Same
     ownership-checked `getMatchesForOwner` data flow as 3a (logic unchanged).
     Dashboard entry point restyled. Tokens/components are the app-wide template.
+  - **Matching — combined score + confidence brackets.** AI now returns a
+    `relevance_score` 0–100 (not a word) via `prompts/matching-agent.v2.ts` (v1
+    kept). `score.ts` adds `MAX_DETERMINISTIC_SCORE` (=198, derived from WEIGHTS)
+    + `normalizeScore()` (raw→0–100). `confidence.ts` (named constants
+    COMBINE_WEIGHT_AI/DETERMINISTIC=0.5, HIGH=80/MEDIUM=60/FAIR=40):
+    `combineScores(normDet, aiRel)` = round(0.5·normDet + 0.5·aiRel), or normDet
+    alone when aiRel is null; `confidenceFor(final)` → High≥80 / Medium 60–79 /
+    Fair 40–59 / Low<40. `findMatches` returns rawScore, normalizedDeterministic,
+    aiRelevance (null on fallback/deterministic), finalScore, confidence (4
+    levels), rationale; AI path sorts by finalScore desc. Badge supports four
+    levels (green/blue/amber/gray, AA) + cards show "Label · score". `--ai` script
+    prints AI/det/final/label breakdown + MAX_DETERMINISTIC_SCORE.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

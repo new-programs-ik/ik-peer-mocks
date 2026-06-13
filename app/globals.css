@@ -29,11 +29,14 @@
   --warning: #b45309;
   --danger: #dc2626;
 
-  /* confidence (soft tint bg + accessible fg) */
+  /* confidence (soft tint bg + accessible fg), reads as a gradient:
+     High=green, Medium=blue, Fair=amber, Low=gray */
   --conf-high: #065f46; /* emerald-800 */
   --conf-high-soft: #ecfdf5; /* emerald-50 */
-  --conf-med: #92400e; /* amber-800 */
-  --conf-med-soft: #fffbeb; /* amber-50 */
+  --conf-med: #1e40af; /* blue-800 */
+  --conf-med-soft: #eff6ff; /* blue-50 */
+  --conf-fair: #92400e; /* amber-800 */
+  --conf-fair-soft: #fffbeb; /* amber-50 */
   --conf-low: #475569; /* slate-600 */
   --conf-low-soft: #f1f5f9; /* slate-100 */
 }
@@ -60,8 +63,10 @@
 
     --conf-high: #6ee7b7;
     --conf-high-soft: rgba(16, 185, 129, 0.16);
-    --conf-med: #fcd34d;
-    --conf-med-soft: rgba(217, 119, 6, 0.18);
+    --conf-med: #93c5fd;
+    --conf-med-soft: rgba(37, 99, 235, 0.18);
+    --conf-fair: #fcd34d;
+    --conf-fair-soft: rgba(217, 119, 6, 0.18);
     --conf-low: #cbd5e1;
     --conf-low-soft: #1e293b;
   }
@@ -90,6 +95,8 @@
   --color-conf-high-soft: var(--conf-high-soft);
   --color-conf-med: var(--conf-med);
   --color-conf-med-soft: var(--conf-med-soft);
+  --color-conf-fair: var(--conf-fair);
+  --color-conf-fair-soft: var(--conf-fair-soft);
   --color-conf-low: var(--conf-low);
   --color-conf-low-soft: var(--conf-low-soft);
 

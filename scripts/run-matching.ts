@@ -15,13 +15,13 @@
  */
 
 import { findMatches, getServiceClient } from "../lib/matching/index.ts";
+import { MAX_DETERMINISTIC_SCORE } from "../lib/matching/score.ts";
 
 async function main() {
   const args = process.argv.slice(2);
   const useAi = args.includes("--ai");
   let requestId = args.find((a) => !a.startsWith("--"));
 
-  // Default: most recently created open request.
   if (!requestId) {
     const supabase = getServiceClient();
     const { data, error } = await supabase
@@ -42,8 +42,10 @@ async function main() {
     console.log(`No request id given — using most recent open request: ${requestId}`);
   }
 
-  const result = await findMatches(requestId, { useAi, limit: 10 });
+  const result = await findMatches(requestId, { useAi, limit: useAi ? 5 : 10 });
   const { request, requester, poolSize, eligibleCount, matches, source, usage } = result;
+
+  console.log(`\nMAX_DETERMINISTIC_SCORE = ${MAX_DETERMINISTIC_SCORE} (normalization basis)`);
 
   console.log("\n=== Request ===");
   console.log(`Requester     : ${requester.full_name ?? "(no name)"} (${requester.country ?? "?"})`);
@@ -57,36 +59,26 @@ async function main() {
   console.log(`Total candidates : ${poolSize}`);
   console.log(`Eligible         : ${eligibleCount}`);
 
-  if (useAi) {
-    console.log("\n=== AI re-ranking ===");
-    console.log(`Source       : ${source === "ai" ? "AI" : "DETERMINISTIC FALLBACK"}`);
-    console.log(`Tokens used  : ${usage.total} (prompt ${usage.prompt} + completion ${usage.completion})`);
-    console.log("\n=== Ranked matches (top 5) ===");
-    if (matches.length === 0) {
-      console.log("(none)");
-    } else {
-      matches.forEach((m, i) => {
-        const conf = m.confidence ? ` — confidence ${m.confidence}` : "";
-        console.log(
-          `${String(i + 1).padStart(2)}. ${m.name ?? "(no name)"}${conf} [${m.domain ?? "?"} / ${m.seniority} / ${m.country ?? "?"}]`,
-        );
-        if (m.rationale) console.log(`     AI: ${m.rationale}`);
-        console.log(`     baseline ${m.score}: ${m.reasons.length ? m.reasons.join("; ") : "(no positive signals)"}`);
-      });
-    }
+  console.log("\n=== Engine ===");
+  console.log(`Source      : ${source === "ai" ? "AI re-ranking" : source === "fallback" ? "DETERMINISTIC FALLBACK" : "deterministic"}`);
+  console.log(`Tokens used : ${usage.total} (prompt ${usage.prompt} + completion ${usage.completion})`);
+
+  console.log(`\n=== Ranked matches (top ${matches.length}) ===`);
+  if (matches.length === 0) {
+    console.log("(none eligible)");
   } else {
-    console.log("\n=== Ranked matches (deterministic, top 10) ===");
-    if (matches.length === 0) {
-      console.log("(none eligible)");
-    } else {
-      matches.forEach((m, i) => {
-        console.log(
-          `${String(i + 1).padStart(2)}. ${m.name ?? "(no name)"} — score ${m.score} ` +
-            `[${m.domain ?? "?"} / ${m.seniority} / ${m.country ?? "?"}]`,
-        );
-        console.log(`     ${m.reasons.length ? m.reasons.join("; ") : "(no positive signals)"}`);
-      });
-    }
+    matches.forEach((m, i) => {
+      const ai = m.aiRelevance === null ? "—" : String(m.aiRelevance);
+      console.log(
+        `${String(i + 1).padStart(2)}. ${m.name ?? "(no name)"} — ` +
+          `AI ${ai} | det ${m.normalizedDeterministic} | FINAL ${m.finalScore} (${m.confidence}) ` +
+          `[${m.domain ?? "?"} / ${m.seniority} / ${m.country ?? "?"}]`,
+      );
+      if (m.rationale) console.log(`     AI: ${m.rationale}`);
+      console.log(
+        `     baseline ${m.rawScore}: ${m.reasons.length ? m.reasons.join("; ") : "(no positive signals)"}`,
+      );
+    });
   }
   console.log("\nDone.");
 }

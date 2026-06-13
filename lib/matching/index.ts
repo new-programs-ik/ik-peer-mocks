@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { filterEligible } from "./eligibility.ts";
-import { scoreCandidate } from "./score.ts";
+import { scoreCandidate, normalizeScore } from "./score.ts";
 import { aiRankCandidates, type ShortlistEntry } from "./ai-score.ts";
+import { combineScores, confidenceFor, type ConfidenceLabel } from "./confidence.ts";
 import { candidateSeniority, type Learner, type RequestRow } from "./types.ts";
 import type { Usage } from "../ai/structured.ts";
 
@@ -33,10 +34,13 @@ export type EnrichedMatch = {
   domain: string | null;
   seniority: string;
   country: string | null;
-  score: number; // deterministic baseline score
-  reasons: string[]; // deterministic reasons
-  confidence?: "high" | "medium" | "low"; // AI only
-  rationale?: string; // AI only
+  reasons: string[]; // deterministic reason strings
+  rawScore: number; // raw deterministic points
+  normalizedDeterministic: number; // raw normalized to 0-100
+  aiRelevance: number | null; // AI 0-100 (null on fallback/deterministic)
+  finalScore: number; // combined 0-100
+  confidence: ConfidenceLabel; // bracketed off finalScore
+  rationale: string | null; // AI rationale (null on fallback/deterministic)
 };
 
 export type FindMatchesResult = {
@@ -51,16 +55,28 @@ export type FindMatchesResult = {
 
 export type FindMatchesOptions = { useAi?: boolean; limit?: number };
 
-function toMatch(entry: ShortlistEntry): EnrichedMatch {
+// Build an EnrichedMatch from a scored shortlist entry + optional AI fields.
+function toMatch(
+  entry: ShortlistEntry,
+  aiRelevance: number | null,
+  rationale: string | null,
+): EnrichedMatch {
   const c = entry.learner;
+  const normalizedDeterministic = normalizeScore(entry.score);
+  const finalScore = combineScores(normalizedDeterministic, aiRelevance);
   return {
     id: c.id,
     name: c.full_name,
     domain: c.primary_domain,
     seniority: candidateSeniority(c),
     country: c.country,
-    score: entry.score,
     reasons: entry.reasons,
+    rawScore: entry.score,
+    normalizedDeterministic,
+    aiRelevance,
+    finalScore,
+    confidence: confidenceFor(finalScore),
+    rationale,
   };
 }
 
@@ -119,13 +135,13 @@ export async function findMatches(
     eligibleCount: eligible.length,
   };
 
-  // Deterministic-only (default).
+  // Deterministic-only (default): confidence brackets off the normalized score.
   if (!useAi) {
     return {
       ...base,
       source: "deterministic",
       usage: NO_USAGE,
-      matches: scored.slice(0, limit).map(toMatch),
+      matches: scored.slice(0, limit).map((e) => toMatch(e, null, null)),
     };
   }
 
@@ -135,10 +151,10 @@ export async function findMatches(
     const { ranked, usage } = await aiRankCandidates(requester, request, shortlist);
     const byId = new Map(shortlist.map((e) => [e.learner.id, e]));
     // ids were validated against the shortlist inside aiRankCandidates.
-    const matches: EnrichedMatch[] = ranked.slice(0, 5).map((m) => {
-      const entry = byId.get(m.candidate_id)!;
-      return { ...toMatch(entry), confidence: m.confidence, rationale: m.rationale };
-    });
+    const matches: EnrichedMatch[] = ranked
+      .map((m) => toMatch(byId.get(m.candidate_id)!, m.relevance_score, m.rationale))
+      .sort((a, b) => b.finalScore - a.finalScore)
+      .slice(0, 5);
     return { ...base, source: "ai", usage, matches };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -147,7 +163,7 @@ export async function findMatches(
       ...base,
       source: "fallback",
       usage: NO_USAGE,
-      matches: shortlist.slice(0, 5).map(toMatch),
+      matches: shortlist.slice(0, 5).map((e) => toMatch(e, null, null)),
     };
   }
 }

@@ -89,7 +89,10 @@ function MatchCard({ rank, match }: { rank: number; match: Result["matches"][num
             <h3 className="truncate text-base font-semibold text-foreground">
               {match.name ?? "Peer"}
             </h3>
-            {match.confidence && <Badge level={match.confidence as Confidence} />}
+            <div className="flex items-center gap-1.5">
+              <Badge level={match.confidence as Confidence} />
+              <span className="text-xs font-medium text-subtle">· {match.finalScore}</span>
+            </div>
           </div>
           {secondary && <p className="mt-0.5 text-sm text-muted">{secondary}</p>}
 

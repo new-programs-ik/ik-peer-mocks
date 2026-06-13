@@ -26,6 +26,21 @@ export const WEIGHTS = {
   LANGUAGE: 10, // same primary language as the requester
 };
 
+// Sum of the maximum possible contribution of every signal. Used to normalize a
+// raw deterministic score to 0-100. Derived from WEIGHTS so it stays in sync.
+export const MAX_DETERMINISTIC_SCORE =
+  WEIGHTS.DOMAIN_PRIMARY +
+  WEIGHTS.ROLE_MATCH +
+  WEIGHTS.SENIORITY_EQUAL +
+  WEIGHTS.TECH_OVERLAP_MAX +
+  WEIGHTS.TARGET_COMPANY +
+  WEIGHTS.LANGUAGE;
+
+// Normalize a raw deterministic score to an integer 0-100.
+export function normalizeScore(raw: number): number {
+  return Math.max(0, Math.min(100, Math.round((raw / MAX_DETERMINISTIC_SCORE) * 100)));
+}
+
 const norm = (s: unknown): string => String(s ?? "").trim().toLowerCase();
 
 export function scoreCandidate(
