@@ -118,5 +118,17 @@ This file is the *how we work together* layer on top of it.
     edit). Booking/limit enforcement still deferred.
   - `/requests` lists the learner's own requests with windows shown back in their
     local timezone + expiry countdown. Dashboard links to both.
-  - No matching / board / invitations / emails yet.
+  - **Matching engine — Step 1 (deterministic, no AI/UI).** `lib/matching/`:
+    `eligibility.ts` (hard filter — excludes self; respects `cross_country_ok` by
+    requiring same country when false), `score.ts` (soft baseline ranking with
+    tunable `WEIGHTS`: domain alignment, seniority closeness [SOFT, never
+    excludes], target-company overlap, language match, tech/specialty overlap),
+    `types.ts` (reads onboarding seniority/specialties from BOTH nested
+    `normalized_profile.output` and flat shapes; year-based seniority fallback),
+    `index.ts` `findMatches(requestId, limit=10)` (service-role client; whole
+    learner pool minus requester → filter → score → top N; returns pool/eligible
+    counts). Test via `scripts/run-matching.ts` (service-role key; optional
+    request-id arg, else most recent open request). Server/script-only — never
+    imported into client code. Availability/interview-type not yet factors.
+  - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

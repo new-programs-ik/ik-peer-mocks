@@ -1,0 +1,77 @@
+// Shared types + small helpers for the matching engine (server/script-only).
+
+export type Learner = {
+  id: string;
+  full_name: string | null;
+  country: string | null;
+  primary_language: string | null;
+  primary_domain: string | null;
+  secondary_domain: string | null;
+  role_domain: string | null;
+  target_domain: string | null;
+  total_experience_years: number | null;
+  recent_company: string | null;
+  target_companies: string[] | null;
+  tech_stack: string[] | null;
+  normalized_profile: unknown;
+};
+
+export type RequestRow = {
+  id: string;
+  requester_id: string;
+  topic: string | null;
+  role_domain: string | null;
+  target_company: string | null;
+  level: string | null;
+  interview_types: string[] | null;
+  cross_country_ok: boolean | null;
+  status: string | null;
+};
+
+export type ScoredCandidate = {
+  id: string;
+  name: string | null;
+  domain: string | null;
+  seniority: string;
+  country: string | null;
+  score: number;
+  reasons: string[];
+};
+
+const SENIORITY_ORDER = ["junior", "mid", "senior", "staff_plus"];
+
+// Read the onboarding agent's normalized output. Handles BOTH the nested shape
+// we actually store ({ output: {...} }) and a flat shape, and missing data.
+export function normalizedOutput(
+  l: Learner,
+): { seniority?: string; specialties?: string[] } {
+  const raw = l.normalized_profile as Record<string, unknown> | null;
+  if (!raw || typeof raw !== "object") return {};
+  const out = (raw.output as Record<string, unknown>) ?? raw;
+  const seniority = typeof out.seniority === "string" ? out.seniority : undefined;
+  const specialties = Array.isArray(out.specialties)
+    ? (out.specialties as unknown[]).map(String)
+    : undefined;
+  return { seniority, specialties };
+}
+
+// Fallback seniority bucket from years of experience.
+export function seniorityBucket(years: number | null): string {
+  if (years === null || years < 0) return "unknown";
+  if (years <= 2) return "junior";
+  if (years <= 5) return "mid";
+  if (years <= 9) return "senior";
+  return "staff_plus";
+}
+
+// The candidate's effective seniority: agent output if present, else derived
+// from total_experience_years, else "unknown".
+export function candidateSeniority(l: Learner): string {
+  return normalizedOutput(l).seniority ?? seniorityBucket(l.total_experience_years);
+}
+
+// Index of a seniority label in the ordered scale, or -1 if unknown/missing.
+export function seniorityIndex(label: string | null | undefined): number {
+  if (!label) return -1;
+  return SENIORITY_ORDER.indexOf(label);
+}

@@ -1,0 +1,24 @@
+import type { Learner, RequestRow } from "./types.ts";
+
+// Hard eligibility rules (intentionally thin). A candidate is excluded if any
+// rule fails. We do NOT filter on availability, interview type, or language here
+// — those are scoring signals or settled later at the invite step.
+export function filterEligible(
+  requester: Learner,
+  request: RequestRow,
+  candidates: Learner[],
+): Learner[] {
+  return candidates.filter((c) => {
+    // 1. Never match the requester with themselves.
+    if (c.id === request.requester_id) return false;
+
+    // 2. Cross-country rule: if the request is NOT open to other countries, the
+    //    candidate must be in the same country as the requester. (If the
+    //    requester's country is unknown, we can't restrict, so we don't.)
+    if (!request.cross_country_ok && requester.country) {
+      if (c.country !== requester.country) return false;
+    }
+
+    return true;
+  });
+}
