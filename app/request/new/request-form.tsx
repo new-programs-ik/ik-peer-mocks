@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { DayPicker } from "react-day-picker";
+import "react-day-picker/style.css";
 import { createClient } from "@/utils/supabase/client";
 import { INTERVIEW_TYPES } from "../interview-types";
 import { friendlyTz } from "../timezone";
@@ -27,6 +29,10 @@ const LEVELS = [
 const MIN_WINDOWS = 3;
 const MAX_WINDOWS = 5;
 const MIN_MINUTES = 60;
+const DAYS_AHEAD = 14;
+
+const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 
 type Prefill = {
   learnerId: string;
@@ -36,10 +42,17 @@ type Prefill = {
   level: string;
 };
 
-type Window = { date: string; start: string; end: string };
+type Window = {
+  date: string; // YYYY-MM-DD
+  startH: string;
+  startM: string;
+  endH: string;
+  endM: string;
+};
+
+const emptyWindow = (): Window => ({ date: "", startH: "", startM: "", endH: "", endM: "" });
 
 // ---- timezone helpers: convert a naive wall-clock time in `tz` to a UTC instant ----
-// Offset (ms) of the IANA zone at a given instant.
 function zoneOffsetMs(instant: number, timeZone: string): number {
   const dtf = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -74,19 +87,39 @@ function wallTimeToUtcMs(date: string, time: string, timeZone: string): number {
   const guess = Date.UTC(y, m - 1, d, hh, mm);
   const off1 = zoneOffsetMs(guess, timeZone);
   let utc = guess - off1;
-  // Refine once to handle DST transition boundaries.
   const off2 = zoneOffsetMs(utc, timeZone);
   if (off2 !== off1) utc = guess - off2;
   return utc;
+}
+
+// YYYY-MM-DD from a Date's local calendar fields.
+function toYMD(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
+    d.getDate(),
+  ).padStart(2, "0")}`;
+}
+
+function dateLabel(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  });
 }
 
 export default function RequestForm({ prefill }: { prefill: Prefill }) {
   const router = useRouter();
   const supabase = createClient();
 
-  // Use the learner's timezone; fall back to the browser's if it's missing.
   const tz =
     prefill.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+
+  // Selectable date range: today .. today + DAYS_AHEAD.
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const maxDate = new Date(today);
+  maxDate.setDate(maxDate.getDate() + DAYS_AHEAD);
 
   const [topic, setTopic] = useState("");
   const [description, setDescription] = useState("");
@@ -95,11 +128,8 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
   const [level, setLevel] = useState(prefill.level);
   const [types, setTypes] = useState<string[]>([]);
   const [crossCountry, setCrossCountry] = useState(false);
-  const [windows, setWindows] = useState<Window[]>([
-    { date: "", start: "", end: "" },
-    { date: "", start: "", end: "" },
-    { date: "", start: "", end: "" },
-  ]);
+  const [windows, setWindows] = useState<Window[]>([emptyWindow(), emptyWindow(), emptyWindow()]);
+  const [openCal, setOpenCal] = useState<number | null>(null);
 
   const [errors, setErrors] = useState<{
     topic?: string;
@@ -116,7 +146,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     setWindows((ws) => ws.map((w, idx) => (idx === i ? { ...w, [field]: value } : w)));
   }
   function addWindow() {
-    setWindows((ws) => (ws.length < MAX_WINDOWS ? [...ws, { date: "", start: "", end: "" }] : ws));
+    setWindows((ws) => (ws.length < MAX_WINDOWS ? [...ws, emptyWindow()] : ws));
   }
   function removeWindow(i: number) {
     setWindows((ws) => (ws.length > MIN_WINDOWS ? ws.filter((_, idx) => idx !== i) : ws));
@@ -131,15 +161,14 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     if (!topic.trim()) errs.topic = "Please say what you want to practice.";
     if (types.length === 0) errs.types = "Pick at least one interview type.";
 
-    // Validate + convert each window.
     const slots: { start: string; end: string }[] = [];
     windows.forEach((w, i) => {
-      if (!w.date || !w.start || !w.end) {
-        errs.windows[i] = "Fill in the date, start, and end.";
+      if (!w.date || !w.startH || !w.startM || !w.endH || !w.endM) {
+        errs.windows[i] = "Pick a date, a start time, and an end time.";
         return;
       }
-      const startMs = wallTimeToUtcMs(w.date, w.start, tz);
-      const endMs = wallTimeToUtcMs(w.date, w.end, tz);
+      const startMs = wallTimeToUtcMs(w.date, `${w.startH}:${w.startM}`, tz);
+      const endMs = wallTimeToUtcMs(w.date, `${w.endH}:${w.endM}`, tz);
       if (endMs <= startMs) {
         errs.windows[i] = "End time must be after start time.";
         return;
@@ -162,7 +191,6 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     setErrors({ windows: {} });
     setSaving(true);
 
-    // 1. Insert the request (owned by the caller).
     const { data: req, error: reqErr } = await supabase
       .from("request")
       .insert({
@@ -186,7 +214,6 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
       return;
     }
 
-    // 2. Insert the slots.
     const { error: slotErr } = await supabase.from("slot").insert(
       slots.map((s) => ({
         request_id: req.id,
@@ -197,7 +224,6 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     );
 
     if (slotErr) {
-      // Clean up the orphaned request so we don't leave a request with no slots.
       await supabase.from("request").delete().eq("id", req.id);
       setSaving(false);
       setErrors({ windows: {}, form: `Could not save time windows: ${slotErr.message}` });
@@ -222,7 +248,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           placeholder="e.g. Graph problems, distributed systems design…"
-          className={inputClass}
+          className={`${inputClass} w-full`}
         />
         {errors.topic && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.topic}</p>}
       </div>
@@ -238,13 +264,13 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className={`${inputClass} resize-y`}
+          className={`${inputClass} w-full resize-y`}
         />
       </div>
 
       <div>
         <label className="block text-sm font-medium">Role / domain</label>
-        <select value={roleDomain} onChange={(e) => setRoleDomain(e.target.value)} className={selectClass}>
+        <select value={roleDomain} onChange={(e) => setRoleDomain(e.target.value)} className={`${selectClass} w-full`}>
           <option className={optionClass} value="">—</option>
           {DOMAINS.map((d) => (
             <option key={d} className={optionClass} value={d}>{d}</option>
@@ -258,13 +284,13 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           type="text"
           value={targetCompany}
           onChange={(e) => setTargetCompany(e.target.value)}
-          className={inputClass}
+          className={`${inputClass} w-full`}
         />
       </div>
 
       <div>
         <label className="block text-sm font-medium">Level</label>
-        <select value={level} onChange={(e) => setLevel(e.target.value)} className={selectClass}>
+        <select value={level} onChange={(e) => setLevel(e.target.value)} className={`${selectClass} w-full`}>
           <option className={optionClass} value="">—</option>
           {LEVELS.map((l) => (
             <option key={l.value} className={optionClass} value={l.value}>{l.label}</option>
@@ -301,11 +327,9 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
       </label>
 
       <div>
-        <div className="flex items-baseline justify-between">
-          <label className="block text-sm font-medium">
-            Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows, each ≥ {MIN_MINUTES} min)
-          </label>
-        </div>
+        <label className="block text-sm font-medium">
+          Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows, each ≥ {MIN_MINUTES} min)
+        </label>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Times are in your timezone:{" "}
           <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
@@ -319,33 +343,73 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           {windows.map((w, i) => (
             <div key={i} className="rounded-md border border-black/[.1] p-3 dark:border-white/[.15]">
               <div className="flex flex-wrap items-end gap-3">
-                <div>
+                {/* Date */}
+                <div className="relative">
                   <label className="block text-xs text-gray-500 dark:text-gray-400">Date</label>
-                  <input
-                    type="date"
-                    value={w.date}
-                    onChange={(e) => updateWindow(i, "date", e.target.value)}
-                    className={`${inputClass} w-auto`}
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setOpenCal(openCal === i ? null : i)}
+                    className={`${inputClass} w-auto min-w-[9rem] text-left`}
+                  >
+                    {w.date ? dateLabel(w.date) : "Pick a date"}
+                  </button>
+                  {openCal === i && (
+                    <div className="absolute left-0 z-20 mt-1 rounded-md border border-black/[.15] bg-white p-2 text-gray-900 shadow-lg dark:border-white/[.2] dark:bg-neutral-900 dark:text-gray-100">
+                      <DayPicker
+                        mode="single"
+                        selected={
+                          w.date
+                            ? new Date(
+                                Number(w.date.slice(0, 4)),
+                                Number(w.date.slice(5, 7)) - 1,
+                                Number(w.date.slice(8, 10)),
+                              )
+                            : undefined
+                        }
+                        onSelect={(d) => {
+                          if (d) updateWindow(i, "date", toYMD(d));
+                          setOpenCal(null);
+                        }}
+                        disabled={{ before: today, after: maxDate }}
+                        startMonth={today}
+                        endMonth={maxDate}
+                      />
+                    </div>
+                  )}
                 </div>
+
+                {/* Start */}
                 <div>
                   <label className="block text-xs text-gray-500 dark:text-gray-400">Start</label>
-                  <input
-                    type="time"
-                    value={w.start}
-                    onChange={(e) => updateWindow(i, "start", e.target.value)}
-                    className={`${inputClass} w-auto`}
-                  />
+                  <div className="flex items-center gap-1">
+                    <select value={w.startH} onChange={(e) => updateWindow(i, "startH", e.target.value)} className={`${selectClass} w-auto`}>
+                      <option className={optionClass} value="">hh</option>
+                      {HOURS.map((h) => (<option key={h} className={optionClass} value={h}>{h}</option>))}
+                    </select>
+                    <span>:</span>
+                    <select value={w.startM} onChange={(e) => updateWindow(i, "startM", e.target.value)} className={`${selectClass} w-auto`}>
+                      <option className={optionClass} value="">mm</option>
+                      {MINUTES.map((m) => (<option key={m} className={optionClass} value={m}>{m}</option>))}
+                    </select>
+                  </div>
                 </div>
+
+                {/* End */}
                 <div>
                   <label className="block text-xs text-gray-500 dark:text-gray-400">End</label>
-                  <input
-                    type="time"
-                    value={w.end}
-                    onChange={(e) => updateWindow(i, "end", e.target.value)}
-                    className={`${inputClass} w-auto`}
-                  />
+                  <div className="flex items-center gap-1">
+                    <select value={w.endH} onChange={(e) => updateWindow(i, "endH", e.target.value)} className={`${selectClass} w-auto`}>
+                      <option className={optionClass} value="">hh</option>
+                      {HOURS.map((h) => (<option key={h} className={optionClass} value={h}>{h}</option>))}
+                    </select>
+                    <span>:</span>
+                    <select value={w.endM} onChange={(e) => updateWindow(i, "endM", e.target.value)} className={`${selectClass} w-auto`}>
+                      <option className={optionClass} value="">mm</option>
+                      {MINUTES.map((m) => (<option key={m} className={optionClass} value={m}>{m}</option>))}
+                    </select>
+                  </div>
                 </div>
+
                 {windows.length > MIN_WINDOWS && (
                   <button
                     type="button"
@@ -391,7 +455,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
 }
 
 const fieldBase =
-  "mt-1 w-full rounded-md border border-black/[.15] px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
+  "mt-1 rounded-md border border-black/[.15] px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
 const inputClass = `${fieldBase} bg-transparent`;
 const selectClass = `${fieldBase} bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100`;
 const optionClass = "bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100";

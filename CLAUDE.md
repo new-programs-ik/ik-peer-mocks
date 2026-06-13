@@ -92,14 +92,19 @@ This file is the *how we work together* layer on top of it.
     topic, optional **description** (practice focus; migration
     `0009_request_description.sql` adds `request.description`), role_domain
     (taxonomy), target_company, level, interview_types (multi-select jsonb),
-    cross_country_ok, and 3–5 custom availability windows (date + native start/end
-    time inputs) entered in the learner's timezone, each **≥60 min**, with a
-    90-minute session framing note shown. Timezone label shown friendly (e.g.
-    "EST", via `app/request/timezone.ts`) alongside the IANA name. Windows convert
-    to **UTC** in the browser (Intl offset, DST-aware) and store as `slot` rows
-    (status 'open'); request status 'open', expires_at = now()+7d. Inserts run
-    under the user's session (own-row RLS; no service-role key); orphan request
-    deleted if slot insert fails.
+    cross_country_ok, and 3–5 custom availability windows entered in the learner's
+    timezone, each **≥60 min**, with a 90-minute session framing note shown. Each
+    window = a **calendar date picker** (react-day-picker, today..+14 days) +
+    **hh/mm dropdowns** (00–23 / 00–59) for start and end. Timezone label shown
+    friendly (e.g. "EST", via `app/request/timezone.ts`) alongside the IANA name.
+    Windows convert to **UTC** in the browser (Intl offset, DST-aware) and store
+    as `slot` rows (status 'open'); request status 'open', expires_at = now()+7d.
+    Inserts run under the user's session (own-row RLS; no service-role key);
+    orphan request deleted if slot insert fails.
+  - `scripts/normalize-timezones.ts` (standalone CLI, service-role key): one-time
+    move of existing learners onto the four pilot zones (`PILOT_TIMEZONES` in
+    `app/request/timezone.ts`: Asia/Kolkata, America/Los_Angeles, America/Chicago,
+    America/New_York). Updates ONLY the timezone column; idempotent. Run manually.
   - `/requests` lists the learner's own requests with windows shown back in their
     local timezone + expiry countdown. Dashboard links to both.
   - No matching / board / invitations / emails yet.
