@@ -30,10 +30,22 @@ export default async function Dashboard({
   const { data: learners } = await supabase
     .from("learner")
     .select(
-      "full_name, cohort, primary_domain, total_experience_years, timezone, status",
+      "id, full_name, cohort, primary_domain, total_experience_years, timezone, status",
     );
 
   const profile = learners?.[0] ?? null;
+
+  // How many invitations are waiting for the user (as invitee). RLS limits the
+  // invitation table to the caller's own rows.
+  let pendingInvites = 0;
+  if (profile) {
+    const { count } = await supabase
+      .from("invitation")
+      .select("id", { count: "exact", head: true })
+      .eq("invitee_learner_id", profile.id)
+      .eq("status", "pending");
+    pendingInvites = count ?? 0;
+  }
 
   const ctaLabel =
     profile?.status === "active"
@@ -91,6 +103,19 @@ export default async function Dashboard({
             <Link href="/matches" className={buttonClasses("secondary", "sm")}>
               View suggested matches
             </Link>
+            <div className="flex gap-4 text-sm">
+              <Link href="/invitations" className="text-gray-600 hover:underline dark:text-gray-300">
+                Invitations
+                {pendingInvites > 0 && (
+                  <span className="ml-1.5 inline-flex items-center rounded-full bg-conf-high-soft px-1.5 text-xs font-semibold text-conf-high">
+                    {pendingInvites}
+                  </span>
+                )}
+              </Link>
+              <Link href="/sessions" className="text-gray-600 hover:underline dark:text-gray-300">
+                Sessions
+              </Link>
+            </div>
           </div>
         </section>
       ) : (

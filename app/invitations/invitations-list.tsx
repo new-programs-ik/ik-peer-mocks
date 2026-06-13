@@ -1,0 +1,171 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { confirmInvitation, declineInvitation } from "./actions";
+import { interviewTypeLabel } from "../request/interview-types";
+import { friendlyTz } from "../request/timezone";
+import { formatRange } from "../request/availability";
+import type { PendingInvitation } from "./types";
+
+// Honest, non-blaming messages for stale/lost-race outcomes. The list is also
+// refreshed so the user sees the up-to-date state.
+const CONFIRM_REASONS: Record<string, string> = {
+  slot_unavailable: "That time was just taken — here are the remaining options.",
+  request_full: "This request just filled up.",
+  slot_in_past: "That time has already passed.",
+  invitation_not_active: "This invitation is no longer active.",
+  time_conflict: "That time is no longer available.",
+  no_learner: "Please sign in again.",
+  not_invitee: "This invitation isn't yours.",
+};
+
+export function InvitationsList({
+  invitations,
+  tz,
+}: {
+  invitations: PendingInvitation[];
+  tz: string;
+}) {
+  return (
+    <ul className="mt-6 space-y-5">
+      {invitations.map((inv) => (
+        <li key={inv.invitation_id}>
+          <InvitationCard invitation={inv} tz={tz} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz: string }) {
+  const router = useRouter();
+  const [selectedSlot, setSelectedSlot] = useState<string>("");
+  const [status, setStatus] = useState<"idle" | "working" | "confirmed" | "declined" | "error">(
+    "idle",
+  );
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const details = [
+    invitation.role_domain,
+    invitation.level,
+    (invitation.interview_types ?? []).map(interviewTypeLabel).join(", ") || null,
+  ]
+    .filter(Boolean)
+    .join("  ·  ");
+
+  async function onConfirm() {
+    if (!selectedSlot) return;
+    setStatus("working");
+    setMsg(null);
+    const res = await confirmInvitation(invitation.invitation_id, selectedSlot);
+    if (res.ok) {
+      setStatus("confirmed");
+    } else {
+      setStatus("error");
+      setMsg(CONFIRM_REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't confirm.");
+      setSelectedSlot("");
+      router.refresh(); // slots / capacity may have changed
+    }
+  }
+
+  async function onDecline() {
+    setStatus("working");
+    setMsg(null);
+    const res = await declineInvitation(invitation.invitation_id);
+    if (res.ok) {
+      setStatus("declined");
+      router.refresh();
+    } else {
+      setStatus("error");
+      setMsg(res.message ?? "Couldn't decline.");
+      router.refresh();
+    }
+  }
+
+  if (status === "confirmed") {
+    return (
+      <Card>
+        <h3 className="text-base font-semibold text-foreground">Booked!</h3>
+        <p className="mt-2 text-sm text-muted">
+          Your session with {invitation.inviter_name ?? "your peer"} is scheduled.
+        </p>
+        <div className="mt-4">
+          <Link href="/sessions" className="text-sm font-medium text-primary hover:underline">
+            View your sessions →
+          </Link>
+        </div>
+      </Card>
+    );
+  }
+
+  if (status === "declined") {
+    return (
+      <Card>
+        <p className="text-sm text-muted">Invitation declined.</p>
+      </Card>
+    );
+  }
+
+  return (
+    <Card>
+      <h3 className="text-base font-semibold text-foreground">
+        {invitation.inviter_name ?? "A peer"} invited you to practice
+      </h3>
+      <p className="mt-1 text-sm font-medium text-foreground">
+        {invitation.topic ?? "(untitled request)"}
+      </p>
+      {details && <p className="mt-0.5 text-sm text-muted">{details}</p>}
+      {invitation.description && (
+        <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">{invitation.description}</p>
+      )}
+
+      <div className="mt-4">
+        <p className="text-xs font-medium text-subtle">Choose a time ({friendlyTz(tz)})</p>
+        {invitation.slots.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">
+            No open times remain for this request. You can decline.
+          </p>
+        ) : (
+          <div className="mt-2 space-y-2">
+            {invitation.slots.map((s) => (
+              <label
+                key={s.id}
+                className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface-muted"
+              >
+                <input
+                  type="radio"
+                  name={`slot-${invitation.invitation_id}`}
+                  value={s.id}
+                  checked={selectedSlot === s.id}
+                  onChange={() => setSelectedSlot(s.id)}
+                  className="h-4 w-4"
+                />
+                {formatRange(s.start_time, s.end_time, tz)}
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+
+      <div className="mt-4 flex items-center gap-3">
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={onConfirm}
+          disabled={status === "working" || !selectedSlot}
+        >
+          {status === "working" ? "Working…" : "Confirm"}
+        </Button>
+        <Button variant="subtle" size="sm" onClick={onDecline} disabled={status === "working"}>
+          Decline
+        </Button>
+      </div>
+    </Card>
+  );
+}

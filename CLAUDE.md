@@ -201,5 +201,28 @@ This file is the *how we work together* layer on top of it.
     auto-loading the first and caching per request (one AI call at a time), with a
     skeleton while loading and the polished match cards (extracted to
     `match-card.tsx`). Designed empty state when no open requests.
+  - **Invite + confirm + booking (in-app, NO email yet; email is 4b).** Migration
+    `0012_invite_booking.sql` reconciles invitation (→ invitee_learner_id,
+    +inviter_learner_id/rescinded_late/created_at/responded_at, status
+    default+CHECK) and session (→ requester_learner_id/partner_learner_id,
+    +slot_id/start_time/end_time/created_at, status CHECK scheduled|cancelled|
+    completed|needs_reconfirmation — the last is forward-prep for 4c) by renaming,
+    not duplicating. Invitee-visibility RLS (invitation select by party; request/
+    slot select when caller has a pending invite; session select by party).
+    SECURITY DEFINER fns: `create_invitation` (blocks self / already-invited /
+    **previously_declined → decline is final** / full), `confirm_invitation`
+    (ATOMIC: locks invitation+request+slot FOR UPDATE, rejects past slots, enforces
+    capacity + no overlapping session, books slot+session, accepts invite, and
+    when max_sessions reached closes request + remaining open slots + cancels other
+    pendings), `decline_invitation`, `rescind_invitation` (requester withdraws a
+    pending invite; records `rescinded_late` if any open slot is ≤24h away —
+    reliability effect deferred to Step 6), plus read fns
+    `get_my_pending_invitations` / `get_my_sessions` (surface the other party's
+    name, which RLS can't). Actions in `app/invitations/actions.ts`. `/matches`
+    Invite + **Withdraw** (confirm w/ 24h note). `/invitations` (pick open slot in
+    local time, Confirm/Decline) with **graceful stale handling** (slot taken /
+    full / past / no-longer-active → friendly message + refresh). `/sessions` lists
+    scheduled sessions. Dashboard links + pending-invite count. Each slot = one
+    person. (Request edit/delete still per 0009/0010; change-and-reconfirm is 4c.)
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

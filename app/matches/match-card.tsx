@@ -1,13 +1,21 @@
+"use client";
+
+import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Tag } from "@/components/ui/tag";
 import { Button } from "@/components/ui/button";
+import { createInvitation, rescindInvitation } from "../invitations/actions";
 import type { UiMatch } from "./types";
 
-// Presentational only (client-safe). Renders the ranked match cards or a
-// designed empty state.
-export function MatchesResults({ matches }: { matches: UiMatch[] }) {
+export function MatchesResults({
+  matches,
+  requestId,
+}: {
+  matches: UiMatch[];
+  requestId: string;
+}) {
   if (matches.length === 0) {
     return (
       <Card className="mt-5 text-center">
@@ -24,15 +32,72 @@ export function MatchesResults({ matches }: { matches: UiMatch[] }) {
     <ul className="mt-5 space-y-4">
       {matches.map((m, i) => (
         <li key={m.id}>
-          <MatchCard rank={i + 1} match={m} />
+          <MatchCard rank={i + 1} match={m} requestId={requestId} />
         </li>
       ))}
     </ul>
   );
 }
 
-function MatchCard({ rank, match }: { rank: number; match: UiMatch }) {
+const INVITE_REASONS: Record<string, string> = {
+  already_invited: "Already invited",
+  previously_declined: "They declined this request and can't be re-invited for it",
+  request_full: "This request is full",
+  request_not_open: "This request is closed",
+  not_owner: "You don't own this request",
+  cannot_invite_self: "You can't invite yourself",
+  invitee_not_found: "Person not found",
+  no_learner: "Sign in to invite",
+};
+
+function MatchCard({
+  rank,
+  match,
+  requestId,
+}: {
+  rank: number;
+  match: UiMatch;
+  requestId: string;
+}) {
   const secondary = [match.domain, match.seniority, match.country].filter(Boolean).join("  ·  ");
+  const [state, setState] = useState<"idle" | "inviting" | "invited" | "withdrawing" | "error">(
+    "idle",
+  );
+  const [invitationId, setInvitationId] = useState<string | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+
+  async function onInvite() {
+    setState("inviting");
+    setMsg(null);
+    const res = await createInvitation(requestId, match.id);
+    if (res.ok) {
+      setInvitationId(res.invitationId ?? null);
+      setState("invited");
+    } else {
+      setState("error");
+      setMsg(INVITE_REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't send invite");
+    }
+  }
+
+  async function onWithdraw() {
+    if (!invitationId) return;
+    const ok = window.confirm(
+      "Withdraw this invitation?\n\nWithdrawing within 24 hours of your proposed times may affect your reliability (once reliability scoring is live).",
+    );
+    if (!ok) return;
+    setState("withdrawing");
+    setMsg(null);
+    const res = await rescindInvitation(invitationId);
+    if (res.ok) {
+      setInvitationId(null);
+      setState("idle");
+      setMsg("Invitation withdrawn.");
+    } else {
+      setState("error");
+      setMsg(res.message ?? "Couldn't withdraw");
+    }
+  }
+
   return (
     <Card>
       <div className="flex items-start gap-4">
@@ -67,11 +132,28 @@ function MatchCard({ rank, match }: { rank: number; match: UiMatch }) {
             </div>
           )}
 
-          <div className="mt-4 flex justify-end">
-            {/* Visual only — invitations aren't enabled yet (built in a later step). */}
-            <Button variant="primary" size="sm" disabled title="Invitations are coming soon">
-              Invite
-            </Button>
+          <div className="mt-4 flex items-center justify-end gap-3">
+            {msg && (
+              <span className={state === "error" ? "text-xs text-danger" : "text-xs text-muted"}>
+                {msg}
+              </span>
+            )}
+            {state === "invited" ? (
+              <>
+                <span className="text-xs font-medium text-conf-high">Invited ✓</span>
+                <Button variant="subtle" size="sm" onClick={onWithdraw}>
+                  Withdraw
+                </Button>
+              </>
+            ) : state === "withdrawing" ? (
+              <Button variant="subtle" size="sm" disabled>
+                Withdrawing…
+              </Button>
+            ) : (
+              <Button variant="primary" size="sm" onClick={onInvite} disabled={state === "inviting"}>
+                {state === "inviting" ? "Inviting…" : "Invite"}
+              </Button>
+            )}
           </div>
         </div>
       </div>

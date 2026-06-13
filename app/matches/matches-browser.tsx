@@ -112,7 +112,7 @@ export function MatchesBrowser({
                 ? "Ranked by AI from your eligible peers."
                 : "Ranked automatically from your eligible peers."}
             </p>
-            <MatchesResults matches={result.matches} />
+            <MatchesResults matches={result.matches} requestId={selectedId} />
           </>
         )}
       </section>
