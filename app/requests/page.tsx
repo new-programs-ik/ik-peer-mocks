@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { buttonClasses } from "@/components/ui/button";
+import { PageContainer, PageHeader, EmptyState } from "@/components/ui/page";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { RequestActions } from "../request/request-actions";
@@ -91,35 +93,35 @@ export default async function RequestsPage({
   }
 
   return (
-    <main className="flex flex-1 flex-col items-center px-6 py-16">
-      <div className="w-full max-w-2xl">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-semibold tracking-tight">Your requests</h1>
-          <Link
-            href="/request/new"
-            className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90"
-          >
+    <PageContainer>
+      <PageHeader
+        title="My Requests"
+        description={`Your practice requests · times in ${friendlyTz(tz)}.`}
+        action={
+          <Link href="/request/new" className={buttonClasses("primary", "sm")}>
             Request a mock
           </Link>
-        </div>
+        }
+      />
 
-        {created === "1" && (
-          <p className="mt-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
-            Your request has been posted.
-          </p>
-        )}
-
-        <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-          Times shown in your timezone:{" "}
-          <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
+      {created === "1" && (
+        <p className="mt-4 rounded-md border border-conf-high-soft bg-conf-high-soft px-4 py-3 text-sm text-conf-high">
+          Your request has been posted.
         </p>
+      )}
 
-        {reqList.length === 0 ? (
-          <p className="mt-10 text-center text-gray-500 dark:text-gray-400">
-            You haven&apos;t posted any requests yet.
-          </p>
-        ) : (
-          <ul className="mt-6 space-y-5">
+      {reqList.length === 0 ? (
+        <EmptyState
+          title="No requests yet"
+          description="Post a request with your availability and we'll suggest peers you can invite."
+          action={
+            <Link href="/request/new" className={buttonClasses("primary", "sm")}>
+              Request a mock
+            </Link>
+          }
+        />
+      ) : (
+        <ul className="mt-6 space-y-5">
             {reqList.map((r) => {
               const slots = slotsByReq[r.id] ?? [];
               const anyBooked = slots.some((s) => s.status !== "open");
@@ -190,15 +192,8 @@ export default async function RequestsPage({
                 </li>
               );
             })}
-          </ul>
-        )}
-
-        <div className="mt-10 text-center">
-          <Link href="/dashboard" className="text-sm text-gray-500 hover:underline dark:text-gray-400">
-            Back to dashboard
-          </Link>
-        </div>
-      </div>
-    </main>
+        </ul>
+      )}
+    </PageContainer>
   );
 }

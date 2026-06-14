@@ -85,7 +85,7 @@ export default async function SessionDetailPage({
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
       <Link
-        href="/sessions"
+        href="/mocks?tab=upcoming"
         className="inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
@@ -95,7 +95,7 @@ export default async function SessionDetailPage({
             clipRule="evenodd"
           />
         </svg>
-        Back to sessions
+        Back to My Mocks
       </Link>
 
       {!d ? (

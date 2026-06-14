@@ -8,12 +8,22 @@ import { deleteAccountAnonymize, eraseAccountFull } from "./actions";
 
 type Choice = "anonymize" | "erase";
 
-// The two account-exit options, with honest explanations + explicit confirm.
-// Used on /settings and from the consent screen's "I don't want to participate".
+const CONFIRM_WORD = "DELETE";
+
+// The two account-exit options, with honest explanations + DOUBLE confirmation:
+// pick an option (explains what happens), then type DELETE to execute. Used on
+// /settings (Danger zone) and the consent screen's "I don't want to participate".
 export function DeleteAccount() {
   const [chosen, setChosen] = useState<Choice | null>(null);
+  const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "done" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
+
+  function pick(choice: Choice) {
+    setChosen(choice);
+    setTyped("");
+    setMsg(null);
+  }
 
   async function run(choice: Choice) {
     setStatus("working");
@@ -59,16 +69,16 @@ export function DeleteAccount() {
             “Former member” placeholder stays so your past partners&apos; records remain intact.
           </p>
           {chosen === "anonymize" ? (
-            <div className="mt-3 flex items-center gap-3">
-              <Button variant="primary" size="sm" onClick={() => run("anonymize")} disabled={status === "working"}>
-                {status === "working" ? "Working…" : "Yes, anonymize & leave"}
-              </Button>
-              <Button variant="subtle" size="sm" onClick={() => setChosen(null)} disabled={status === "working"}>
-                Cancel
-              </Button>
-            </div>
+            <ConfirmStep
+              typed={typed}
+              setTyped={setTyped}
+              onConfirm={() => run("anonymize")}
+              onCancel={() => setChosen(null)}
+              working={status === "working"}
+              cta="Anonymize & leave"
+            />
           ) : (
-            <Button className="mt-3" variant="secondary" size="sm" onClick={() => setChosen("anonymize")}>
+            <Button className="mt-3" variant="secondary" size="sm" onClick={() => pick("anonymize")}>
               Choose this
             </Button>
           )}
@@ -82,16 +92,16 @@ export function DeleteAccount() {
             side is anonymized rather than deleted so their record isn&apos;t destroyed.
           </p>
           {chosen === "erase" ? (
-            <div className="mt-3 flex items-center gap-3">
-              <Button variant="primary" size="sm" onClick={() => run("erase")} disabled={status === "working"}>
-                {status === "working" ? "Working…" : "Yes, fully erase"}
-              </Button>
-              <Button variant="subtle" size="sm" onClick={() => setChosen(null)} disabled={status === "working"}>
-                Cancel
-              </Button>
-            </div>
+            <ConfirmStep
+              typed={typed}
+              setTyped={setTyped}
+              onConfirm={() => run("erase")}
+              onCancel={() => setChosen(null)}
+              working={status === "working"}
+              cta="Fully erase"
+            />
           ) : (
-            <Button className="mt-3" variant="secondary" size="sm" onClick={() => setChosen("erase")}>
+            <Button className="mt-3" variant="secondary" size="sm" onClick={() => pick("erase")}>
               Choose this
             </Button>
           )}
@@ -100,5 +110,51 @@ export function DeleteAccount() {
 
       {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
     </Card>
+  );
+}
+
+// Second confirmation step: type DELETE to enable the final, irreversible action.
+function ConfirmStep({
+  typed,
+  setTyped,
+  onConfirm,
+  onCancel,
+  working,
+  cta,
+}: {
+  typed: string;
+  setTyped: (v: string) => void;
+  onConfirm: () => void;
+  onCancel: () => void;
+  working: boolean;
+  cta: string;
+}) {
+  const ready = typed.trim().toUpperCase() === CONFIRM_WORD;
+  return (
+    <div className="mt-3">
+      <label className="text-xs font-medium text-muted">
+        Type <span className="font-semibold text-danger">{CONFIRM_WORD}</span> to confirm
+      </label>
+      <input
+        type="text"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        autoComplete="off"
+        className="mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+      />
+      <div className="mt-3 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onConfirm}
+          disabled={!ready || working}
+          className="inline-flex h-9 items-center justify-center rounded-lg bg-danger px-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none"
+        >
+          {working ? "Working…" : cta}
+        </button>
+        <Button variant="subtle" size="sm" onClick={onCancel} disabled={working}>
+          Cancel
+        </Button>
+      </div>
+    </div>
   );
 }

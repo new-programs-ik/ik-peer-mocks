@@ -1,0 +1,52 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/utils/supabase/server";
+import { buttonClasses } from "@/components/ui/button";
+import { PageContainer, PageHeader, EmptyState } from "@/components/ui/page";
+import { BoardList, type BoardRequest, type BusyInterval } from "../board/board-list";
+
+type SessionRow = { start_time: string; end_time: string };
+
+// Browse = the Open Requests board (raise-a-hand), under the app shell.
+export default async function BrowsePage() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/");
+
+  const { data: learners } = await supabase.from("learner").select("id, timezone");
+  if (!learners || learners.length === 0) redirect("/onboarding");
+  const tz = ((learners[0].timezone as string | null) || "UTC") as string;
+
+  const { data: boardData } = await supabase.rpc("get_open_board");
+  const requests = (boardData as BoardRequest[] | null) ?? [];
+
+  const { data: sessData } = await supabase.rpc("get_my_sessions");
+  const busy: BusyInterval[] = ((sessData as SessionRow[] | null) ?? []).map((s) => ({
+    start: s.start_time,
+    end: s.end_time,
+  }));
+
+  return (
+    <PageContainer>
+      <PageHeader
+        title="Browse open requests"
+        description="See peers' open requests and raise a hand by proposing one of their times."
+      />
+
+      {requests.length === 0 ? (
+        <EmptyState
+          title="No open requests right now"
+          description="There are no eligible open requests for you at the moment. Check back later, or post your own."
+          action={
+            <a href="/request/new" className={buttonClasses("secondary", "sm")}>
+              Request a mock
+            </a>
+          }
+        />
+      ) : (
+        <BoardList requests={requests} tz={tz} busy={busy} />
+      )}
+    </PageContainer>
+  );
+}

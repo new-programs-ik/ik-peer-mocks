@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { Card } from "@/components/ui/card";
+import { buttonClasses } from "@/components/ui/button";
+import { PageContainer, PageHeader } from "@/components/ui/page";
 import { PrivacyControls } from "./privacy-controls";
-import { DeleteAccount } from "./delete-account";
+import { DangerZone } from "./danger-zone";
 
 export const metadata = { title: "Settings — IK Peer Mocks" };
 
@@ -16,36 +19,43 @@ export default async function SettingsPage() {
   const { data: learners } = await supabase
     .from("learner")
     .select("id, participation_mode, consent_status");
-  const me = learners?.[0] as { participation_mode: string | null } | undefined;
+  const me = learners?.[0] as
+    | { participation_mode: string | null; consent_status: string | null }
+    | undefined;
   if (!me) redirect("/onboarding");
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
-      <Link
-        href="/dashboard"
-        className="inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
-      >
-        <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
-          <path
-            fillRule="evenodd"
-            d="M12.79 5.23a.75.75 0 0 1 0 1.06L9.06 10l3.73 3.71a.75.75 0 1 1-1.06 1.06l-4.25-4.24a.75.75 0 0 1 0-1.06l4.25-4.24a.75.75 0 0 1 1.06 0Z"
-            clipRule="evenodd"
-          />
-        </svg>
-        Back to dashboard
-      </Link>
+    <PageContainer>
+      <PageHeader title="Settings" />
 
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-        Settings
-      </h1>
-      <h2 className="mt-6 text-sm font-semibold uppercase tracking-wide text-subtle">
-        Privacy &amp; participation
-      </h2>
+      <section className="mt-6">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Profile</h2>
+        <Card className="mt-3">
+          <h3 className="text-base font-semibold text-foreground">Your profile</h3>
+          <p className="mt-1 text-sm text-muted">
+            Update your role, skills, experience, and availability details.
+          </p>
+          <Link href="/onboarding" className={`${buttonClasses("secondary", "sm")} mt-4`}>
+            Edit profile
+          </Link>
+        </Card>
+      </section>
 
-      <div className="mt-3 space-y-4">
-        <PrivacyControls currentMode={(me.participation_mode as string) || "named"} />
-        <DeleteAccount />
-      </div>
-    </main>
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">
+          Privacy &amp; participation
+        </h2>
+        <div className="mt-3">
+          <PrivacyControls currentMode={(me.participation_mode as string) || "named"} />
+        </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Manage account</h2>
+        <div className="mt-3">
+          <DangerZone />
+        </div>
+      </section>
+    </PageContainer>
   );
 }

@@ -504,4 +504,37 @@ This file is the *how we work together* layer on top of it.
     notify the partner on departure; uncommitted pending invites are just
     cancelled (existing stale-handling covers the counterparty). Reschedule has no
     free-text note. Quiz agent remains the only deferred Phase-1 item.
+- **UI overhaul — Move 1 (navigation backbone + IA + page restructure; NO logic
+  changes).** Persistent app shell (`components/nav/app-shell.tsx`, rendered once
+  in the root `app/layout.tsx` so it never remounts on client nav): DESKTOP =
+  fixed left sidebar (wordmark, the 5 destinations w/ active highlight, user
+  avatar/name + sign-out at the bottom); MOBILE = top bar (wordmark + sign-out) +
+  fixed bottom tab bar (icons+labels, ≤5, active highlight, safe-area padding).
+  The shell is hidden on `/`, `/auth/*`, `/consent`, `/onboarding` (focused
+  flows) via `showShell()` in `components/nav/nav-config.tsx`. **5 destinations:**
+  Home (`/home` — placeholder for Move 2; does the first-load bootstrap: claim
+  row, redirect to onboarding if none, consent banner), My Requests (`/requests`),
+  Browse (`/browse`), My Mocks (`/mocks`), Settings (`/settings`). Consistent SVG
+  icon set (`components/nav/icons.tsx`, no emoji). **Attention badge** on My Mocks
+  = pending invitations + incoming hand-raises + sessions needing reconfirm +
+  feedback owed, via read-only `lib/nav-counts.ts getNavCounts` (reuses existing
+  RPC reads; fetched in the root layout, refreshed by the router.refresh() that
+  actions already call). Client-side `Link` nav throughout (no hub-bouncing; back
+  works; deep-linkable). **Consolidation:** `/invitations` + `/sessions` →
+  **My Mocks** with URL-driven tabs (`?tab=invitations|upcoming|past`):
+  Invitations = incoming invites + raised hands; Upcoming = scheduled + reconfirm;
+  Past = completed (with feedback-owed pills) + cancelled. All existing actions
+  and the `/sessions/[id]` detail page are unchanged (detail back-link now →
+  `/mocks?tab=upcoming`). Old routes redirect: `/dashboard`→`/home`,
+  `/board`→`/browse`, `/invitations`→`/mocks?tab=invitations`,
+  `/sessions`→`/mocks?tab=upcoming`. **Shared scaffolding** in
+  `components/ui/page.tsx` (PageContainer, PageHeader, TabRow, EmptyState) used by
+  the restructured pages for consistent width/header/tabs/empty states. **Settings
+  restructured:** Profile (links to /onboarding to edit), Privacy & participation
+  (the named↔anonymous toggle stays visible), and a secondary collapsed **Danger
+  zone** (`app/settings/danger-zone.tsx`) hiding the deletion options; deletion now
+  requires **double confirmation** (pick an option → type DELETE) in
+  `delete-account.tsx` (logic/functions unchanged). Browse reuses the existing
+  `BoardList`; My Requests reuses RequestActions/SuggestionsPanel. No DB/business
+  logic, matching/booking/consent, or env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
