@@ -1,7 +1,12 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
-import { notifyInvitationReceived, notifyInvitationAccepted } from "@/lib/email/notify";
+import {
+  notifyInvitationReceived,
+  notifyInvitationAccepted,
+  notifyHandraiseConfirmed,
+  notifyHandraiseDeclined,
+} from "@/lib/email/notify";
 
 // All mutations run under the USER's session client (the SECURITY DEFINER
 // functions rely on auth.uid()), never the service-role key.
@@ -71,6 +76,42 @@ export async function confirmInvitation(
   }
 
   return { ok: r.ok, reason: r.reason, sessionId: r.session_id };
+}
+
+// Owner confirms a volunteer's hand-raise (books the proposed slot).
+export async function confirmHandraise(invitationId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("confirm_handraise", {
+    p_invitation_id: invitationId,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as RpcResult;
+  if (r.ok && r.session_id) {
+    try {
+      await notifyHandraiseConfirmed(r.session_id);
+    } catch (e) {
+      console.error("[email] notify(confirm_handraise) failed:", e);
+    }
+  }
+  return { ok: r.ok, reason: r.reason, sessionId: r.session_id };
+}
+
+// Owner declines a volunteer's hand-raise (NOT final for the volunteer).
+export async function declineHandraise(invitationId: string): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("decline_handraise", {
+    p_invitation_id: invitationId,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as RpcResult;
+  if (r.ok) {
+    try {
+      await notifyHandraiseDeclined(invitationId);
+    } catch (e) {
+      console.error("[email] notify(decline_handraise) failed:", e);
+    }
+  }
+  return { ok: r.ok, reason: r.reason };
 }
 
 export async function declineInvitation(invitationId: string): Promise<ActionResult> {

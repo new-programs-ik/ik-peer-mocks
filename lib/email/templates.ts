@@ -67,6 +67,41 @@ ${p.appUrl}/sessions`;
   return { subject, html, text };
 }
 
+export function handraiseReceived(p: {
+  volunteerName: string;
+  topic: string | null;
+  timeText: string;
+  appUrl: string;
+}): Email {
+  const subject = `${p.volunteerName} wants to practice with you`;
+  const topicLine = p.topic ? ` (“${p.topic}”)` : "";
+  const html = layout(
+    `<p>Hi,</p>
+     <p><strong>${esc(p.volunteerName)}</strong> raised a hand on your mock-interview request${esc(topicLine)} and proposed a time:</p>
+     <p style="margin:8px 0;"><strong>Proposed:</strong> ${esc(p.timeText)}</p>
+     <p>Open your invitations to confirm that time or decline.</p>
+     ${button(`${p.appUrl}/invitations`, "Review the request")}`,
+  );
+  const text = `${p.volunteerName} raised a hand on your mock-interview request${topicLine} and proposed: ${p.timeText}.
+
+Confirm or decline:
+${p.appUrl}/invitations`;
+  return { subject, html, text };
+}
+
+export function handraiseDeclined(p: { topic: string | null; appUrl: string }): Email {
+  const subject = `Your hand-raise wasn't booked this time`;
+  const topicLine = p.topic ? ` (“${p.topic}”)` : "";
+  const html = layout(
+    `<p>Hi,</p>
+     <p>The requester didn't book your hand-raise${esc(topicLine)} this time. You can browse other open requests and raise a hand elsewhere.</p>
+     ${button(`${p.appUrl}/board`, "Browse open requests")}`,
+  );
+  const text = `The requester didn't book your hand-raise${topicLine} this time. Browse other open requests:
+${p.appUrl}/board`;
+  return { subject, html, text };
+}
+
 export function requestUpdated(p: {
   variant: "notify" | "reconfirm";
   requesterName: string;

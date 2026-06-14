@@ -1,0 +1,31 @@
+"use server";
+
+import { createClient } from "@/utils/supabase/server";
+import { notifyHandraiseReceived } from "@/lib/email/notify";
+
+export type RaiseResult = {
+  ok: boolean;
+  reason?: string;
+  message?: string;
+  invitationId?: string;
+};
+
+// Volunteer raises a hand on someone else's open request, proposing one slot.
+export async function raiseHand(requestId: string, slotId: string): Promise<RaiseResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("raise_hand", {
+    p_request_id: requestId,
+    p_slot_id: slotId,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as { ok: boolean; reason?: string; invitation_id?: string };
+
+  if (r.ok && r.invitation_id) {
+    try {
+      await notifyHandraiseReceived(r.invitation_id);
+    } catch (e) {
+      console.error("[email] notify(raise_hand) failed:", e);
+    }
+  }
+  return { ok: r.ok, reason: r.reason, invitationId: r.invitation_id };
+}

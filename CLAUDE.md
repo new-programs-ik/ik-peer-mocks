@@ -292,5 +292,27 @@ This file is the *how we work together* layer on top of it.
     an "as of {computed_at}" timestamp is shown. Stale lists are safe to act on
     (live create_invitation still rejects already_invited/request_full/
     previously_declined).
+  - **Open Requests board + raise-a-hand (reverse invitation).** Migration
+    `0016_open_board_handraise.sql` adds `invitation.proposed_slot_id` +
+    `origin` ('requester_invite'|'volunteer_handraise', CHECK). SECURITY DEFINER
+    fns: `raise_hand(request, slot)` (volunteer proposes one of a request's open
+    slots → reverse invitation inviter=volunteer/invitee=owner; eligibility =
+    open + not own + cross_country + future slot + capacity; blocks already_pending
+    / previously_declined where the **volunteer** was the invitee),
+    `confirm_handraise(invitation)` (OWNER confirms — atomic: locks proposed slot,
+    capacity + no-overlap for both parties, books session, closes/cancels when
+    full), `decline_handraise(invitation)` (owner-decline — **NOT final**; the
+    volunteer may raise again). `get_open_board()` = ownership-safe feed (eligible
+    open requests from others + open future slots + requester name + already_pending/
+    previously_declined flags; no sensitive fields; no RLS widening).
+    `get_my_incoming_handraises()` surfaces volunteers on the owner's requests;
+    `get_my_pending_invitations()` now filtered to `origin='requester_invite'`.
+    `/board` (browse + Raise hand, viewer-local slot times, overlap pre-check vs
+    the viewer's scheduled sessions). `/invitations` shows incoming hand-raises
+    ("Raised a hand on your request") with Confirm/Decline separate from "You were
+    invited". Emails (test-mode aware): handraise→owner, confirm→volunteer
+    (reuses invitation_accepted), decline→volunteer. Dashboard links to `/board`;
+    pending-invite count already includes hand-raises (invitee=owner). Overlap
+    lock = existing no-overlap checks, extended to the board path.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

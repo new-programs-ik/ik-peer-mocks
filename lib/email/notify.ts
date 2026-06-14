@@ -9,6 +9,8 @@ import {
   invitationAccepted,
   sessionCancelled,
   requestUpdated,
+  handraiseReceived,
+  handraiseDeclined,
 } from "./templates";
 
 type Affected = { email: string | null; name: string | null };
@@ -124,6 +126,109 @@ export async function notifyInvitationAccepted(sessionId: string): Promise<void>
     await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
   } catch (err) {
     console.error("[email] invitation_accepted failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+// handraise_received -> the request OWNER (a volunteer proposed a time).
+export async function notifyHandraiseReceived(invitationId: string): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: inv } = await admin
+      .from("invitation")
+      .select("inviter_learner_id, invitee_learner_id, request_id, proposed_slot_id")
+      .eq("id", invitationId)
+      .single();
+    if (!inv) return;
+    const { data: owner } = await admin
+      .from("learner")
+      .select("email, timezone")
+      .eq("id", inv.invitee_learner_id)
+      .single();
+    const { data: volunteer } = await admin
+      .from("learner")
+      .select("full_name")
+      .eq("id", inv.inviter_learner_id)
+      .single();
+    const { data: req } = await admin.from("request").select("topic").eq("id", inv.request_id).single();
+    const { data: slot } = await admin
+      .from("slot")
+      .select("start_time, end_time")
+      .eq("id", inv.proposed_slot_id)
+      .single();
+    const to = owner?.email as string | undefined;
+    if (!to || !slot) return;
+    const tz = (owner?.timezone as string | null) || "UTC";
+    const t = handraiseReceived({
+      volunteerName: (volunteer?.full_name as string | null) ?? "A peer",
+      topic: (req?.topic as string | null) ?? null,
+      timeText: formatWhen(slot.start_time as string, slot.end_time as string, tz),
+      appUrl: getAppUrl(),
+    });
+    await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
+  } catch (err) {
+    console.error("[email] handraise_received failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+// handraise confirmed -> the VOLUNTEER (their session is booked). Reuses the
+// invitation_accepted template with the owner's name as the confirmer.
+export async function notifyHandraiseConfirmed(sessionId: string): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: se } = await admin
+      .from("session")
+      .select("requester_learner_id, partner_learner_id, start_time, end_time, request_id")
+      .eq("id", sessionId)
+      .single();
+    if (!se) return;
+    const { data: owner } = await admin
+      .from("learner")
+      .select("full_name")
+      .eq("id", se.requester_learner_id)
+      .single();
+    const { data: volunteer } = await admin
+      .from("learner")
+      .select("email, timezone")
+      .eq("id", se.partner_learner_id)
+      .single();
+    const { data: req } = await admin.from("request").select("topic").eq("id", se.request_id).single();
+    const to = volunteer?.email as string | undefined;
+    if (!to) return;
+    const tz = (volunteer?.timezone as string | null) || "UTC";
+    const t = invitationAccepted({
+      partnerName: (owner?.full_name as string | null) ?? "The requester",
+      topic: (req?.topic as string | null) ?? null,
+      timeText: formatWhen(se.start_time as string, se.end_time as string, tz),
+      appUrl: getAppUrl(),
+    });
+    await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
+  } catch (err) {
+    console.error("[email] handraise_confirmed failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+// handraise declined -> the VOLUNTEER (not booked this time).
+export async function notifyHandraiseDeclined(invitationId: string): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: inv } = await admin
+      .from("invitation")
+      .select("inviter_learner_id, request_id")
+      .eq("id", invitationId)
+      .single();
+    if (!inv) return;
+    const { data: volunteer } = await admin
+      .from("learner")
+      .select("email")
+      .eq("id", inv.inviter_learner_id)
+      .single();
+    const { data: req } = await admin.from("request").select("topic").eq("id", inv.request_id).single();
+    const to = volunteer?.email as string | undefined;
+    if (!to) return;
+    const t = handraiseDeclined({ topic: (req?.topic as string | null) ?? null, appUrl: getAppUrl() });
+    await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
+  } catch (err) {
+    console.error("[email] handraise_declined failed:", err instanceof Error ? err.message : err);
   }
 }
 

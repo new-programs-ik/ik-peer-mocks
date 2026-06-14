@@ -95,6 +95,9 @@ export default async function Dashboard({
               <Link href="/requests" className="text-gray-600 hover:underline dark:text-gray-300">
                 View my requests
               </Link>
+              <Link href="/board" className="text-gray-600 hover:underline dark:text-gray-300">
+                Open requests board
+              </Link>
               <Link href="/onboarding" className="text-gray-600 hover:underline dark:text-gray-300">
                 {ctaLabel}
               </Link>

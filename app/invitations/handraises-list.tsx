@@ -1,0 +1,113 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { confirmHandraise, declineHandraise } from "./actions";
+import { interviewTypeLabel } from "../request/interview-types";
+import { friendlyTz } from "../request/timezone";
+import { formatRange } from "../request/availability";
+
+export type IncomingHandraise = {
+  invitation_id: string;
+  volunteer_name: string | null;
+  volunteer_summary: string | null;
+  topic: string | null;
+  role_domain: string | null;
+  level: string | null;
+  interview_types: string[] | null;
+  proposed_start: string | null;
+  proposed_end: string | null;
+  slot_status: string | null;
+};
+
+const REASONS: Record<string, string> = {
+  slot_unavailable: "That proposed time is no longer available.",
+  request_full: "This request just filled up.",
+  slot_in_past: "That proposed time has already passed.",
+  time_conflict: "That time overlaps another scheduled session.",
+  invitation_not_active: "This hand-raise is no longer active.",
+  not_owner: "This isn't your request.",
+};
+
+export function HandraisesList({ items, tz }: { items: IncomingHandraise[]; tz: string }) {
+  return (
+    <ul className="mt-3 space-y-4">
+      {items.map((it) => (
+        <li key={it.invitation_id}>
+          <HandraiseCard item={it} tz={tz} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
+  const router = useRouter();
+  const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
+  const [msg, setMsg] = useState<string | null>(null);
+
+  const details = [
+    item.role_domain,
+    item.level,
+    (item.interview_types ?? []).map(interviewTypeLabel).join(", ") || null,
+  ]
+    .filter(Boolean)
+    .join("  ·  ");
+
+  async function onConfirm() {
+    setStatus("working");
+    setMsg(null);
+    const res = await confirmHandraise(item.invitation_id);
+    if (res.ok) router.refresh();
+    else {
+      setStatus("error");
+      setMsg(REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't confirm.");
+      router.refresh();
+    }
+  }
+
+  async function onDecline() {
+    setStatus("working");
+    setMsg(null);
+    const res = await declineHandraise(item.invitation_id);
+    if (res.ok) router.refresh();
+    else {
+      setStatus("error");
+      setMsg(res.message ?? "Couldn't decline.");
+      router.refresh();
+    }
+  }
+
+  return (
+    <Card>
+      <h3 className="text-base font-semibold text-foreground">
+        {item.volunteer_name ?? "A peer"} wants to practice with you
+      </h3>
+      {item.topic && <p className="mt-1 text-sm font-medium text-foreground">{item.topic}</p>}
+      {details && <p className="mt-0.5 text-sm text-muted">{details}</p>}
+      {item.volunteer_summary && (
+        <p className="mt-2 text-sm text-muted">{item.volunteer_summary}</p>
+      )}
+
+      <p className="mt-3 text-sm">
+        <span className="text-xs font-medium text-subtle">Proposed ({friendlyTz(tz)}): </span>
+        {item.proposed_start && item.proposed_end
+          ? formatRange(item.proposed_start, item.proposed_end, tz)
+          : "—"}
+      </p>
+
+      {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+
+      <div className="mt-4 flex items-center gap-3">
+        <Button variant="primary" size="sm" onClick={onConfirm} disabled={status === "working"}>
+          {status === "working" ? "Working…" : "Confirm"}
+        </Button>
+        <Button variant="subtle" size="sm" onClick={onDecline} disabled={status === "working"}>
+          Decline
+        </Button>
+      </div>
+    </Card>
+  );
+}
