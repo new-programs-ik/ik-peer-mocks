@@ -183,6 +183,37 @@ ${p.appUrl}/sessions/${p.sessionId}`;
   return { subject, html, text };
 }
 
+export function feedbackReceived(p: {
+  reviewerName: string;
+  topic: string | null;
+  rating: number;
+  body: string;
+  appUrl: string;
+  sessionId: string;
+}): Email {
+  const subject = `You received feedback from your mock interview`;
+  const topicLine = p.topic ? ` (“${p.topic}”)` : "";
+  const stars = "★".repeat(p.rating) + "☆".repeat(5 - p.rating);
+  // Preserve the reviewer's / polished line breaks in HTML.
+  const bodyHtml = esc(p.body).replace(/\n/g, "<br/>");
+  const html = layout(
+    `<p>Hi,</p>
+     <p><strong>${esc(p.reviewerName)}</strong> left you feedback from your mock interview${esc(topicLine)}.</p>
+     <p style="margin:8px 0;"><strong>Rating:</strong> ${stars} (${p.rating}/5)</p>
+     <p style="margin:12px 0;white-space:pre-line;">${bodyHtml}</p>
+     ${button(`${p.appUrl}/sessions/${p.sessionId}`, "View feedback")}`,
+  );
+  const text = `${p.reviewerName} left you feedback from your mock interview${topicLine}.
+
+Rating: ${p.rating}/5
+
+${p.body}
+
+View it here:
+${p.appUrl}/sessions/${p.sessionId}`;
+  return { subject, html, text };
+}
+
 export function sessionCancelled(p: {
   cancellerName: string;
   topic: string | null;

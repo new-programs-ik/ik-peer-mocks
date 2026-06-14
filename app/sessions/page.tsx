@@ -23,6 +23,17 @@ type CancelledRow = SessionRow & {
   cancelled_by_me: boolean;
 };
 
+type CompletedRow = {
+  session_id: string;
+  topic: string | null;
+  start_time: string;
+  end_time: string;
+  status: string;
+  other_name: string | null;
+  i_left_feedback: boolean;
+  feedback_for_me_exists: boolean;
+};
+
 export default async function SessionsPage() {
   const supabase = await createClient();
   const {
@@ -42,6 +53,9 @@ export default async function SessionsPage() {
 
   const { data: reconfirmData } = await supabase.rpc("get_my_reconfirm_sessions");
   const reconfirm = (reconfirmData as ReconfirmItem[] | null) ?? [];
+
+  const { data: completedData } = await supabase.rpc("get_my_completed_sessions");
+  const completed = (completedData as CompletedRow[] | null) ?? [];
 
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
@@ -124,6 +138,51 @@ export default async function SessionsPage() {
             </li>
           ))}
         </ul>
+      )}
+
+      {completed.length > 0 && (
+        <section className="mt-12">
+          <h2 className="text-sm font-semibold text-subtle">Completed sessions</h2>
+          <ul className="mt-3 space-y-3">
+            {completed.map((c) => {
+              const awaiting = c.status === "completed" && !c.i_left_feedback;
+              return (
+                <li key={c.session_id}>
+                  <div className="rounded-lg border border-border bg-surface px-4 py-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm text-foreground">
+                        With {c.other_name ?? "your peer"} ·{" "}
+                        <span className="text-muted">{formatRange(c.start_time, c.end_time, tz)}</span>
+                      </p>
+                      <Link
+                        href={`/sessions/${c.session_id}`}
+                        className="shrink-0 text-sm text-primary hover:underline"
+                      >
+                        {awaiting ? "Leave feedback →" : "Details →"}
+                      </Link>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
+                      {c.status === "no_show" && (
+                        <span className="rounded-full bg-surface-muted px-2 py-0.5 font-medium text-subtle">
+                          No-show
+                        </span>
+                      )}
+                      {awaiting && (
+                        <span className="rounded-full bg-conf-fair-soft px-2 py-0.5 font-medium text-conf-fair">
+                          Awaiting your feedback
+                        </span>
+                      )}
+                      {c.i_left_feedback && <span className="text-subtle">You left feedback</span>}
+                      {c.feedback_for_me_exists && (
+                        <span className="text-subtle">· Feedback received for you</span>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
       {cancelled.length > 0 && (

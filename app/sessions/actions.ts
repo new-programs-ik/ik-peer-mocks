@@ -1,10 +1,13 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { polishFeedback } from "@/lib/agents/feedback";
 import {
   notifySessionCancelled,
   notifyRescheduleProposed,
   notifyRescheduleConfirmed,
+  notifyFeedbackReceived,
 } from "@/lib/email/notify";
 import {
   syncCreateForSession,
@@ -101,6 +104,77 @@ export async function reportSessionOutcome(
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string };
   return { ok: r.ok, reason: r.reason };
+}
+
+export type FeedbackFields = {
+  rating: number;
+  strengths: string;
+  improvements: string;
+  advice: string;
+  overall: string;
+};
+
+// Leave feedback for the other participant of a completed session. The raw
+// feedback is SAVED FIRST (submit_feedback), so a slow/failed AI polish can
+// never block or lose it. Polishing + email happen after, best-effort.
+export async function submitFeedback(
+  sessionId: string,
+  fields: FeedbackFields,
+): Promise<ReconfirmResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("submit_feedback", {
+    p_session_id: sessionId,
+    p_rating: fields.rating,
+    p_strengths: fields.strengths,
+    p_improvements: fields.improvements,
+    p_advice: fields.advice,
+    p_overall: fields.overall,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as {
+    ok: boolean;
+    reason?: string;
+    feedback_id?: string;
+    topic?: string | null;
+    interview_types?: string[] | null;
+  };
+  if (!r.ok) return { ok: false, reason: r.reason };
+
+  // Best-effort: polish the written feedback, then store the polished version +
+  // metadata via the admin client (RLS hides other learners; no write policy).
+  if (r.feedback_id) {
+    try {
+      const polish = await polishFeedback(
+        {
+          strengths: fields.strengths || null,
+          improvements: fields.improvements || null,
+          advice: fields.advice || null,
+          overall: fields.overall || null,
+        },
+        { topic: r.topic ?? null, interview_types: r.interview_types ?? null },
+      );
+      const admin = createAdminClient();
+      await admin
+        .from("feedback")
+        .update({
+          polished_text: polish.polished_text,
+          polish_status: polish.status,
+          ai_model: polish.model,
+          ai_prompt_version: polish.prompt_version,
+        })
+        .eq("id", r.feedback_id);
+    } catch (e) {
+      console.error("[feedback] polish/store failed:", e);
+    }
+    // Best-effort email to the recipient (test-mode aware).
+    try {
+      await notifyFeedbackReceived(r.feedback_id);
+    } catch (e) {
+      console.error("[email] notify(feedback) failed:", e);
+    }
+  }
+
+  return { ok: true };
 }
 
 async function callerLearnerId(

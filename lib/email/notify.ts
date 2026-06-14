@@ -13,6 +13,7 @@ import {
   handraiseDeclined,
   rescheduleProposed,
   rescheduleConfirmed,
+  feedbackReceived,
 } from "./templates";
 
 type Affected = { email: string | null; name: string | null };
@@ -316,6 +317,68 @@ export async function notifyRescheduleConfirmed(
     await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
   } catch (err) {
     console.error("[email] reschedule_confirmed failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+// Assemble a readable body from the raw written fields (used when the AI polish
+// is unavailable, so the email still carries the actual feedback).
+function rawFeedbackBody(f: {
+  raw_strengths: string | null;
+  raw_improvements: string | null;
+  raw_advice: string | null;
+  raw_overall: string | null;
+}): string {
+  const parts: string[] = [];
+  if (f.raw_strengths) parts.push(`Strengths: ${f.raw_strengths}`);
+  if (f.raw_improvements) parts.push(`Areas to improve: ${f.raw_improvements}`);
+  if (f.raw_advice) parts.push(`Advice: ${f.raw_advice}`);
+  if (f.raw_overall) parts.push(`Overall: ${f.raw_overall}`);
+  return parts.length > 0 ? parts.join("\n\n") : "Your reviewer didn't leave written comments this time.";
+}
+
+// feedback_received -> the recipient. Uses the AI-polished text if available,
+// otherwise the raw written feedback (never blocks; feedback is never lost).
+export async function notifyFeedbackReceived(feedbackId: string): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: fb } = await admin
+      .from("feedback")
+      .select("session_id, reviewer_learner_id, recipient_learner_id, rating, polished_text, raw_strengths, raw_improvements, raw_advice, raw_overall")
+      .eq("id", feedbackId)
+      .single();
+    if (!fb) return;
+    const { data: recipient } = await admin
+      .from("learner")
+      .select("email")
+      .eq("id", fb.recipient_learner_id)
+      .single();
+    const { data: reviewer } = await admin
+      .from("learner")
+      .select("full_name")
+      .eq("id", fb.reviewer_learner_id)
+      .single();
+    const { data: se } = await admin
+      .from("session")
+      .select("request_id")
+      .eq("id", fb.session_id)
+      .single();
+    const { data: req } = se
+      ? await admin.from("request").select("topic").eq("id", se.request_id).single()
+      : { data: null };
+    const to = recipient?.email as string | undefined;
+    if (!to) return;
+    const body = (fb.polished_text as string | null) || rawFeedbackBody(fb);
+    const t = feedbackReceived({
+      reviewerName: (reviewer?.full_name as string | null) ?? "Your peer",
+      topic: (req?.topic as string | null) ?? null,
+      rating: fb.rating as number,
+      body,
+      appUrl: getAppUrl(),
+      sessionId: fb.session_id as string,
+    });
+    await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
+  } catch (err) {
+    console.error("[email] feedback_received failed:", err instanceof Error ? err.message : err);
   }
 }
 

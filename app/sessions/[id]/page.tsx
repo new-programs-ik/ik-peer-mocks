@@ -12,6 +12,8 @@ import { RetryCalendar } from "../retry-calendar";
 import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
 import { ReschedulePanel } from "../reschedule";
 import { OutcomeReporter } from "../outcome-reporter";
+import { FeedbackForm } from "../feedback-form";
+import { ReceivedFeedbackCard, type ReceivedFeedback } from "../received-feedback";
 
 type Slot = { id: string; start_time: string; end_time: string };
 type SessionDetail = {
@@ -46,6 +48,13 @@ type SessionDetail = {
   slots: Slot[];
 };
 
+type SessionFeedback = {
+  status: string;
+  can_leave: boolean;
+  i_left_feedback: boolean;
+  received: ReceivedFeedback | null;
+};
+
 const STATUS_LABEL: Record<string, string> = {
   scheduled: "Scheduled",
   needs_reconfirmation: "Needs reconfirmation",
@@ -69,6 +78,9 @@ export default async function SessionDetailPage({
 
   const { data } = await supabase.rpc("get_session_detail", { p_session_id: id });
   const d = (data as SessionDetail | null) ?? null;
+
+  const { data: fbData } = await supabase.rpc("get_session_feedback", { p_session_id: id });
+  const fb = (fbData as SessionFeedback | null) ?? null;
 
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
@@ -242,6 +254,29 @@ export default async function SessionDetailPage({
                 <OutcomeReporter sessionId={d.session_id} />
               </div>
             )}
+
+          {/* Feedback addressed to you */}
+          {fb?.received && (
+            <div className="mt-4">
+              <ReceivedFeedbackCard fb={fb.received} />
+            </div>
+          )}
+
+          {/* Leave feedback (completed session, not yet reviewed) */}
+          {fb?.can_leave && (
+            <div className="mt-4">
+              <FeedbackForm sessionId={d.session_id} peerName={d.other_name} />
+            </div>
+          )}
+
+          {/* Already reviewed */}
+          {fb && !fb.can_leave && fb.i_left_feedback && (
+            <Card className="mt-4">
+              <p className="text-sm text-muted">
+                You left feedback for {d.other_name ?? "your peer"}. Thanks — it&apos;s been sent.
+              </p>
+            </Card>
+          )}
         </>
       )}
     </main>

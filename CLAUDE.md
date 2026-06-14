@@ -393,4 +393,41 @@ This file is the *how we work together* layer on top of it.
     reliability (score/tier/completed) from the `reliability` table and match
     cards show a subtle reliability pill. No env/key changes; reliability is fully
     deterministic (NO AI). Feedback agent is B2 (not built).
+  - **Feedback Polish agent (Agent 3, Batch B2).** Migration `0020_feedback.sql`
+    reconciles the feedback table (0001's giver_id/receiver_id/rubric_scores/
+    raw_text) into the structured shape: renames giver→`reviewer_learner_id`,
+    receiver→`recipient_learner_id`, submitted_at→`created_at`; drops
+    rubric_scores+raw_text; adds `rating` (1–5 CHECK), `raw_strengths`/
+    `raw_improvements`/`raw_advice`/`raw_overall`, `polished_text`,
+    `polish_status` (CHECK null|'ai'|'fallback'), `ai_model`, `ai_prompt_version`;
+    UNIQUE(session_id, reviewer_learner_id) (one per reviewer per session);
+    keeps `flagged` as forward-prep for Moderation (Agent 4). RLS: SELECT allowed
+    to the reviewer OR recipient (inserts via SECURITY DEFINER; the polish UPDATE
+    runs under the service-role admin client, so no write policy). After a
+    **completed** session each participant leaves a 1–5 rating + four written
+    fields FOR THE OTHER. SECURITY DEFINER `submit_feedback` SAVES the raw
+    feedback FIRST (validates participant + status='completed' + no existing
+    feedback; recipient = the other participant; returns feedback_id + topic +
+    interview_types) — polishing happens AFTER in the app so a slow/failed AI call
+    can't block or lose feedback. Agent 3: versioned prompt
+    `prompts/feedback-agent.v1.ts` (FeedbackOutputSchema `{polished_text}`, role =
+    interview coach, few-shot example, hard rule "polish ONLY what was written —
+    never invent") + `lib/agents/feedback.ts` `polishFeedback(raw, context)`
+    (reuses lib/ai callStructured/MODEL; on any failure returns
+    polished_text=null/status='fallback' so the raw is shown). Server action
+    `submitFeedback` (`app/sessions/actions.ts`): submit_feedback → polish →
+    admin-client UPDATE (polished_text/polish_status/ai_model/ai_prompt_version) →
+    `notifyFeedbackReceived` (lib/email `feedback_received` template, polished if
+    available else assembled raw; test-mode aware, non-blocking). Reads:
+    `get_session_feedback` (can_leave/i_left_feedback + the feedback addressed to
+    the caller w/ reviewer name + raw fields SEPARATE from polished_text) and
+    `get_my_completed_sessions` (history + "awaiting your feedback"). UI:
+    `/sessions/[id]` shows a **FeedbackForm** (1–5 rating + four guided fields)
+    for a completed session not yet reviewed, the **ReceivedFeedbackCard**
+    (rating + Polished + "As written" both shown; the raw block is an isolated
+    `RawFeedback` component so future moderation can gate it; subtle note when
+    polish unavailable), and an "already reviewed" note. `/sessions` gains a
+    "Completed sessions" section with an **Awaiting your feedback** pill. No
+    reviewer-approval step; no moderation yet (Agent 4 next). No env/key changes
+    (reuses OPENAI_API_KEY + GMAIL_*/SUPABASE_SERVICE_ROLE_KEY).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
