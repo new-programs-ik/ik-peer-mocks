@@ -23,6 +23,8 @@ export type UiMatch = {
   finalScore: number;
   confidence: ConfidenceLabel;
   rationale: string | null;
+  reliabilityTier: string | null;
+  reliabilityCompleted: number | null;
 };
 
 // Result of loading one request's matches on demand.

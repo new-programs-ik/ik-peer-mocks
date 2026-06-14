@@ -86,6 +86,23 @@ export async function retryCalendar(sessionId: string): Promise<{ ok: boolean }>
   return { ok: true };
 }
 
+// Participant reports how a past session went (happened / no_show / other).
+export async function reportSessionOutcome(
+  sessionId: string,
+  outcome: "happened" | "no_show" | "other",
+  note: string,
+): Promise<ReconfirmResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("report_session_outcome", {
+    p_session_id: sessionId,
+    p_outcome: outcome,
+    p_note: note,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  return { ok: r.ok, reason: r.reason };
+}
+
 async function callerLearnerId(
   supabase: Awaited<ReturnType<typeof createClient>>,
 ): Promise<string | undefined> {

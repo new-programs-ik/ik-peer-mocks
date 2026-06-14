@@ -354,5 +354,43 @@ This file is the *how we work together* layer on top of it.
     enriched (participants, topic, role/level/types, focus notes, session link;
     Meet link native); reschedule confirm → `updateEvent` + email both ways.
     CALENDAR_TEST_MODE unchanged.
-  - No board / invitations / emails / AI scoring yet.
+  - **Session completion + reliability scoring (Batch B1).** Migration
+    `0019_completion_reliability.sql`. (Part 0) one-time cleanup extends any open
+    window <90 min to start+90; all create/edit paths already require ≥90.
+    (Part A) session gains `completed_at`, `no_show_learner_id`,
+    `outcome_reported_by_learner_id`, `outcome_note`, `outcome_disputed`
+    (default false); status CHECK adds `'no_show'`. reliability gains `score`
+    (nullable int), `tier` text, and persisted counters `completed_count`,
+    `late_cancel_count`, `late_rescind_count`, `late_edit_count`,
+    `late_reschedule_count`, `last_computed_at`.
+    (Part B — automatic, no AI) `complete_due_sessions()` flips `scheduled`
+    sessions whose `end_time` has passed to `completed` (+completed_at);
+    `recompute_reliability_all()` loops learners; `run_reliability_maintenance()`
+    wraps both and is scheduled by **pg_cron every 15 min**
+    (`cron.schedule('reliability-maintenance', '*/15 * * * *', …)`; unschedule-first
+    so re-running the migration is safe). (Part C) `recompute_reliability(learner)`
+    reads the persisted counts and computes a 0–100 score from a base of 100 with
+    named-constant penalties (no_show heaviest=35, late_cancel=20,
+    late_reschedule=8, late_edit/late_rescind=6) and a small completion cushion
+    (+2 each, cap +20); **no history → score NULL, tier 'New'** (newcomers stay
+    neutral, never buried); tiers Excellent≥85 / Good≥65 / Mixed≥40 / Low<40.
+    The only existing-function change: `confirm_reschedule` now KEEPS
+    `reschedule_proposed_late` + `reschedule_proposed_by_learner_id` as history
+    (so a late proposal still counts). (Part D) `report_session_outcome(session,
+    outcome, note)` — participant override for a **past** session:
+    `happened`→completed, `no_show`→marks the OTHER participant a no-show (but if
+    BOTH report the other → `outcome_disputed=true`, completed, **penalize
+    neither**), `other`→completed + note; recomputes both learners after.
+    `get_session_detail` extended with completed_at/outcome_disputed/outcome_note/
+    no_show_is_me/no_show_is_other/outcome_reported. Server action
+    `reportSessionOutcome` (`app/sessions/actions.ts`) + client
+    `app/sessions/outcome-reporter.tsx` ("It happened" / "didn't show" / "didn't
+    happen — other + note"); `/sessions/[id]` shows a **"How did this go?"** prompt
+    for past sessions and the resulting state (no-show / disputed / completed).
+    (Part E) reliability is a **modest** matching factor: `WEIGHTS.RELIABILITY=8`
+    (≤ language; only Excellent/Good/Mixed/Low score, 'New' contributes 0 so
+    newcomers are neutral); `lib/matching` loads each pool learner's
+    reliability (score/tier/completed) from the `reliability` table and match
+    cards show a subtle reliability pill. No env/key changes; reliability is fully
+    deterministic (NO AI). Feedback agent is B2 (not built).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

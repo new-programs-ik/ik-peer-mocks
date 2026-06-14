@@ -15,6 +15,10 @@ export type Learner = {
   target_companies: string[] | null;
   tech_stack: string[] | null;
   normalized_profile: unknown;
+  // Reliability (attached from the reliability table; null/"New" = no history).
+  reliability_score?: number | null;
+  reliability_tier?: string | null;
+  reliability_completed?: number | null;
 };
 
 export type RequestRow = {

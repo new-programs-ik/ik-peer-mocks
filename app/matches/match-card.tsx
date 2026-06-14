@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
 import { Tag } from "@/components/ui/tag";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
 import { createInvitation, rescindInvitation } from "../invitations/actions";
 import type { UiMatch } from "./types";
 
@@ -49,6 +50,26 @@ const INVITE_REASONS: Record<string, string> = {
   invitee_not_found: "Person not found",
   no_learner: "Sign in to invite",
 };
+
+// Subtle reliability pill (secondary to the confidence badge). "New" for no history.
+const RELIABILITY_STYLE: Record<string, string> = {
+  Excellent: "bg-conf-high-soft text-conf-high",
+  Good: "bg-conf-med-soft text-conf-med",
+  Mixed: "bg-conf-fair-soft text-conf-fair",
+  Low: "bg-conf-low-soft text-conf-low",
+  New: "bg-surface-muted text-subtle",
+};
+
+function ReliabilityBadge({ tier, completed }: { tier: string | null; completed: number | null }) {
+  const label = tier ?? "New";
+  const style = RELIABILITY_STYLE[label] ?? RELIABILITY_STYLE.New;
+  return (
+    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", style)}>
+      {label}
+      {completed && completed > 0 ? ` · ${completed} session${completed === 1 ? "" : "s"}` : ""}
+    </span>
+  );
+}
 
 function MatchCard({
   rank,
@@ -119,6 +140,10 @@ function MatchCard({
             </div>
           </div>
           {secondary && <p className="mt-0.5 text-sm text-muted">{secondary}</p>}
+
+          <div className="mt-1.5">
+            <ReliabilityBadge tier={match.reliabilityTier} completed={match.reliabilityCompleted} />
+          </div>
 
           {match.rationale && (
             <p className="mt-3 text-sm leading-relaxed text-foreground">{match.rationale}</p>

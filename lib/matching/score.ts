@@ -24,6 +24,7 @@ export const WEIGHTS = {
 
   TARGET_COMPANY: 8, // shares a target/recent company (lighter signal)
   LANGUAGE: 10, // same primary language as the requester
+  RELIABILITY: 8, // modest; newcomers (no score) are neutral, never penalized
 };
 
 // Sum of the maximum possible contribution of every signal. Used to normalize a
@@ -124,6 +125,14 @@ export function scoreCandidate(
   if (reqLang && norm(candidate.primary_language) === reqLang) {
     score += WEIGHTS.LANGUAGE;
     reasons.push(`Same language (${requester.primary_language})`);
+  }
+
+  // --- Reliability (modest bonus; newcomers with no score are neutral) ---
+  const rel = candidate.reliability_score;
+  const tier = candidate.reliability_tier;
+  if (typeof rel === "number" && tier && tier !== "New") {
+    score += Math.round(WEIGHTS.RELIABILITY * (rel / 100));
+    reasons.push(`Reliability: ${tier}`);
   }
 
   return { score, reasons };

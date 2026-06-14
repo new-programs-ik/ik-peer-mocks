@@ -41,6 +41,8 @@ export type EnrichedMatch = {
   finalScore: number; // combined 0-100
   confidence: ConfidenceLabel; // bracketed off finalScore
   rationale: string | null; // AI rationale (null on fallback/deterministic)
+  reliabilityTier: string | null; // "Excellent"|"Good"|"Mixed"|"Low"|"New"|null
+  reliabilityCompleted: number | null; // completed session count
 };
 
 export type FindMatchesResult = {
@@ -77,6 +79,8 @@ function toMatch(
     finalScore,
     confidence: confidenceFor(finalScore),
     rationale,
+    reliabilityTier: c.reliability_tier ?? null,
+    reliabilityCompleted: c.reliability_completed ?? null,
   };
 }
 
@@ -119,6 +123,27 @@ export async function findMatches(
     throw new Error(`Failed to load candidate pool: ${poolErr.message}`);
   }
   const pool = (poolRows as unknown as Learner[]) ?? [];
+
+  // Attach reliability (score/tier/completed) to each candidate.
+  const ids = pool.map((p) => p.id);
+  if (ids.length > 0) {
+    const { data: relRows } = await supabase
+      .from("reliability")
+      .select("learner_id, score, tier, completed_count")
+      .in("learner_id", ids);
+    const relMap = new Map(
+      (relRows ?? []).map((r) => [
+        r.learner_id as string,
+        r as { score: number | null; tier: string | null; completed_count: number | null },
+      ]),
+    );
+    for (const c of pool) {
+      const r = relMap.get(c.id);
+      c.reliability_score = r?.score ?? null;
+      c.reliability_tier = r?.tier ?? null;
+      c.reliability_completed = r?.completed_count ?? null;
+    }
+  }
 
   // 3. Hard filter, then deterministic soft score.
   const eligible = filterEligible(requester, request, pool);

@@ -11,6 +11,7 @@ import { CancelSession } from "../cancel-session";
 import { RetryCalendar } from "../retry-calendar";
 import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
 import { ReschedulePanel } from "../reschedule";
+import { OutcomeReporter } from "../outcome-reporter";
 
 type Slot = { id: string; start_time: string; end_time: string };
 type SessionDetail = {
@@ -25,6 +26,12 @@ type SessionDetail = {
   reschedule_status: string | null;
   reschedule_proposed_start: string | null;
   reschedule_proposed_by_me: boolean;
+  completed_at: string | null;
+  outcome_disputed: boolean;
+  outcome_note: string | null;
+  no_show_is_me: boolean;
+  no_show_is_other: boolean;
+  outcome_reported: boolean;
   request_id: string;
   topic: string | null;
   role_domain: string | null;
@@ -44,6 +51,7 @@ const STATUS_LABEL: Record<string, string> = {
   needs_reconfirmation: "Needs reconfirmation",
   cancelled: "Cancelled",
   completed: "Completed",
+  no_show: "No-show",
 };
 
 export default async function SessionDetailPage({
@@ -211,6 +219,29 @@ export default async function SessionDetailPage({
               </p>
             </Card>
           )}
+
+          {/* Outcome (past sessions): current state + "How did this go?" prompt */}
+          {new Date(d.end_time) < new Date() &&
+            (d.status === "scheduled" || d.status === "completed" || d.status === "no_show") && (
+              <div className="mt-4 space-y-3">
+                {(d.status === "no_show" || d.outcome_reported) && (
+                  <Card>
+                    <p className="text-sm text-muted">
+                      {d.status === "no_show" && d.no_show_is_other
+                        ? `${d.other_name ?? "Your peer"} was marked as a no-show.`
+                        : d.status === "no_show" && d.no_show_is_me
+                          ? "You were marked as a no-show."
+                          : d.outcome_disputed
+                            ? "Completed — conflicting no-show reports cancelled out (no penalty)."
+                            : d.outcome_note
+                              ? `Outcome: ${d.outcome_note}`
+                              : "Marked as completed."}
+                    </p>
+                  </Card>
+                )}
+                <OutcomeReporter sessionId={d.session_id} />
+              </div>
+            )}
         </>
       )}
     </main>
