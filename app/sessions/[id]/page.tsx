@@ -1,0 +1,197 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/utils/supabase/server";
+import { Card } from "@/components/ui/card";
+import { Tag } from "@/components/ui/tag";
+import { buttonClasses } from "@/components/ui/button";
+import { friendlyTz } from "../../request/timezone";
+import { formatRange } from "../../request/availability";
+import { interviewTypeLabel } from "../../request/interview-types";
+import { CancelSession } from "../cancel-session";
+import { RetryCalendar } from "../retry-calendar";
+import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
+
+type SessionDetail = {
+  session_id: string;
+  status: string;
+  start_time: string;
+  end_time: string;
+  meet_link: string | null;
+  has_event: boolean;
+  cancelled_by_me: boolean;
+  cancel_reason: string | null;
+  request_id: string;
+  topic: string | null;
+  role_domain: string | null;
+  level: string | null;
+  interview_types: string[] | null;
+  description: string | null;
+  other_name: string | null;
+  other_summary: string | null;
+  other_timezone: string | null;
+  viewer_timezone: string | null;
+  slots: { id: string; start_time: string; end_time: string }[];
+};
+
+const STATUS_LABEL: Record<string, string> = {
+  scheduled: "Scheduled",
+  needs_reconfirmation: "Needs reconfirmation",
+  cancelled: "Cancelled",
+  completed: "Completed",
+};
+
+export default async function SessionDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/");
+
+  const { data } = await supabase.rpc("get_session_detail", { p_session_id: id });
+  const d = (data as SessionDetail | null) ?? null;
+
+  return (
+    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
+      <Link
+        href="/sessions"
+        className="inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
+      >
+        <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+          <path
+            fillRule="evenodd"
+            d="M12.79 5.23a.75.75 0 0 1 0 1.06L9.06 10l3.73 3.71a.75.75 0 1 1-1.06 1.06l-4.25-4.24a.75.75 0 0 1 0-1.06l4.25-4.24a.75.75 0 0 1 1.06 0Z"
+            clipRule="evenodd"
+          />
+        </svg>
+        Back to sessions
+      </Link>
+
+      {!d ? (
+        <Card className="mt-6 text-center">
+          <h1 className="text-base font-semibold text-foreground">Session not found</h1>
+          <p className="mt-2 text-sm text-muted">
+            This session doesn&apos;t exist, or you&apos;re not a participant.
+          </p>
+        </Card>
+      ) : (
+        <>
+          <div className="mt-4 flex items-center justify-between gap-3">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              {d.topic ?? "Mock interview"}
+            </h1>
+            <span className="shrink-0 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-muted">
+              {STATUS_LABEL[d.status] ?? d.status}
+            </span>
+          </div>
+
+          <Card className="mt-6">
+            <h2 className="text-base font-semibold text-foreground">
+              With {d.other_name ?? "your peer"}
+            </h2>
+            {d.other_summary && <p className="mt-1 text-sm text-muted">{d.other_summary}</p>}
+
+            <dl className="mt-4 space-y-2 text-sm">
+              <div>
+                <dt className="text-xs font-medium text-subtle">When (your time)</dt>
+                <dd className="text-foreground">
+                  {formatRange(d.start_time, d.end_time, d.viewer_timezone || "UTC")}
+                </dd>
+                {d.other_timezone && d.other_timezone !== d.viewer_timezone && (
+                  <dd className="text-xs text-subtle">
+                    {d.other_name ?? "Their"}&apos;s timezone: {friendlyTz(d.other_timezone)}
+                  </dd>
+                )}
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-subtle">Focus</dt>
+                <dd className="text-foreground">
+                  {[d.role_domain, d.level].filter(Boolean).join(" · ") || "—"}
+                </dd>
+              </div>
+            </dl>
+
+            {d.interview_types && d.interview_types.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {d.interview_types.map((t) => (
+                  <Tag key={t}>{interviewTypeLabel(t)}</Tag>
+                ))}
+              </div>
+            )}
+            {d.description && (
+              <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">{d.description}</p>
+            )}
+          </Card>
+
+          {/* Join link / calendar state (scheduled only) */}
+          {d.status === "scheduled" && (
+            <Card className="mt-4">
+              {d.meet_link ? (
+                <a
+                  href={d.meet_link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClasses("primary", "md")}
+                >
+                  Join Google Meet
+                </a>
+              ) : (
+                <div>
+                  <p className="text-sm text-muted">
+                    Calendar invite pending — the Meet link hasn&apos;t been generated yet.
+                  </p>
+                  <div className="mt-3">
+                    <RetryCalendar sessionId={d.session_id} />
+                  </div>
+                </div>
+              )}
+            </Card>
+          )}
+
+          {/* Status-appropriate actions */}
+          {d.status === "scheduled" && (
+            <Card className="mt-4">
+              <p className="text-sm font-medium text-foreground">Need to cancel?</p>
+              <div className="mt-2">
+                <CancelSession sessionId={d.session_id} />
+              </div>
+            </Card>
+          )}
+
+          {d.status === "needs_reconfirmation" && (
+            <div className="mt-4">
+              <h2 className="text-sm font-semibold text-conf-fair">Action needed: reconfirm</h2>
+              <ReconfirmList
+                items={[
+                  {
+                    session_id: d.session_id,
+                    topic: d.topic,
+                    other_name: d.other_name,
+                    original_start: d.start_time,
+                    original_end: d.end_time,
+                    slots: d.slots,
+                  } satisfies ReconfirmItem,
+                ]}
+                tz={d.viewer_timezone || "UTC"}
+              />
+            </div>
+          )}
+
+          {d.status === "cancelled" && (
+            <Card className="mt-4">
+              <p className="text-sm text-muted">
+                {d.cancelled_by_me ? "You cancelled this session." : `${d.other_name ?? "Your peer"} cancelled this session.`}
+                {d.cancel_reason ? ` Reason: “${d.cancel_reason}”` : ""}
+              </p>
+            </Card>
+          )}
+        </>
+      )}
+    </main>
+  );
+}

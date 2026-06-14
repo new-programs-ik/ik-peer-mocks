@@ -14,6 +14,7 @@ type SessionRow = {
   start_time: string;
   end_time: string;
   status: string;
+  meet_link: string | null;
   other_name: string | null;
 };
 
@@ -93,12 +94,30 @@ export default async function SessionsPage() {
           {sessions.map((s) => (
             <li key={s.session_id}>
               <Card>
-                <h3 className="text-base font-semibold text-foreground">
-                  With {s.other_name ?? "your peer"}
-                </h3>
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-base font-semibold text-foreground">
+                    With {s.other_name ?? "your peer"}
+                  </h3>
+                  <Link
+                    href={`/sessions/${s.session_id}`}
+                    className="shrink-0 text-sm text-primary hover:underline"
+                  >
+                    Details →
+                  </Link>
+                </div>
                 <p className="mt-1 text-sm text-muted">{formatRange(s.start_time, s.end_time, tz)}</p>
                 {s.topic && <p className="mt-2 text-sm text-foreground">Topic: {s.topic}</p>}
-                <div className="mt-3">
+                <div className="mt-3 flex items-center gap-4">
+                  {s.meet_link && (
+                    <a
+                      href={s.meet_link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm font-medium text-primary hover:underline"
+                    >
+                      Join Meet
+                    </a>
+                  )}
                   <CancelSession sessionId={s.session_id} />
                 </div>
               </Card>

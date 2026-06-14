@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { notifySessionCancelled } from "@/lib/email/notify";
+import { syncCreateForSession, syncCancelForSession } from "@/lib/calendar/sync";
 
 export type CancelResult = {
   ok: boolean;
@@ -23,8 +24,9 @@ export async function cancelSession(
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string; cancelled_late?: boolean };
 
-  // Best-effort email to the OTHER participant (never blocks/fails the action).
+  // Best-effort: cancel the calendar event + email the OTHER participant.
   if (r.ok) {
+    await syncCancelForSession(sessionId);
     try {
       const { data: me } = await supabase.from("learner").select("id").limit(1);
       const callerId = me?.[0]?.id as string | undefined;
@@ -51,6 +53,9 @@ export async function reconfirmSession(
   });
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string };
+  // Reconfirmed to a new time -> create a fresh calendar event (old one was
+  // cancelled when the request was edited).
+  if (r.ok) await syncCreateForSession(sessionId);
   return { ok: r.ok, reason: r.reason };
 }
 
@@ -62,4 +67,11 @@ export async function declineReconfirmation(sessionId: string): Promise<Reconfir
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string };
   return { ok: r.ok, reason: r.reason };
+}
+
+// Retry creating the calendar event for a session (detail page, when the invite
+// didn't generate on booking). Idempotent — skips if an event already exists.
+export async function retryCalendar(sessionId: string): Promise<{ ok: boolean }> {
+  await syncCreateForSession(sessionId);
+  return { ok: true };
 }

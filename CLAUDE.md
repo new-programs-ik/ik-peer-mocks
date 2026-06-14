@@ -314,5 +314,24 @@ This file is the *how we work together* layer on top of it.
     (reuses invitation_accepted), decline→volunteer. Dashboard links to `/board`;
     pending-invite count already includes hand-raises (invitee=owner). Overlap
     lock = existing no-overlap checks, extended to the board path.
+  - **Google Calendar + session detail page.** Reusable server-only `lib/calendar/`
+    (`client.ts` = createEvent[+Meet link]/updateEvent/cancelEvent via the Mail
+    project's OAuth — reuses `GMAIL_CLIENT_ID/SECRET/REFRESH_TOKEN`; the refresh
+    token must have Calendar scope. Never throws. `CALENDAR_TEST_MODE`:
+    `redirect` (attendees → `EMAIL_REDIRECT_TO`) | `skip` (log only) | unset
+    (real). `sync.ts` = best-effort after-commit helpers (syncCreateForSession,
+    syncCancelForSession, syncCancelEventsForRequest) using the admin client.
+    Migration `0017_calendar.sql` renames session.gcal_event_id →
+    calendar_event_id (meet_link reused), adds `get_session_detail` (participants-
+    only enriched read) and meet_link to `get_my_sessions`. Wired after commit
+    (never blocks): confirm_invitation + confirm_handraise → create event + store
+    id/meet_link; cancel_session → cancel event; reconfirm_session → create fresh
+    event; apply_request_slot_changes (revoke) → cancel old events. `/sessions/[id]`
+    (participants-only) shows status, the other person + summary, local time (+ the
+    other's tz), topic/details, the **Join Meet** link (or "calendar invite
+    pending" + retry), and status actions (cancel / reconfirm+decline / cancelled
+    info). `/sessions` rows link to detail + show Join inline. Env (server-side):
+    reuse GMAIL_* + optional `CALENDAR_TEST_MODE` (+ `EMAIL_REDIRECT_TO` for
+    redirect).
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

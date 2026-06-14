@@ -3,6 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyRequestUpdated } from "@/lib/email/notify";
+import { syncCancelEventsForRequest } from "@/lib/calendar/sync";
 
 // Drop the cached suggestions so the next "View suggestions" recomputes.
 async function invalidateSuggestionsCache(requestId: string) {
@@ -82,6 +83,8 @@ export async function applyRequestSlotChanges(
   };
   if (r.ok) {
     await invalidateSuggestionsCache(requestId);
+    // Old times are gone -> cancel calendar events for the revoked sessions.
+    await syncCancelEventsForRequest(requestId);
     try {
       const name = await requesterName(supabase);
       await notifyRequestUpdated(r.affected ?? [], "reconfirm", name, r.topic ?? null);

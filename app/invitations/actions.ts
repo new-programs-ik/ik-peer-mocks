@@ -7,6 +7,7 @@ import {
   notifyHandraiseConfirmed,
   notifyHandraiseDeclined,
 } from "@/lib/email/notify";
+import { syncCreateForSession } from "@/lib/calendar/sync";
 
 // All mutations run under the USER's session client (the SECURITY DEFINER
 // functions rely on auth.uid()), never the service-role key.
@@ -66,8 +67,9 @@ export async function confirmInvitation(
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as RpcResult;
 
-  // Best-effort email to the requester that their session is booked.
+  // Best-effort calendar event + email (the requester gets the booking notice).
   if (r.ok && r.session_id) {
+    await syncCreateForSession(r.session_id);
     try {
       await notifyInvitationAccepted(r.session_id);
     } catch (e) {
@@ -87,6 +89,7 @@ export async function confirmHandraise(invitationId: string): Promise<ActionResu
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as RpcResult;
   if (r.ok && r.session_id) {
+    await syncCreateForSession(r.session_id);
     try {
       await notifyHandraiseConfirmed(r.session_id);
     } catch (e) {
