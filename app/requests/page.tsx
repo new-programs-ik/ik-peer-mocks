@@ -128,23 +128,23 @@ export default async function RequestsPage({
               return (
                 <li
                   key={r.id}
-                  className="rounded-lg border border-black/[.1] p-5 dark:border-white/[.15]"
+                  className="rounded-2xl border border-border bg-surface p-5 shadow-card"
                 >
                   <div className="flex items-start justify-between gap-4">
-                    <h2 className="font-medium">{r.topic ?? "(untitled)"}</h2>
-                    <span className="shrink-0 rounded-full bg-black/[.06] px-2.5 py-0.5 text-xs dark:bg-white/[.1]">
+                    <h2 className="font-semibold text-foreground">{r.topic ?? "(untitled)"}</h2>
+                    <span className="shrink-0 rounded-full bg-surface-muted px-2.5 py-0.5 text-xs font-medium text-muted">
                       {r.status ?? "—"}
                     </span>
                   </div>
 
-                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
+                  <p className="mt-1 text-sm text-muted">
                     {[r.role_domain, r.level, r.target_company].filter(Boolean).join(" · ") || "—"}
                     {r.cross_country_ok ? " · cross-country OK" : ""}
                     {` · open to ${r.max_sessions ?? 1} session${(r.max_sessions ?? 1) === 1 ? "" : "s"}`}
                   </p>
 
                   {r.description && (
-                    <p className="mt-3 whitespace-pre-wrap text-sm text-gray-700 dark:text-gray-200">
+                    <p className="mt-3 whitespace-pre-wrap text-sm text-foreground">
                       {r.description}
                     </p>
                   )}
@@ -154,7 +154,7 @@ export default async function RequestsPage({
                       {r.interview_types.map((t) => (
                         <span
                           key={t}
-                          className="rounded-full border border-black/[.12] px-2.5 py-0.5 text-xs dark:border-white/[.18]"
+                          className="rounded-full border border-border px-2.5 py-0.5 text-xs text-muted"
                         >
                           {interviewTypeLabel(t)}
                         </span>
@@ -163,12 +163,10 @@ export default async function RequestsPage({
                   )}
 
                   <div className="mt-4">
-                    <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      Availability
-                    </p>
-                    <ul className="mt-1 space-y-0.5 text-sm">
+                    <p className="text-xs font-medium text-subtle">Availability</p>
+                    <ul className="mt-1 space-y-0.5 text-sm text-foreground">
                       {slots.length === 0 ? (
-                        <li className="text-gray-400">—</li>
+                        <li className="text-subtle">—</li>
                       ) : (
                         slots.map((s, i) => (
                           <li key={i}>
@@ -180,7 +178,7 @@ export default async function RequestsPage({
                   </div>
 
                   <div className="mt-4 flex items-center justify-between">
-                    <p className="text-xs text-gray-400">{expiresLabel(r.expires_at)}</p>
+                    <p className="text-xs text-subtle">{expiresLabel(r.expires_at)}</p>
                     <RequestActions
                       requestId={r.id}
                       status={r.status ?? "open"}

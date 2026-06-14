@@ -31,9 +31,9 @@ export function MatchesResults({
   }
 
   return (
-    <ul className="mt-5 space-y-4">
+    <ul className="stagger mt-5 space-y-4">
       {matches.map((m, i) => (
-        <li key={m.id}>
+        <li key={m.id} style={{ "--i": i } as React.CSSProperties}>
           <MatchCard rank={i + 1} match={m} requestId={requestId} />
         </li>
       ))}
@@ -123,7 +123,7 @@ function MatchCard({
   }
 
   return (
-    <Card>
+    <Card interactive>
       <div className="flex items-start gap-4">
         <div className="relative">
           <Avatar name={match.name} size="lg" />

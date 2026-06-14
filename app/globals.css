@@ -1,63 +1,81 @@
 @import "tailwindcss";
 
 /* =============================================================================
-   Design tokens — the single source of truth for color across the app.
-   Raw values live in :root (light) and the dark media query; @theme inline maps
-   them to Tailwind utilities (bg-surface, text-muted, bg-primary, etc.) so they
-   theme automatically. Calm teal brand + slate neutrals; WCAG AA text contrast.
+   Design tokens — single source of truth for color, elevation & motion.
+   Direction: "warm-professional with momentum" — credible teal primary, warm
+   stone neutrals (less clinical than pure slate), a warm accent for progress &
+   celebration, soft depth, WCAG AA text contrast. Raw values in :root (light) +
+   the dark media query; @theme inline maps them to Tailwind utilities.
    ============================================================================= */
 
 :root {
-  /* surfaces & text */
-  --background: #f8fafc; /* app canvas (slate-50) */
+  /* surfaces & text (warm paper + stone neutrals) */
+  --background: #faf9f7; /* warm canvas */
   --surface: #ffffff; /* cards */
-  --surface-muted: #f1f5f9; /* subtle fills (slate-100) */
-  --foreground: #0f172a; /* primary text (slate-900) */
-  --muted: #475569; /* secondary text (slate-600) */
-  --subtle: #64748b; /* captions (slate-500) */
-  --border: #e2e8f0; /* hairlines (slate-200) */
-  --border-strong: #cbd5e1; /* control borders (slate-300) */
+  --surface-muted: #f4f2ee; /* subtle warm fills */
+  --foreground: #1c1917; /* primary text (stone-900) */
+  --muted: #57534e; /* secondary text (stone-600) — AA on white */
+  --subtle: #78716c; /* captions (stone-500) */
+  --border: #e9e5df; /* warm hairlines */
+  --border-strong: #d7d1c7; /* control borders */
 
-  /* brand */
+  /* brand — confident teal */
   --primary: #0e7490; /* teal-700 — AA on white */
-  --primary-hover: #0c5c72;
+  --primary-hover: #0b5e74;
+  --primary-soft: #e6f3f6; /* tinted surface */
   --on-primary: #ffffff;
-  --ring: #0891b2; /* focus ring (cyan-600) */
+  --ring: #0891b2;
+
+  /* accent — warm momentum / celebration */
+  --accent: #c2410c; /* orange-700 — AA as text on white */
+  --accent-soft: #fff2e9;
+  --accent-strong: #9a3412; /* AA on accent-soft */
 
   /* semantic */
   --success: #047857;
+  --success-soft: #ecfdf5;
   --warning: #b45309;
   --danger: #dc2626;
 
-  /* confidence (soft tint bg + accessible fg), reads as a gradient:
-     High=green, Medium=blue, Fair=amber, Low=gray */
-  --conf-high: #065f46; /* emerald-800 */
-  --conf-high-soft: #ecfdf5; /* emerald-50 */
-  --conf-med: #1e40af; /* blue-800 */
-  --conf-med-soft: #eff6ff; /* blue-50 */
-  --conf-fair: #92400e; /* amber-800 */
-  --conf-fair-soft: #fffbeb; /* amber-50 */
-  --conf-low: #475569; /* slate-600 */
-  --conf-low-soft: #f1f5f9; /* slate-100 */
+  /* confidence (soft tint bg + accessible fg): High green / Med blue / Fair amber / Low gray */
+  --conf-high: #065f46;
+  --conf-high-soft: #ecfdf5;
+  --conf-med: #1e40af;
+  --conf-med-soft: #eff6ff;
+  --conf-fair: #92400e;
+  --conf-fair-soft: #fffbeb;
+  --conf-low: #57534e;
+  --conf-low-soft: #f4f2ee;
+
+  /* elevation — soft, warm-tinted depth */
+  --elev-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 1px 3px rgba(28, 25, 23, 0.06);
+  --elev-card-hover: 0 4px 10px rgba(28, 25, 23, 0.06), 0 2px 4px rgba(28, 25, 23, 0.05);
+  --elev-pop: 0 10px 30px rgba(28, 25, 23, 0.12), 0 4px 8px rgba(28, 25, 23, 0.08);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0b1220;
-    --surface: #111a2b;
-    --surface-muted: #1e293b;
-    --foreground: #e2e8f0;
-    --muted: #94a3b8;
-    --subtle: #94a3b8;
-    --border: #1e293b;
-    --border-strong: #334155;
+    --background: #0c0f17;
+    --surface: #151a24;
+    --surface-muted: #1f2530;
+    --foreground: #ece9e4;
+    --muted: #a8a29e;
+    --subtle: #a8a29e;
+    --border: #232a36;
+    --border-strong: #38414f;
 
-    --primary: #22d3ee; /* brighter cyan for dark surfaces */
+    --primary: #22d3ee;
     --primary-hover: #67e8f9;
-    --on-primary: #083344; /* dark text on bright cyan */
+    --primary-soft: rgba(34, 211, 238, 0.14);
+    --on-primary: #06222b;
     --ring: #22d3ee;
 
+    --accent: #fb923c;
+    --accent-soft: rgba(251, 146, 60, 0.16);
+    --accent-strong: #fdba74;
+
     --success: #34d399;
+    --success-soft: rgba(16, 185, 129, 0.16);
     --warning: #fbbf24;
     --danger: #f87171;
 
@@ -68,7 +86,11 @@
     --conf-fair: #fcd34d;
     --conf-fair-soft: rgba(217, 119, 6, 0.18);
     --conf-low: #cbd5e1;
-    --conf-low-soft: #1e293b;
+    --conf-low-soft: #1f2530;
+
+    --elev-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --elev-card-hover: 0 6px 16px rgba(0, 0, 0, 0.5);
+    --elev-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
 }
 
@@ -84,10 +106,16 @@
 
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
   --color-on-primary: var(--on-primary);
   --color-ring: var(--ring);
 
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-strong: var(--accent-strong);
+
   --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
 
@@ -100,6 +128,10 @@
   --color-conf-low: var(--conf-low);
   --color-conf-low-soft: var(--conf-low-soft);
 
+  --shadow-card: var(--elev-card);
+  --shadow-card-hover: var(--elev-card-hover);
+  --shadow-pop: var(--elev-pop);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -108,4 +140,40 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* =============================================================================
+   Motion — tasteful, fast, purposeful. Page-mount rise, list/card stagger,
+   booking celebration. All disabled under prefers-reduced-motion.
+   ============================================================================= */
+
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop-in {
+  0% { opacity: 0; transform: scale(0.8); }
+  60% { opacity: 1; transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.animate-page { animation: rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-rise { animation: rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.animate-fade { animation: fade-in 0.25s ease-out both; }
+.animate-pop { animation: pop-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Stagger helper: set --i on each item to delay its rise. */
+.stagger > * { animation: rise-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }

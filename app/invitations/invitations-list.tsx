@@ -95,14 +95,19 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
 
   if (status === "confirmed") {
     return (
-      <Card>
-        <h3 className="text-base font-semibold text-foreground">Booked!</h3>
-        <p className="mt-2 text-sm text-muted">
+      <Card className="border-success/30 bg-success-soft text-center">
+        <span className="animate-pop mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-success text-white">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
+            <path d="m5 12 4.5 4.5L19 7" />
+          </svg>
+        </span>
+        <h3 className="mt-3 text-base font-semibold text-foreground">Booked! 🎉</h3>
+        <p className="mt-1 text-sm text-muted">
           Your session with {invitation.inviter_name ?? "your peer"} is scheduled.
         </p>
         <div className="mt-4">
-          <Link href="/sessions" className="text-sm font-medium text-primary hover:underline">
-            View your sessions →
+          <Link href="/mocks?tab=upcoming" className="text-sm font-medium text-primary hover:underline">
+            View your upcoming mocks →
           </Link>
         </div>
       </Card>

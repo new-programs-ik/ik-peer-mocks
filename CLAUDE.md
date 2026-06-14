@@ -537,4 +537,30 @@ This file is the *how we work together* layer on top of it.
   `delete-account.tsx` (logic/functions unchanged). Browse reuses the existing
   `BoardList`; My Requests reuses RequestActions/SuggestionsPanel. No DB/business
   logic, matching/booking/consent, or env changes.
+- **UI overhaul — Move 2 (Home launchpad + visual polish + motion; NO logic
+  changes).** Design direction = "warm-professional with momentum." (A) Refined
+  tokens in `app/globals.css`: warm stone neutrals + warm paper canvas, confident
+  teal primary (kept, +`--primary-soft`), new warm `--accent`/`--accent-soft`/
+  `--accent-strong` for momentum/celebration, soft elevation scale (`shadow-card`/
+  `shadow-card-hover`/`shadow-pop` from `--elev-*`), and motion keyframes
+  (`animate-page`/`animate-rise`/`animate-pop`/`.stagger`) — all disabled under
+  `prefers-reduced-motion`. AA contrast preserved. Components upgraded: `Card`
+  (rounded-2xl + soft shadow + optional `interactive` hover-lift), `Button`
+  (press-scale, primary elevation, new `accent` variant), `PageContainer`
+  (page-mount rise). (B) **New Home launchpad** (`app/home/page.tsx` +
+  `lib/home-data.ts getHomeData` — one consolidated read-only fetch reusing
+  existing RPCs/own-row tables): a **next-action hero** chosen by priority
+  (join-soon session ≤30min → invitation/raised-hand → reconfirm → feedback owed →
+  "find a partner"), **Needs your attention** compact list, **Upcoming mocks**
+  (join when near), **Your progress** from REAL data only (completed total +
+  this-month + recent rating received + reliability tier; hidden until there's a
+  signal; encouraging copy, no shame), and a **discovery nudge** (open-request
+  count → Browse). Brand-new users get a welcoming **getting-started** state
+  (welcome + 3 steps) instead of an empty dashboard. Anonymous-mode names already
+  resolved at the data source (RPCs / booked reveal). (C) App-wide polish inherits
+  via the shared components; match/suggestion cards now lift + stagger-in; My
+  Requests items moved onto tokens. (D) Motion: page-mount transitions + list
+  stagger + a booking **celebration** (animated check + "Booked! 🎉") on
+  invitation confirm; reduced-motion respected. No DB/business logic,
+  matching/booking/consent, or env changes; progress uses only real data.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
