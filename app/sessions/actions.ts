@@ -3,6 +3,8 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { polishFeedback } from "@/lib/agents/feedback";
+import { moderateText } from "@/lib/agents/moderation";
+import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import {
   notifySessionCancelled,
   notifyRescheduleProposed,
@@ -28,6 +30,17 @@ export async function cancelSession(
   reason: string,
 ): Promise<CancelResult> {
   const supabase = await createClient();
+
+  // A reason is REQUIRED, so a flagged reason is BLOCKED (rephrase) rather than
+  // dropped — we don't cancel until the reason passes moderation.
+  const callerId = await callerLearnerId(supabase);
+  const mod = await moderateText(reason, {
+    surface: "cancel_reason",
+    relatedId: sessionId,
+    authorLearnerId: callerId ?? null,
+  });
+  if (!mod.allowed) return { ok: false, reason: "blocked", message: BLOCKED_MESSAGE };
+
   const { data, error } = await supabase.rpc("cancel_session", {
     p_session_id: sessionId,
     p_reason: reason,
@@ -50,7 +63,12 @@ export async function cancelSession(
   return { ok: r.ok, reason: r.reason, cancelledLate: r.cancelled_late };
 }
 
-export type ReconfirmResult = { ok: boolean; reason?: string; message?: string };
+export type ReconfirmResult = {
+  ok: boolean;
+  reason?: string;
+  message?: string;
+  noteRemoved?: boolean;
+};
 
 // Affected person re-picks a slot + 90-min start after the request times changed.
 export async function reconfirmSession(
@@ -96,14 +114,32 @@ export async function reportSessionOutcome(
   note: string,
 ): Promise<ReconfirmResult> {
   const supabase = await createClient();
+
+  // The note is OPTIONAL, so a flagged note is DROPPED (the outcome still
+  // applies) rather than blocking the report.
+  let safeNote = note;
+  let noteRemoved = false;
+  if (note && note.trim()) {
+    const callerId = await callerLearnerId(supabase);
+    const mod = await moderateText(note, {
+      surface: "outcome_note",
+      relatedId: sessionId,
+      authorLearnerId: callerId ?? null,
+    });
+    if (!mod.allowed) {
+      safeNote = "";
+      noteRemoved = true;
+    }
+  }
+
   const { data, error } = await supabase.rpc("report_session_outcome", {
     p_session_id: sessionId,
     p_outcome: outcome,
-    p_note: note,
+    p_note: safeNote,
   });
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string };
-  return { ok: r.ok, reason: r.reason };
+  return { ok: r.ok, reason: r.reason, noteRemoved };
 }
 
 export type FeedbackFields = {
@@ -122,6 +158,23 @@ export async function submitFeedback(
   fields: FeedbackFields,
 ): Promise<ReconfirmResult> {
   const supabase = await createClient();
+
+  // Moderate the written feedback BEFORE saving or polishing — we never store or
+  // polish text we'd block. (Combine the four fields into one check.) Blunt,
+  // critical interview feedback is allowed; only genuine violations are blocked.
+  const combined = [fields.strengths, fields.improvements, fields.advice, fields.overall]
+    .filter((s) => s && s.trim())
+    .join("\n\n");
+  if (combined.trim()) {
+    const callerId = await callerLearnerId(supabase);
+    const mod = await moderateText(combined, {
+      surface: "feedback",
+      relatedId: sessionId,
+      authorLearnerId: callerId ?? null,
+    });
+    if (!mod.allowed) return { ok: false, reason: "blocked", message: BLOCKED_MESSAGE };
+  }
+
   const { data, error } = await supabase.rpc("submit_feedback", {
     p_session_id: sessionId,
     p_rating: fields.rating,

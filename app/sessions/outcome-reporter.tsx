@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { reportSessionOutcome } from "./actions";
+import { NOTE_REMOVED_MESSAGE } from "@/lib/moderation-message";
 
 // "How did this go?" prompt for a session whose time has passed.
 export function OutcomeReporter({ sessionId }: { sessionId: string }) {
@@ -13,13 +14,19 @@ export function OutcomeReporter({ sessionId }: { sessionId: string }) {
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function report(outcome: "happened" | "no_show" | "other") {
     setStatus("working");
     setMsg(null);
+    setNotice(null);
     const res = await reportSessionOutcome(sessionId, outcome, note.trim());
-    if (res.ok) router.refresh();
-    else {
+    if (res.ok) {
+      // router.refresh() keeps this client component mounted, so the soft notice
+      // survives the server re-render.
+      if (res.noteRemoved) setNotice(NOTE_REMOVED_MESSAGE);
+      router.refresh();
+    } else {
       setStatus("error");
       setMsg(res.message ?? "Couldn't save that — please try again.");
     }
@@ -66,6 +73,7 @@ export function OutcomeReporter({ sessionId }: { sessionId: string }) {
       )}
 
       {status === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
+      {notice && <p className="mt-2 text-sm text-muted">{notice}</p>}
     </Card>
   );
 }

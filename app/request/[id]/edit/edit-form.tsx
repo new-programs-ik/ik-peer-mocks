@@ -15,6 +15,8 @@ import {
   type Window,
 } from "../../availability";
 import { updateRequestDetails, applyRequestSlotChanges } from "./actions";
+import { moderateRequestDescription } from "../../actions";
+import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 
 const DOMAINS = ["backend", "frontend", "fullstack", "data_ml", "mobile", "devops", "product", "other"];
 const LEVELS = [
@@ -117,6 +119,15 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     if (!slotsChanged && !detailsDiff) {
       router.push("/requests");
       return;
+    }
+
+    // Moderate a changed description (server-side) BEFORE saving either path.
+    if (description.trim() && description !== prefill.description) {
+      const mod = await moderateRequestDescription(description.trim(), prefill.requestId);
+      if (!mod.allowed) {
+        setErrors({ windows: {}, form: BLOCKED_MESSAGE });
+        return;
+      }
     }
 
     if (slotsChanged) {

@@ -430,4 +430,33 @@ This file is the *how we work together* layer on top of it.
     "Completed sessions" section with an **Awaiting your feedback** pill. No
     reviewer-approval step; no moderation yet (Agent 4 next). No env/key changes
     (reuses OPENAI_API_KEY + GMAIL_*/SUPABASE_SERVICE_ROLE_KEY).
+  - **Moderation agent (Agent 4) — all free-text surfaces.** Migration
+    `0021_moderation_log.sql` adds `moderation_log` (surface, related_id,
+    author_learner_id, input_excerpt [≤500 chars], result CHECK
+    clean|flagged|failed_open, categories jsonb, model, prompt_version,
+    created_at; RLS ON with NO select policy → admin/service-role only; read via
+    SQL editor). Versioned prompt `prompts/moderation-agent.v1.ts`
+    (ModerationOutputSchema `{allowed, categories[], reason}`; role = content-
+    safety classifier; flags harassment/hate/threats/sexual/contact-info-or-off-
+    platform/spam; **normal blunt interview feedback is explicitly allowed**) +
+    `lib/agents/moderation.ts` `moderateText(text, ctx)` (reuses lib/ai
+    callStructured/MODEL; **FAILS OPEN** on any AI error — allows the text through
+    but logs result='failed_open'; skips the AI call for empty text; writes a
+    `moderation_log` row via the service-role admin client on every non-empty
+    check). Screens text BEFORE it is saved/revealed:
+    (1) **request.description** — server action `moderateRequestDescription`
+    (`app/request/actions.ts`) called by the create form + the edit form (both
+    detail and time paths); blocked → don't save, show the rephrase message,
+    preserve all other input. (2) **feedback** written fields — `submitFeedback`
+    moderates the four combined fields BEFORE submit_feedback + Agent 3 polish;
+    blocked → not saved, form asks to rephrase. (3) **cancel_session reason** —
+    a reason is REQUIRED, so a flagged reason is BLOCKED (rephrase before
+    cancelling). (4) **report_session_outcome note** — OPTIONAL, so a flagged
+    note is DROPPED (stored empty) and the outcome STILL applies; UI shows a soft
+    "note removed" notice. (Reschedule has no free-text note, so nothing to
+    moderate there.) Shared user copy in `lib/moderation-message.ts`
+    (BLOCKED_MESSAGE / NOTE_REMOVED_MESSAGE). Blocked results surface a clear,
+    non-accusatory inline message via design-system components. No env/key
+    changes (reuses OPENAI_API_KEY + SUPABASE_SERVICE_ROLE_KEY). **All five
+    agents now exist.**
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

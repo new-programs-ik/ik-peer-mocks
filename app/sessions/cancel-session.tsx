@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cancelSession } from "./actions";
+import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 
 const REASONS: Record<string, string> = {
   reason_required: "Please add a short reason.",
   not_cancellable: "This session was just cancelled.",
   not_your_session: "This isn't your session.",
   no_learner: "Please sign in again.",
+  blocked: BLOCKED_MESSAGE,
 };
 
 export function CancelSession({ sessionId }: { sessionId: string }) {

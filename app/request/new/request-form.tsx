@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import { moderateRequestDescription } from "../actions";
+import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { INTERVIEW_TYPES } from "../interview-types";
 import { friendlyTz } from "../timezone";
 import { AvailabilityWindows } from "../availability-picker";
@@ -98,6 +100,17 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     }
     setErrors({ windows: {} });
     setSaving(true);
+
+    // Moderate the description (server-side) BEFORE saving. Blocked -> keep all
+    // their input and ask them to rephrase.
+    if (description.trim()) {
+      const mod = await moderateRequestDescription(description.trim());
+      if (!mod.allowed) {
+        setSaving(false);
+        setErrors({ windows: {}, form: BLOCKED_MESSAGE });
+        return;
+      }
+    }
 
     const { data: req, error: reqErr } = await supabase
       .from("request")

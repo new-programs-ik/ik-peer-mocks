@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { submitFeedback } from "./actions";
+import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 
 const FIELD =
   "w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
@@ -41,9 +42,11 @@ export function FeedbackForm({ sessionId, peerName }: { sessionId: string; peerN
     else {
       setStatus("error");
       setMsg(
-        res.reason === "already_submitted"
-          ? "You've already left feedback for this session."
-          : res.message ?? "Couldn't save your feedback — please try again.",
+        res.reason === "blocked"
+          ? BLOCKED_MESSAGE
+          : res.reason === "already_submitted"
+            ? "You've already left feedback for this session."
+            : res.message ?? "Couldn't save your feedback — please try again.",
       );
     }
   }
