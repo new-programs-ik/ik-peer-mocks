@@ -8,6 +8,7 @@ import { Tag } from "@/components/ui/tag";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { createInvitation, rescindInvitation } from "../invitations/actions";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import type { UiMatch } from "./types";
 
 export function MatchesResults({
@@ -91,6 +92,7 @@ function MatchCard({
     setState("inviting");
     setMsg(null);
     const res = await createInvitation(requestId, match.id);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       setInvitationId(res.invitationId ?? null);
       setState("invited");
@@ -109,6 +111,7 @@ function MatchCard({
     setState("withdrawing");
     setMsg(null);
     const res = await rescindInvitation(invitationId);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       setInvitationId(null);
       setState("idle");

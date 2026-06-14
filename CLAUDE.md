@@ -459,4 +459,49 @@ This file is the *how we work together* layer on top of it.
     non-accusatory inline message via design-system components. No env/key
     changes (reuses OPENAI_API_KEY + SUPABASE_SERVICE_ROLE_KEY). **All five
     agents now exist.**
+  - **Consent + code of conduct + privacy modes + delete-my-data.** Migration
+    `0022_consent_privacy.sql` adds learner `consent_status`
+    (pending|agreed|declined, default pending), `consent_version`, `consent_at`,
+    `participation_mode` (named|anonymous|none, default named), `anonymized`,
+    `deleted_at`, `launch_notice_seen`. **Cold-start preserved:** matchable =
+    `deleted_at IS NULL AND participation_mode IN ('named','anonymous') AND
+    consent_status <> 'declined'` — so imported pending+named learners stay
+    matchable until they decline/anonymize/leave; anonymous = matchable, name
+    hidden. SECURITY DEFINER fns: `record_consent(mode, version)` (sets
+    agreed+mode+version+at, clears prior decline/anonymize so a learner can
+    rejoin), `dismiss_launch_notice()`, `delete_account_anonymize()` and
+    `erase_account_full()` (both run `_leaver_cleanup` = cancel scheduled sessions
+    [free slot + reopen the other party's request] + cancel pending invites both
+    directions + close own open requests, returning cancelled session ids for
+    partner emails; then `_scrub_identity` = blank name→'Former member',
+    email→placeholder, clear profile/LinkedIn/normalized fields, unlink
+    auth_user_id; erase additionally deletes profile+reliability rows and scrubs
+    own requests — the learner row itself can't be hard-deleted since others'
+    sessions/feedback reference it, so shared data is anonymized in place). A
+    BEFORE INSERT trigger `enforce_request_consent` blocks posting a request
+    without consent (raises `consent_required`). The pre-booking read feeds
+    (`get_open_board`, `get_my_incoming_handraises`, `get_my_pending_invitations`)
+    now show anonymous learners as 'IK Learner' and the board excludes
+    left/declined requesters. **Consent version constant** `CONSENT_VERSION='v1'`
+    in `lib/consent.ts`. Server-side gate `requireConsent(supabase)` (consent
+    'agreed' + participating mode) added to ALL participating server actions
+    (invitations create/confirm/decline/rescind + handraise confirm/decline,
+    board raise_hand, sessions cancel/reconfirm/decline-reconfirm/outcome/feedback/
+    propose-confirm-reject reschedule, request edit detail+slot) returning
+    `consent_required`; clients redirect via `lib/consent-redirect.ts`
+    `maybeConsentRedirect`. Anonymity centralized in `lib/display-name.ts`
+    `displayNameFor` (revealed=false pre-booking → 'IK Learner'; booked
+    sessions/calendar show real name); used in `lib/matching` (loads
+    consent_status/participation_mode/deleted_at, eligibility excludes
+    non-matchable, match name anonymized). Pages: `/code-of-conduct` (detailed
+    plain-language policy; wording subject to IK review), `/consent` (first-login
+    gate — dismissible launch notice + 3 choices: agree+named / anonymous
+    [requires CoC checkbox] / leave→deletion options), `/settings` (Privacy &
+    participation: mode toggle named↔anonymous + Code-of-Conduct link + the two
+    deletion options). Dashboard shows a consent banner when pending + a Settings
+    link. Exits sign the user out client-side after the RPC. NO env/key changes
+    (reuses GMAIL_*/SUPABASE_SERVICE_ROLE_KEY). Scope note: committed sessions
+    notify the partner on departure; uncommitted pending invites are just
+    cancelled (existing stale-handling covers the counterparty). Reschedule has no
+    free-text note. Quiz agent remains the only deferred Phase-1 item.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

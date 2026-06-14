@@ -17,6 +17,7 @@ import {
 import { updateRequestDetails, applyRequestSlotChanges } from "./actions";
 import { moderateRequestDescription } from "../../actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 
 const DOMAINS = ["backend", "frontend", "fullstack", "data_ml", "mobile", "devops", "product", "other"];
 const LEVELS = [
@@ -157,6 +158,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         }
       }
       const res = await applyRequestSlotChanges(prefill.requestId, slots);
+      if (maybeConsentRedirect(res.reason)) return;
       if (!res.ok) {
         setSaving(false);
         setErrors({ windows: {}, form: REASONS[res.reason ?? ""] ?? res.message ?? "Could not save changes." });
@@ -176,6 +178,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
       interview_types: types,
       description: description.trim() || null,
     });
+    if (maybeConsentRedirect(res.reason)) return;
     if (!res.ok) {
       setSaving(false);
       setErrors({ windows: {}, form: REASONS[res.reason ?? ""] ?? res.message ?? "Could not save changes." });

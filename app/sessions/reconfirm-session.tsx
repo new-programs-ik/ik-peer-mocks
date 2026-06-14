@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { reconfirmSession, declineReconfirmation } from "./actions";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
 import { StartPicker } from "../request/start-picker";
@@ -52,6 +53,7 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
     setStatus("working");
     setMsg(null);
     const res = await reconfirmSession(item.session_id, selected, selectedStart);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       router.refresh();
     } else {
@@ -66,6 +68,7 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
     setStatus("working");
     setMsg(null);
     const res = await declineReconfirmation(item.session_id);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) router.refresh();
     else {
       setStatus("error");

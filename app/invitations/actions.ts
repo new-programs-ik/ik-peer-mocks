@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { requireConsent } from "@/lib/consent";
 import {
   notifyInvitationReceived,
   notifyInvitationAccepted,
@@ -34,6 +35,8 @@ export async function createInvitation(
   inviteeLearnerId: string,
 ): Promise<ActionResult> {
   const supabase = await createClient();
+  const gate = await requireConsent(supabase);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
   const { data, error } = await supabase.rpc("create_invitation", {
     p_request_id: requestId,
     p_invitee_learner_id: inviteeLearnerId,
@@ -61,6 +64,8 @@ export async function confirmInvitation(
   start: string,
 ): Promise<ActionResult> {
   const supabase = await createClient();
+  const gate = await requireConsent(supabase);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
   const { data, error } = await supabase.rpc("confirm_invitation", {
     p_invitation_id: invitationId,
     p_slot_id: slotId,
@@ -85,6 +90,8 @@ export async function confirmInvitation(
 // Owner confirms a volunteer's hand-raise (books the proposed slot).
 export async function confirmHandraise(invitationId: string): Promise<ActionResult> {
   const supabase = await createClient();
+  const gate = await requireConsent(supabase);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
   const { data, error } = await supabase.rpc("confirm_handraise", {
     p_invitation_id: invitationId,
   });
@@ -104,6 +111,8 @@ export async function confirmHandraise(invitationId: string): Promise<ActionResu
 // Owner declines a volunteer's hand-raise (NOT final for the volunteer).
 export async function declineHandraise(invitationId: string): Promise<ActionResult> {
   const supabase = await createClient();
+  const gate = await requireConsent(supabase);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
   const { data, error } = await supabase.rpc("decline_handraise", {
     p_invitation_id: invitationId,
   });
@@ -121,6 +130,8 @@ export async function declineHandraise(invitationId: string): Promise<ActionResu
 
 export async function declineInvitation(invitationId: string): Promise<ActionResult> {
   const supabase = await createClient();
+  const gate = await requireConsent(supabase);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
   const { data, error } = await supabase.rpc("decline_invitation", {
     p_invitation_id: invitationId,
   });
@@ -131,6 +142,8 @@ export async function declineInvitation(invitationId: string): Promise<ActionRes
 
 export async function rescindInvitation(invitationId: string): Promise<ActionResult> {
   const supabase = await createClient();
+  const gate = await requireConsent(supabase);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
   const { data, error } = await supabase.rpc("rescind_invitation", {
     p_invitation_id: invitationId,
   });

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { submitFeedback } from "./actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 
 const FIELD =
   "w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
@@ -38,6 +39,7 @@ export function FeedbackForm({ sessionId, peerName }: { sessionId: string; peerN
       advice: advice.trim(),
       overall: overall.trim(),
     });
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) router.refresh();
     else {
       setStatus("error");

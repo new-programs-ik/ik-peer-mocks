@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Tag } from "@/components/ui/tag";
 import { Avatar } from "@/components/ui/avatar";
 import { raiseHand } from "./actions";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
@@ -82,6 +83,7 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
     setState("raising");
     setMsg(null);
     const res = await raiseHand(request.request_id, selected, selectedStart);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       setState("raised");
     } else {

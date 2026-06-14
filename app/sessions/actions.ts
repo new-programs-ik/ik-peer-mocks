@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { polishFeedback } from "@/lib/agents/feedback";
 import { moderateText } from "@/lib/agents/moderation";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
+import { requireConsent } from "@/lib/consent";
 import {
   notifySessionCancelled,
   notifyRescheduleProposed,
@@ -30,6 +31,8 @@ export async function cancelSession(
   reason: string,
 ): Promise<CancelResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
 
   // A reason is REQUIRED, so a flagged reason is BLOCKED (rephrase) rather than
   // dropped — we don't cancel until the reason passes moderation.
@@ -77,6 +80,8 @@ export async function reconfirmSession(
   start: string,
 ): Promise<ReconfirmResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
   const { data, error } = await supabase.rpc("reconfirm_session", {
     p_session_id: sessionId,
     p_slot_id: slotId,
@@ -92,6 +97,8 @@ export async function reconfirmSession(
 
 export async function declineReconfirmation(sessionId: string): Promise<ReconfirmResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
   const { data, error } = await supabase.rpc("decline_reconfirmation", {
     p_session_id: sessionId,
   });
@@ -114,6 +121,8 @@ export async function reportSessionOutcome(
   note: string,
 ): Promise<ReconfirmResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
 
   // The note is OPTIONAL, so a flagged note is DROPPED (the outcome still
   // applies) rather than blocking the report.
@@ -158,6 +167,8 @@ export async function submitFeedback(
   fields: FeedbackFields,
 ): Promise<ReconfirmResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
 
   // Moderate the written feedback BEFORE saving or polishing — we never store or
   // polish text we'd block. (Combine the four fields into one check.) Blunt,
@@ -245,6 +256,8 @@ export async function proposeReschedule(
   start: string,
 ): Promise<ReconfirmResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
   const { data, error } = await supabase.rpc("propose_reschedule", {
     p_session_id: sessionId,
     p_slot_id: slotId,
@@ -267,6 +280,8 @@ export async function proposeReschedule(
 // email updated.
 export async function confirmReschedule(sessionId: string): Promise<ReconfirmResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
   const { data, error } = await supabase.rpc("confirm_reschedule", {
     p_session_id: sessionId,
   });
@@ -286,6 +301,8 @@ export async function confirmReschedule(sessionId: string): Promise<ReconfirmRes
 
 export async function rejectReschedule(sessionId: string): Promise<ReconfirmResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
   const { data, error } = await supabase.rpc("reject_reschedule", {
     p_session_id: sessionId,
   });

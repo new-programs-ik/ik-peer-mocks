@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { confirmInvitation, declineInvitation } from "./actions";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
@@ -65,6 +66,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
     setStatus("working");
     setMsg(null);
     const res = await confirmInvitation(invitation.invitation_id, selectedSlot, selectedStart);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       setStatus("confirmed");
     } else {
@@ -80,6 +82,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
     setStatus("working");
     setMsg(null);
     const res = await declineInvitation(invitation.invitation_id);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       setStatus("declined");
       router.refresh();

@@ -133,6 +133,10 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     if (reqErr || !req) {
       setSaving(false);
       const msg = reqErr?.message ?? "";
+      if (msg.includes("consent_required")) {
+        router.push("/consent");
+        return;
+      }
       if (msg.includes("open_request_limit_reached")) {
         setErrors({
           windows: {},

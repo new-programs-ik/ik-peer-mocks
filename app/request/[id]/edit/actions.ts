@@ -2,6 +2,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { requireConsent } from "@/lib/consent";
 import { notifyRequestUpdated } from "@/lib/email/notify";
 import { syncCancelEventsForRequest } from "@/lib/calendar/sync";
 
@@ -39,6 +40,8 @@ export async function updateRequestDetails(
   fields: RequestDetails,
 ): Promise<EditResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
   const { data, error } = await supabase.rpc("update_request_details", {
     p_request_id: requestId,
     p_topic: fields.topic,
@@ -69,6 +72,8 @@ export async function applyRequestSlotChanges(
   slots: { start: string; end: string }[],
 ): Promise<EditResult> {
   const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
   const { data, error } = await supabase.rpc("apply_request_slot_changes", {
     p_request_id: requestId,
     p_slots: slots,

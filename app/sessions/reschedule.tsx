@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { proposeReschedule, confirmReschedule, rejectReschedule } from "./actions";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { StartPicker } from "../request/start-picker";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
@@ -49,6 +50,7 @@ export function ReschedulePanel({
   const win = windows.find((w) => w.id === selected);
 
   function fail(reason?: string, message?: string) {
+    if (maybeConsentRedirect(reason)) return;
     setStatus("error");
     setMsg(REASONS[reason ?? ""] ?? message ?? "Something went wrong.");
     router.refresh();

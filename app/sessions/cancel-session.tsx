@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { cancelSession } from "./actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 
 const REASONS: Record<string, string> = {
   reason_required: "Please add a short reason.",
@@ -26,6 +27,7 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
     setStatus("working");
     setMsg(null);
     const res = await cancelSession(sessionId, reason.trim());
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       router.refresh(); // moves it to "Recently cancelled"
     } else {

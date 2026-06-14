@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { requireConsent } from "@/lib/consent";
 import { notifyHandraiseReceived } from "@/lib/email/notify";
 
 export type RaiseResult = {
@@ -17,6 +18,8 @@ export async function raiseHand(
   start: string,
 ): Promise<RaiseResult> {
   const supabase = await createClient();
+  const gate = await requireConsent(supabase);
+  if (!gate.ok) return { ok: false, reason: gate.reason };
   const { data, error } = await supabase.rpc("raise_hand", {
     p_request_id: requestId,
     p_slot_id: slotId,

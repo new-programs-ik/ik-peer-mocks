@@ -29,10 +29,16 @@ export default async function Dashboard({
   const { data: learners } = await supabase
     .from("learner")
     .select(
-      "id, full_name, cohort, primary_domain, total_experience_years, timezone, status",
+      "id, full_name, cohort, primary_domain, total_experience_years, timezone, status, consent_status, participation_mode",
     );
 
   const profile = learners?.[0] ?? null;
+  const needsConsent =
+    profile != null &&
+    !(
+      profile.consent_status === "agreed" &&
+      (profile.participation_mode === "named" || profile.participation_mode === "anonymous")
+    );
 
   // How many invitations are waiting for the user (as invitee). RLS limits the
   // invitation table to the caller's own rows.
@@ -57,6 +63,23 @@ export default async function Dashboard({
         <p className="mb-6 w-full max-w-md rounded-md bg-green-50 px-4 py-3 text-center text-sm text-green-700 dark:bg-green-950 dark:text-green-300">
           Your profile has been confirmed.
         </p>
+      )}
+
+      {needsConsent && (
+        <div className="mb-6 w-full max-w-md rounded-lg border border-primary/30 bg-primary/5 px-4 py-4 text-center">
+          <p className="text-sm font-medium text-foreground">
+            Welcome to IK Peer Mocks! Please choose how you&apos;d like to take part.
+          </p>
+          <p className="mt-1 text-xs text-muted">
+            You&apos;ll need to do this before booking or accepting sessions.
+          </p>
+          <Link
+            href="/consent"
+            className="mt-3 inline-flex rounded-full bg-foreground px-5 py-2 text-sm font-medium text-background transition-opacity hover:opacity-90"
+          >
+            Review &amp; choose
+          </Link>
+        </div>
       )}
 
       {profile ? (
@@ -113,6 +136,9 @@ export default async function Dashboard({
               </Link>
               <Link href="/sessions" className="text-gray-600 hover:underline dark:text-gray-300">
                 Sessions
+              </Link>
+              <Link href="/settings" className="text-gray-600 hover:underline dark:text-gray-300">
+                Settings
               </Link>
             </div>
           </div>

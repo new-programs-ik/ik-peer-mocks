@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { confirmHandraise, declineHandraise } from "./actions";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange } from "../request/availability";
@@ -60,6 +61,7 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
     setStatus("working");
     setMsg(null);
     const res = await confirmHandraise(item.invitation_id);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) router.refresh();
     else {
       setStatus("error");
@@ -72,6 +74,7 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
     setStatus("working");
     setMsg(null);
     const res = await declineHandraise(item.invitation_id);
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) router.refresh();
     else {
       setStatus("error");

@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { reportSessionOutcome } from "./actions";
 import { NOTE_REMOVED_MESSAGE } from "@/lib/moderation-message";
+import { maybeConsentRedirect } from "@/lib/consent-redirect";
 
 // "How did this go?" prompt for a session whose time has passed.
 export function OutcomeReporter({ sessionId }: { sessionId: string }) {
@@ -21,6 +22,7 @@ export function OutcomeReporter({ sessionId }: { sessionId: string }) {
     setMsg(null);
     setNotice(null);
     const res = await reportSessionOutcome(sessionId, outcome, note.trim());
+    if (maybeConsentRedirect(res.reason)) return;
     if (res.ok) {
       // router.refresh() keeps this client component mounted, so the soft notice
       // survives the server re-render.

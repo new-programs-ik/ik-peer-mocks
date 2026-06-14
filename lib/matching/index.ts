@@ -4,13 +4,15 @@ import { scoreCandidate, normalizeScore } from "./score.ts";
 import { aiRankCandidates, type ShortlistEntry } from "./ai-score.ts";
 import { combineScores, confidenceFor, type ConfidenceLabel } from "./confidence.ts";
 import { candidateSeniority, type Learner, type RequestRow } from "./types.ts";
+import { displayNameFor } from "../display-name.ts";
 import type { Usage } from "../ai/structured.ts";
 
 // SERVER/SCRIPT-ONLY. Uses the service-role key. Never import into client code.
 
 const LEARNER_COLUMNS =
   "id, full_name, country, primary_language, primary_domain, secondary_domain, role_domain, " +
-  "target_domain, total_experience_years, recent_company, recent_title, target_companies, tech_stack, normalized_profile";
+  "target_domain, total_experience_years, recent_company, recent_title, target_companies, tech_stack, " +
+  "normalized_profile, consent_status, participation_mode, deleted_at";
 
 // How many deterministic top candidates the AI re-ranks. Tunable.
 export const AI_SHORTLIST_SIZE = 12;
@@ -68,7 +70,13 @@ function toMatch(
   const finalScore = combineScores(normalizedDeterministic, aiRelevance);
   return {
     id: c.id,
-    name: c.full_name,
+    // Anonymous candidates are shown as "IK Learner" pre-booking; real name is
+    // revealed to the partner once a session is booked (session detail/calendar).
+    name: displayNameFor({
+      realName: c.full_name,
+      participationMode: c.participation_mode,
+      revealed: false,
+    }),
     domain: c.primary_domain,
     seniority: candidateSeniority(c),
     country: c.country,

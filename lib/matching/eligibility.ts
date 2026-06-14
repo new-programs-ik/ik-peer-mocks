@@ -12,6 +12,14 @@ export function filterEligible(
     // 1. Never match the requester with themselves.
     if (c.id === request.requester_id) return false;
 
+    // 1b. Matchability by consent/participation. Cold-start preserved: imported
+    //     learners (consent 'pending' + mode 'named') stay matchable. Excluded:
+    //     anyone who left (deleted_at), declined consent, or chose 'none'.
+    //     Anonymous = matchable (name is hidden downstream, not here).
+    if (c.deleted_at) return false;
+    if (c.consent_status === "declined") return false;
+    if (c.participation_mode !== "named" && c.participation_mode !== "anonymous") return false;
+
     // 2. Cross-country rule: if the request is NOT open to other countries, the
     //    candidate must be in the same country as the requester. (If the
     //    requester's country is unknown, we can't restrict, so we don't.)

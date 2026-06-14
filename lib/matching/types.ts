@@ -15,6 +15,10 @@ export type Learner = {
   target_companies: string[] | null;
   tech_stack: string[] | null;
   normalized_profile: unknown;
+  // Consent / privacy (drives matchability + name anonymity).
+  consent_status?: string | null;
+  participation_mode?: string | null;
+  deleted_at?: string | null;
   // Reliability (attached from the reliability table; null/"New" = no history).
   reliability_score?: number | null;
   reliability_tier?: string | null;
