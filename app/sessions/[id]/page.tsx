@@ -10,7 +10,9 @@ import { interviewTypeLabel } from "../../request/interview-types";
 import { CancelSession } from "../cancel-session";
 import { RetryCalendar } from "../retry-calendar";
 import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
+import { ReschedulePanel } from "../reschedule";
 
+type Slot = { id: string; start_time: string; end_time: string };
 type SessionDetail = {
   session_id: string;
   status: string;
@@ -20,6 +22,9 @@ type SessionDetail = {
   has_event: boolean;
   cancelled_by_me: boolean;
   cancel_reason: string | null;
+  reschedule_status: string | null;
+  reschedule_proposed_start: string | null;
+  reschedule_proposed_by_me: boolean;
   request_id: string;
   topic: string | null;
   role_domain: string | null;
@@ -30,7 +35,8 @@ type SessionDetail = {
   other_summary: string | null;
   other_timezone: string | null;
   viewer_timezone: string | null;
-  slots: { id: string; start_time: string; end_time: string }[];
+  current_slot: Slot | null;
+  slots: Slot[];
 };
 
 const STATUS_LABEL: Record<string, string> = {
@@ -151,6 +157,21 @@ export default async function SessionDetailPage({
                 </div>
               )}
             </Card>
+          )}
+
+          {/* Reschedule (scheduled only) */}
+          {d.status === "scheduled" && (
+            <div className="mt-4">
+              <ReschedulePanel
+                sessionId={d.session_id}
+                viewerTz={d.viewer_timezone || "UTC"}
+                rescheduleStatus={d.reschedule_status}
+                proposedStart={d.reschedule_proposed_start}
+                proposedByMe={d.reschedule_proposed_by_me}
+                otherName={d.other_name}
+                windows={[d.current_slot, ...d.slots].filter((s): s is Slot => s !== null)}
+              />
+            </div>
           )}
 
           {/* Status-appropriate actions */}

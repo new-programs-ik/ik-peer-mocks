@@ -1,8 +1,16 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
-import { notifySessionCancelled } from "@/lib/email/notify";
-import { syncCreateForSession, syncCancelForSession } from "@/lib/calendar/sync";
+import {
+  notifySessionCancelled,
+  notifyRescheduleProposed,
+  notifyRescheduleConfirmed,
+} from "@/lib/email/notify";
+import {
+  syncCreateForSession,
+  syncCancelForSession,
+  syncUpdateForSession,
+} from "@/lib/calendar/sync";
 
 export type CancelResult = {
   ok: boolean;
@@ -41,15 +49,17 @@ export async function cancelSession(
 
 export type ReconfirmResult = { ok: boolean; reason?: string; message?: string };
 
-// Affected person re-picks a slot after the request times changed.
+// Affected person re-picks a slot + 90-min start after the request times changed.
 export async function reconfirmSession(
   sessionId: string,
   slotId: string,
+  start: string,
 ): Promise<ReconfirmResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("reconfirm_session", {
     p_session_id: sessionId,
     p_slot_id: slotId,
+    p_start: start,
   });
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string };
@@ -74,4 +84,68 @@ export async function declineReconfirmation(sessionId: string): Promise<Reconfir
 export async function retryCalendar(sessionId: string): Promise<{ ok: boolean }> {
   await syncCreateForSession(sessionId);
   return { ok: true };
+}
+
+async function callerLearnerId(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<string | undefined> {
+  const { data } = await supabase.from("learner").select("id").limit(1);
+  return data?.[0]?.id as string | undefined;
+}
+
+// Propose a new 90-min time for a booked session (session stays put until the
+// other participant confirms).
+export async function proposeReschedule(
+  sessionId: string,
+  slotId: string,
+  start: string,
+): Promise<ReconfirmResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("propose_reschedule", {
+    p_session_id: sessionId,
+    p_slot_id: slotId,
+    p_start: start,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  if (r.ok) {
+    try {
+      const me = await callerLearnerId(supabase);
+      if (me) await notifyRescheduleProposed(sessionId, me);
+    } catch (e) {
+      console.error("[email] notify(propose_reschedule) failed:", e);
+    }
+  }
+  return { ok: r.ok, reason: r.reason };
+}
+
+// The OTHER participant confirms the proposed time -> session moves; calendar +
+// email updated.
+export async function confirmReschedule(sessionId: string): Promise<ReconfirmResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("confirm_reschedule", {
+    p_session_id: sessionId,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  if (r.ok) {
+    await syncUpdateForSession(sessionId);
+    try {
+      const me = await callerLearnerId(supabase);
+      if (me) await notifyRescheduleConfirmed(sessionId, me);
+    } catch (e) {
+      console.error("[email] notify(confirm_reschedule) failed:", e);
+    }
+  }
+  return { ok: r.ok, reason: r.reason };
+}
+
+export async function rejectReschedule(sessionId: string): Promise<ReconfirmResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("reject_reschedule", {
+    p_session_id: sessionId,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  return { ok: r.ok, reason: r.reason };
 }

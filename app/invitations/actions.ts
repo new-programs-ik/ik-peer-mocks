@@ -58,11 +58,13 @@ export async function createInvitation(
 export async function confirmInvitation(
   invitationId: string,
   slotId: string,
+  start: string,
 ): Promise<ActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("confirm_invitation", {
     p_invitation_id: invitationId,
     p_slot_id: slotId,
+    p_start: start,
   });
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as RpcResult;

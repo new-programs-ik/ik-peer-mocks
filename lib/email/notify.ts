@@ -11,6 +11,8 @@ import {
   requestUpdated,
   handraiseReceived,
   handraiseDeclined,
+  rescheduleProposed,
+  rescheduleConfirmed,
 } from "./templates";
 
 type Affected = { email: string | null; name: string | null };
@@ -229,6 +231,91 @@ export async function notifyHandraiseDeclined(invitationId: string): Promise<voi
     await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
   } catch (err) {
     console.error("[email] handraise_declined failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+// reschedule proposed -> the OTHER participant (not the proposer).
+export async function notifyRescheduleProposed(
+  sessionId: string,
+  proposerLearnerId: string,
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: se } = await admin
+      .from("session")
+      .select("requester_learner_id, partner_learner_id, reschedule_proposed_start, request_id")
+      .eq("id", sessionId)
+      .single();
+    if (!se || !se.reschedule_proposed_start) return;
+    const otherId =
+      se.requester_learner_id === proposerLearnerId
+        ? se.partner_learner_id
+        : se.requester_learner_id;
+    const { data: other } = await admin
+      .from("learner")
+      .select("email, timezone")
+      .eq("id", otherId)
+      .single();
+    const { data: proposer } = await admin
+      .from("learner")
+      .select("full_name")
+      .eq("id", proposerLearnerId)
+      .single();
+    const { data: req } = await admin.from("request").select("topic").eq("id", se.request_id).single();
+    const to = other?.email as string | undefined;
+    if (!to) return;
+    const tz = (other?.timezone as string | null) || "UTC";
+    const start = se.reschedule_proposed_start as string;
+    const end = new Date(new Date(start).getTime() + 90 * 60 * 1000).toISOString();
+    const t = rescheduleProposed({
+      proposerName: (proposer?.full_name as string | null) ?? "Your peer",
+      topic: (req?.topic as string | null) ?? null,
+      timeText: formatWhen(start, end, tz),
+      appUrl: getAppUrl(),
+      sessionId,
+    });
+    await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
+  } catch (err) {
+    console.error("[email] reschedule_proposed failed:", err instanceof Error ? err.message : err);
+  }
+}
+
+// reschedule confirmed -> the OTHER participant (the proposer, relative to the
+// confirmer) gets a "rescheduled to {new time}" notice.
+export async function notifyRescheduleConfirmed(
+  sessionId: string,
+  confirmerLearnerId: string,
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: se } = await admin
+      .from("session")
+      .select("requester_learner_id, partner_learner_id, start_time, end_time, request_id")
+      .eq("id", sessionId)
+      .single();
+    if (!se) return;
+    const otherId =
+      se.requester_learner_id === confirmerLearnerId
+        ? se.partner_learner_id
+        : se.requester_learner_id;
+    const { data: other } = await admin
+      .from("learner")
+      .select("email, timezone")
+      .eq("id", otherId)
+      .single();
+    const { data: req } = await admin.from("request").select("topic").eq("id", se.request_id).single();
+    const to = other?.email as string | undefined;
+    if (!to) return;
+    const tz = (other?.timezone as string | null) || "UTC";
+    const t = rescheduleConfirmed({
+      topic: (req?.topic as string | null) ?? null,
+      timeText: formatWhen(se.start_time as string, se.end_time as string, tz),
+      appUrl: getAppUrl(),
+      sessionId,
+    });
+    await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
+  } catch (err) {
+    console.error("[email] reschedule_confirmed failed:", err instanceof Error ? err.message : err);
   }
 }
 

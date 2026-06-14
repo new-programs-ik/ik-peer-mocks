@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { reconfirmSession, declineReconfirmation } from "./actions";
 import { friendlyTz } from "../request/timezone";
-import { formatRange } from "../request/availability";
+import { formatRange, sessionEndIso } from "../request/availability";
+import { StartPicker } from "../request/start-picker";
 
 export type ReconfirmItem = {
   session_id: string;
@@ -41,14 +42,16 @@ export function ReconfirmList({ items, tz }: { items: ReconfirmItem[]; tz: strin
 function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
   const router = useRouter();
   const [selected, setSelected] = useState("");
+  const [selectedStart, setSelectedStart] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
+  const selectedWindow = item.slots.find((s) => s.id === selected);
 
   async function onReconfirm() {
-    if (!selected) return;
+    if (!selected || !selectedStart) return;
     setStatus("working");
     setMsg(null);
-    const res = await reconfirmSession(item.session_id, selected);
+    const res = await reconfirmSession(item.session_id, selected, selectedStart);
     if (res.ok) {
       router.refresh();
     } else {
@@ -98,7 +101,10 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
                   name={`reconfirm-${item.session_id}`}
                   value={s.id}
                   checked={selected === s.id}
-                  onChange={() => setSelected(s.id)}
+                  onChange={() => {
+                    setSelected(s.id);
+                    setSelectedStart("");
+                  }}
                   className="h-4 w-4"
                 />
                 {formatRange(s.start_time, s.end_time, tz)}
@@ -106,12 +112,29 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
             ))}
           </div>
         )}
+        {selectedWindow && (
+          <div className="mt-3">
+            <p className="text-xs font-medium text-subtle">Pick a 90-minute start</p>
+            <StartPicker
+              windowStartIso={selectedWindow.start_time}
+              windowEndIso={selectedWindow.end_time}
+              tz={tz}
+              value={selectedStart}
+              onChange={setSelectedStart}
+            />
+            {selectedStart && (
+              <p className="mt-2 text-sm text-foreground">
+                Session: {formatRange(selectedStart, sessionEndIso(selectedStart), tz)}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
 
       <div className="mt-4 flex items-center gap-3">
-        <Button variant="primary" size="sm" onClick={onReconfirm} disabled={status === "working" || !selected}>
+        <Button variant="primary" size="sm" onClick={onReconfirm} disabled={status === "working" || !selectedStart}>
           {status === "working" ? "Working…" : "Reconfirm"}
         </Button>
         <Button variant="subtle" size="sm" onClick={onDecline} disabled={status === "working"}>

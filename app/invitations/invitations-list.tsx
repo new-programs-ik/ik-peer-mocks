@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { confirmInvitation, declineInvitation } from "./actions";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
-import { formatRange } from "../request/availability";
+import { formatRange, sessionEndIso } from "../request/availability";
+import { StartPicker } from "../request/start-picker";
 import type { PendingInvitation } from "./types";
 
 // Honest, non-blaming messages for stale/lost-race outcomes. The list is also
@@ -44,10 +45,12 @@ export function InvitationsList({
 function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz: string }) {
   const router = useRouter();
   const [selectedSlot, setSelectedSlot] = useState<string>("");
+  const [selectedStart, setSelectedStart] = useState<string>("");
   const [status, setStatus] = useState<"idle" | "working" | "confirmed" | "declined" | "error">(
     "idle",
   );
   const [msg, setMsg] = useState<string | null>(null);
+  const selectedWindow = invitation.slots.find((s) => s.id === selectedSlot);
 
   const details = [
     invitation.role_domain,
@@ -58,16 +61,17 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
     .join("  ·  ");
 
   async function onConfirm() {
-    if (!selectedSlot) return;
+    if (!selectedSlot || !selectedStart) return;
     setStatus("working");
     setMsg(null);
-    const res = await confirmInvitation(invitation.invitation_id, selectedSlot);
+    const res = await confirmInvitation(invitation.invitation_id, selectedSlot, selectedStart);
     if (res.ok) {
       setStatus("confirmed");
     } else {
       setStatus("error");
       setMsg(CONFIRM_REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't confirm.");
       setSelectedSlot("");
+      setSelectedStart("");
       router.refresh(); // slots / capacity may have changed
     }
   }
@@ -141,12 +145,33 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
                   name={`slot-${invitation.invitation_id}`}
                   value={s.id}
                   checked={selectedSlot === s.id}
-                  onChange={() => setSelectedSlot(s.id)}
+                  onChange={() => {
+                    setSelectedSlot(s.id);
+                    setSelectedStart("");
+                  }}
                   className="h-4 w-4"
                 />
                 {formatRange(s.start_time, s.end_time, tz)}
               </label>
             ))}
+          </div>
+        )}
+
+        {selectedWindow && (
+          <div className="mt-3">
+            <p className="text-xs font-medium text-subtle">Pick a 90-minute start</p>
+            <StartPicker
+              windowStartIso={selectedWindow.start_time}
+              windowEndIso={selectedWindow.end_time}
+              tz={tz}
+              value={selectedStart}
+              onChange={setSelectedStart}
+            />
+            {selectedStart && (
+              <p className="mt-2 text-sm text-foreground">
+                Session: {formatRange(selectedStart, sessionEndIso(selectedStart), tz)}
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -158,7 +183,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
           variant="primary"
           size="sm"
           onClick={onConfirm}
-          disabled={status === "working" || !selectedSlot}
+          disabled={status === "working" || !selectedStart}
         >
           {status === "working" ? "Working…" : "Confirm"}
         </Button>

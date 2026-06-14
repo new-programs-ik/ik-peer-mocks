@@ -139,6 +139,50 @@ ${p.appUrl}/sessions`;
   return { subject, html, text };
 }
 
+export function rescheduleProposed(p: {
+  proposerName: string;
+  topic: string | null;
+  timeText: string;
+  appUrl: string;
+  sessionId: string;
+}): Email {
+  const subject = `${p.proposerName} proposed a new time for your mock interview`;
+  const topicLine = p.topic ? ` (“${p.topic}”)` : "";
+  const html = layout(
+    `<p>Hi,</p>
+     <p><strong>${esc(p.proposerName)}</strong> proposed a new time for your mock interview${esc(topicLine)}:</p>
+     <p style="margin:8px 0;"><strong>Proposed:</strong> ${esc(p.timeText)}</p>
+     <p>Your session stays at the current time until you confirm. Open the session to confirm or reject.</p>
+     ${button(`${p.appUrl}/sessions/${p.sessionId}`, "Review the new time")}`,
+  );
+  const text = `${p.proposerName} proposed a new time for your mock interview${topicLine}: ${p.timeText}.
+
+Your session stays at the current time until you confirm. Confirm or reject:
+${p.appUrl}/sessions/${p.sessionId}`;
+  return { subject, html, text };
+}
+
+export function rescheduleConfirmed(p: {
+  topic: string | null;
+  timeText: string;
+  appUrl: string;
+  sessionId: string;
+}): Email {
+  const subject = `Your mock interview was rescheduled`;
+  const topicLine = p.topic ? ` (“${p.topic}”)` : "";
+  const html = layout(
+    `<p>Hi,</p>
+     <p>Your mock interview${esc(topicLine)} was rescheduled to:</p>
+     <p style="margin:8px 0;"><strong>${esc(p.timeText)}</strong></p>
+     <p>The calendar invite has been updated.</p>
+     ${button(`${p.appUrl}/sessions/${p.sessionId}`, "View your session")}`,
+  );
+  const text = `Your mock interview${topicLine} was rescheduled to: ${p.timeText}. The calendar invite was updated.
+
+${p.appUrl}/sessions/${p.sessionId}`;
+  return { subject, html, text };
+}
+
 export function sessionCancelled(p: {
   cancellerName: string;
   topic: string | null;

@@ -11,11 +11,16 @@ export type RaiseResult = {
 };
 
 // Volunteer raises a hand on someone else's open request, proposing one slot.
-export async function raiseHand(requestId: string, slotId: string): Promise<RaiseResult> {
+export async function raiseHand(
+  requestId: string,
+  slotId: string,
+  start: string,
+): Promise<RaiseResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("raise_hand", {
     p_request_id: requestId,
     p_slot_id: slotId,
+    p_start: start,
   });
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string; invitation_id?: string };

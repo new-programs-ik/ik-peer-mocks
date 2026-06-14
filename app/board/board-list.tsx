@@ -8,7 +8,8 @@ import { Avatar } from "@/components/ui/avatar";
 import { raiseHand } from "./actions";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
-import { formatRange } from "../request/availability";
+import { formatRange, sessionEndIso } from "../request/availability";
+import { StartPicker } from "../request/start-picker";
 
 export type BoardSlot = { id: string; start_time: string; end_time: string };
 export type BoardRequest = {
@@ -56,15 +57,16 @@ export function BoardList({
   );
 }
 
-function overlapsBusy(slot: BoardSlot, busy: BusyInterval[]): boolean {
-  const s = new Date(slot.start_time).getTime();
-  const e = new Date(slot.end_time).getTime();
+function overlapsInterval(startIso: string, endIso: string, busy: BusyInterval[]): boolean {
+  const s = new Date(startIso).getTime();
+  const e = new Date(endIso).getTime();
   return busy.some((b) => s < new Date(b.end).getTime() && e > new Date(b.start).getTime());
 }
 
 function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; busy: BusyInterval[] }) {
   const details = [request.role_domain, request.level].filter(Boolean).join("  ·  ");
   const [selected, setSelected] = useState("");
+  const [selectedStart, setSelectedStart] = useState("");
   const [state, setState] = useState<"idle" | "raising" | "raised" | "error">(
     request.already_pending ? "raised" : "idle",
   );
@@ -72,13 +74,14 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
 
   const blocked = request.previously_declined;
   const selectedSlot = request.slots.find((s) => s.id === selected);
-  const conflictWarning = selectedSlot && overlapsBusy(selectedSlot, busy);
+  const conflictWarning =
+    selectedStart && overlapsInterval(selectedStart, sessionEndIso(selectedStart), busy);
 
   async function onRaise() {
-    if (!selected) return;
+    if (!selected || !selectedStart) return;
     setState("raising");
     setMsg(null);
-    const res = await raiseHand(request.request_id, selected);
+    const res = await raiseHand(request.request_id, selected, selectedStart);
     if (res.ok) {
       setState("raised");
     } else {
@@ -135,7 +138,10 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
                         name={`board-${request.request_id}`}
                         value={s.id}
                         checked={selected === s.id}
-                        onChange={() => setSelected(s.id)}
+                        onChange={() => {
+                          setSelected(s.id);
+                          setSelectedStart("");
+                        }}
                         className="h-4 w-4"
                       />
                       {formatRange(s.start_time, s.end_time, tz)}
@@ -143,6 +149,24 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
                   ))}
                 </div>
               </div>
+
+              {selectedSlot && (
+                <div className="mt-3">
+                  <p className="text-xs font-medium text-subtle">Pick a 90-minute start</p>
+                  <StartPicker
+                    windowStartIso={selectedSlot.start_time}
+                    windowEndIso={selectedSlot.end_time}
+                    tz={tz}
+                    value={selectedStart}
+                    onChange={setSelectedStart}
+                  />
+                  {selectedStart && (
+                    <p className="mt-2 text-sm text-foreground">
+                      Session: {formatRange(selectedStart, sessionEndIso(selectedStart), tz)}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {conflictWarning && (
                 <p className="mt-2 text-xs text-warning">
@@ -157,7 +181,7 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
                   variant="primary"
                   size="sm"
                   onClick={onRaise}
-                  disabled={state === "raising" || !selected}
+                  disabled={state === "raising" || !selectedStart}
                 >
                   {state === "raising" ? "Raising…" : "Raise hand"}
                 </Button>

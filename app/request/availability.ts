@@ -2,7 +2,8 @@
 
 export const MIN_WINDOWS = 3;
 export const MAX_WINDOWS = 5;
-export const MIN_MINUTES = 60;
+export const MIN_MINUTES = 90; // an availability window must fit a 90-min session
+export const SESSION_MINUTES = 90; // a booked session is a fixed 90 minutes
 export const DAYS_AHEAD = 14;
 export const EDIT_MIN_HOURS_AHEAD = 24;
 
@@ -98,6 +99,41 @@ export function slotToWindow(startIso: string, endIso: string, tz: string): Wind
   const s = wallParts(startIso, tz);
   const e = wallParts(endIso, tz);
   return { date: s.date, startH: s.h, startM: s.m, endH: e.h, endM: e.m };
+}
+
+// The UTC ISO end of a 90-min session starting at startIso.
+export function sessionEndIso(startIso: string): string {
+  return new Date(new Date(startIso).getTime() + SESSION_MINUTES * 60 * 1000).toISOString();
+}
+
+// Valid 90-min start times within a window (15-min steps, future only), as
+// { value: UTC ISO, label: local time } for a start-time dropdown.
+export function validStarts(
+  windowStartIso: string,
+  windowEndIso: string,
+  tz: string,
+): { value: string; label: string }[] {
+  const ws = new Date(windowStartIso).getTime();
+  const we = new Date(windowEndIso).getTime();
+  const step = 15 * 60 * 1000;
+  const dur = SESSION_MINUTES * 60 * 1000;
+  const now = Date.now();
+  const out: { value: string; label: string }[] = [];
+  for (let t = ws; t + dur <= we; t += step) {
+    if (t <= now) continue;
+    out.push({
+      value: new Date(t).toISOString(),
+      label: new Date(t).toLocaleString("en-US", {
+        timeZone: tz,
+        weekday: "short",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      }),
+    });
+  }
+  return out;
 }
 
 // Human-friendly "Mon, Jun 22, 2:00 PM – 3:30 PM" in `tz`.

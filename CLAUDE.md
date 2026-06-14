@@ -333,5 +333,26 @@ This file is the *how we work together* layer on top of it.
     info). `/sessions` rows link to detail + show Join inline. Env (server-side):
     reuse GMAIL_* + optional `CALENDAR_TEST_MODE` (+ `EMAIL_REDIRECT_TO` for
     redirect).
+  - **90-min session start-picking + reschedule.** Migration
+    `0018_session_start_and_reschedule.sql`: a request slot is an availability
+    **window** (now must be ≥90 min); a session is a fixed **90 minutes** carved
+    from it. `confirm_invitation`/`raise_hand`/`reconfirm_session` now take a
+    chosen `p_start` (dropped old 2-arg sigs) and `confirm_handraise` uses the
+    stored `invitation.proposed_start`; all validate start≥window-start,
+    start+90≤window-end, future, slot open, + capacity/no-overlap. One window =
+    one booking. Added session `reschedule_*` fields + `propose_reschedule`
+    (a participant proposes a new 90-min start from the request's open windows or
+    the current one; records `reschedule_proposed_late` if within 24h; session
+    stays put), `confirm_reschedule` (the OTHER participant confirms — atomic:
+    frees old window unless same, books new, moves session, clears proposal),
+    `reject_reschedule`. `apply_request_slot_changes` now enforces ≥90-min
+    windows; `get_session_detail` returns reschedule + current_slot. UI: a
+    **StartPicker** (15-min steps, viewer-local, only valid 90-min starts) added
+    to /invitations confirm, /board raise-hand, and reconfirm; create/edit forms
+    require ≥90-min windows (`MIN_MINUTES`=90). `/sessions/[id]` adds Propose new
+    time / Confirm / Reject / Withdraw (24h warning). Calendar event description
+    enriched (participants, topic, role/level/types, focus notes, session link;
+    Meet link native); reschedule confirm → `updateEvent` + email both ways.
+    CALENDAR_TEST_MODE unchanged.
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
