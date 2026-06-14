@@ -36,3 +36,30 @@ export async function cancelSession(
 
   return { ok: r.ok, reason: r.reason, cancelledLate: r.cancelled_late };
 }
+
+export type ReconfirmResult = { ok: boolean; reason?: string; message?: string };
+
+// Affected person re-picks a slot after the request times changed.
+export async function reconfirmSession(
+  sessionId: string,
+  slotId: string,
+): Promise<ReconfirmResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("reconfirm_session", {
+    p_session_id: sessionId,
+    p_slot_id: slotId,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  return { ok: r.ok, reason: r.reason };
+}
+
+export async function declineReconfirmation(sessionId: string): Promise<ReconfirmResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("decline_reconfirmation", {
+    p_session_id: sessionId,
+  });
+  if (error) return { ok: false, reason: "error", message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  return { ok: r.ok, reason: r.reason };
+}

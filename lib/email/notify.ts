@@ -4,7 +4,32 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "./client";
-import { invitationReceived, invitationAccepted, sessionCancelled } from "./templates";
+import {
+  invitationReceived,
+  invitationAccepted,
+  sessionCancelled,
+  requestUpdated,
+} from "./templates";
+
+type Affected = { email: string | null; name: string | null };
+
+// request_updated -> each affected person (notify-only or reconfirm variant).
+export async function notifyRequestUpdated(
+  affected: Affected[],
+  variant: "notify" | "reconfirm",
+  requesterName: string,
+  topic: string | null,
+): Promise<void> {
+  const t = requestUpdated({ variant, requesterName, topic, appUrl: getAppUrl() });
+  for (const a of affected) {
+    if (!a.email) continue;
+    try {
+      await sendEmail({ to: a.email, subject: t.subject, html: t.html, text: t.text });
+    } catch (err) {
+      console.error("[email] request_updated failed:", err instanceof Error ? err.message : err);
+    }
+  }
+}
 
 function getAppUrl(): string {
   return process.env.APP_URL || "https://ik-peer-mocks.vercel.app";

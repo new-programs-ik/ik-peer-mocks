@@ -253,5 +253,25 @@ This file is the *how we work together* layer on top of it.
     best-effort (a send failure never rolls back or surfaces). Auto-cancel of other
     pendings when a request fills is intentionally NOT emailed. Request-updated/
     reconfirm email is 4c.
+  - **Change-and-reconfirm (Step 4c).** Migration `0014_change_and_reconfirm.sql`
+    replaces the interim edit guardrail. Adds `invitation.needs_reconfirm`,
+    `session.reconfirm_required_at`, `request.edited_late_count`. SECURITY DEFINER
+    fns: `update_request_details` (detail-only — topic/role/target/level/types/
+    description; NO revoke; returns affected for a NOTIFY email),
+    `apply_request_slot_changes(request, slots[])` (TIME change — validates 3–5
+    slots ≥60min/future; REVOKES: pending invites→cancelled(needs_reconfirm),
+    scheduled sessions→`needs_reconfirmation` (slot_id nulled); closes old slots +
+    inserts new open ones; reopens a closed request; records `edited_late` if
+    within 24h; returns affected for a RECONFIRM email), `reconfirm_session`
+    (atomic re-pick: capacity + no-overlap + future-slot checks, books + closes
+    request when full), `decline_reconfirmation` (final), and read
+    `get_my_reconfirm_sessions`. Server actions in `app/request/[id]/edit/actions.ts`
+    + reconfirm/decline in `app/sessions/actions.ts`. Email `request_updated`
+    template (notify vs reconfirm) via lib/email, non-blocking/test-mode aware.
+    `/request/[id]/edit` rebuilt: editable while `open`, detects detail-only vs
+    time change (confirm warning on time change → revoke), persists details
+    directly on the time path to avoid a double email. `/sessions` shows an
+    "Action needed: reconfirm" section (pick new slot / decline). Reliability of
+    late edits recorded only (scored in Step 6).
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

@@ -11,10 +11,10 @@ import {
   MAX_WINDOWS,
   MIN_MINUTES,
   DAYS_AHEAD,
-  EDIT_MIN_HOURS_AHEAD,
   windowsToSlots,
   type Window,
 } from "../../availability";
+import { updateRequestDetails, applyRequestSlotChanges } from "./actions";
 
 const DOMAINS = ["backend", "frontend", "fullstack", "data_ml", "mobile", "devops", "product", "other"];
 const LEVELS = [
@@ -32,12 +32,21 @@ type Prefill = {
   role_domain: string;
   target_company: string;
   level: string;
-  max_sessions: string;
   interview_types: string[];
-  lockedSlots: { label: string; reason: string }[];
-  editableWindows: Window[];
-  editableSlotIds: string[];
-  lockedCount: number;
+  windows: Window[];
+  originalSlots: string[];
+};
+
+const sameSet = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
+const REASONS: Record<string, string> = {
+  invalid_slots: "Please check your time windows (each at least 60 minutes, end after start, in the future).",
+  invalid_slot_count: `Please provide between ${MIN_WINDOWS} and ${MAX_WINDOWS} time windows.`,
+  slot_in_past: "Times must be in the future.",
+  request_not_open: "This request can no longer be edited.",
+  not_owner: "This isn't your request.",
+  no_learner: "Please sign in again.",
 };
 
 export default function EditForm({ prefill }: { prefill: Prefill }) {
@@ -55,20 +64,27 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
   const [roleDomain, setRoleDomain] = useState(prefill.role_domain);
   const [targetCompany, setTargetCompany] = useState(prefill.target_company);
   const [level, setLevel] = useState(prefill.level);
-  const [maxSessions, setMaxSessions] = useState(prefill.max_sessions);
   const [types, setTypes] = useState<string[]>(prefill.interview_types);
-  const [windows, setWindows] = useState<Window[]>(prefill.editableWindows);
+  const [windows, setWindows] = useState<Window[]>(prefill.windows);
 
-  const [errors, setErrors] = useState<{
-    topic?: string;
-    types?: string;
-    windows: Record<number, string>;
-    form?: string;
-  }>({ windows: {} });
+  const [errors, setErrors] = useState<{ topic?: string; types?: string; windows: Record<number, string>; form?: string }>({
+    windows: {},
+  });
   const [saving, setSaving] = useState(false);
 
   function toggleType(v: string) {
     setTypes((t) => (t.includes(v) ? t.filter((x) => x !== v) : [...t, v]));
+  }
+
+  function detailsChanged(): boolean {
+    return (
+      topic !== prefill.topic ||
+      description !== prefill.description ||
+      roleDomain !== prefill.role_domain ||
+      targetCompany !== prefill.target_company ||
+      level !== prefill.level ||
+      !sameSet(types, prefill.interview_types)
+    );
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -76,89 +92,86 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     const errs: { topic?: string; types?: string; windows: Record<number, string>; form?: string } = {
       windows: {},
     };
-
     if (!topic.trim()) errs.topic = "Please say what you want to practice.";
     if (types.length === 0) errs.types = "Pick at least one interview type.";
 
-    const minStartMs = Date.now() + EDIT_MIN_HOURS_AHEAD * 3600 * 1000;
-    const { slots: newSlots, errors: winErrors } = windowsToSlots(windows, tz, {
-      minStartMs,
-      tooSoonMsg: "Pick a time more than 24 hours from now.",
+    const { slots, errors: winErrors } = windowsToSlots(windows, tz, {
+      minStartMs: Date.now(),
+      tooSoonMsg: "Pick a time in the future.",
     });
     errs.windows = winErrors;
-
-    const total = prefill.lockedCount + windows.length;
-    if (total < MIN_WINDOWS || total > MAX_WINDOWS) {
-      errs.form = `You need between ${MIN_WINDOWS} and ${MAX_WINDOWS} time windows in total${
-        prefill.lockedCount > 0 ? ` (including ${prefill.lockedCount} locked)` : ""
-      }.`;
+    if (windows.length < MIN_WINDOWS || windows.length > MAX_WINDOWS) {
+      errs.form = `Please provide between ${MIN_WINDOWS} and ${MAX_WINDOWS} time windows.`;
     }
-
     if (errs.topic || errs.types || errs.form || Object.keys(errs.windows).length > 0) {
       setErrors(errs);
       return;
     }
     setErrors({ windows: {} });
-    setSaving(true);
 
-    // 1. Update the request details.
-    const { error: upErr } = await supabase
-      .from("request")
-      .update({
-        topic: topic.trim(),
-        description: description.trim() || null,
-        role_domain: roleDomain || null,
-        target_company: targetCompany.trim() || null,
-        level: level || null,
-        interview_types: types,
-        max_sessions: Number(maxSessions),
-      })
-      .eq("id", prefill.requestId);
-    if (upErr) {
-      setSaving(false);
-      setErrors({ windows: {}, form: `Could not save changes: ${upErr.message}` });
+    const newSig = slots.map((s) => `${s.start}|${s.end}`).sort();
+    const oldSig = [...prefill.originalSlots].sort();
+    const slotsChanged = newSig.length !== oldSig.length || newSig.some((s, i) => s !== oldSig[i]);
+    const detailsDiff = detailsChanged();
+
+    if (!slotsChanged && !detailsDiff) {
+      router.push("/requests");
       return;
     }
 
-    // 2. Insert the new editable windows (then remove the old editable slots).
-    if (newSlots.length > 0) {
-      const { error: insErr } = await supabase.from("slot").insert(
-        newSlots.map((s) => ({
-          request_id: prefill.requestId,
-          start_time: s.start,
-          end_time: s.end,
-          status: "open",
-        })),
+    if (slotsChanged) {
+      const confirmed = window.confirm(
+        "Changing the times will CANCEL any pending invitations and require confirmed people to reconfirm (or decline). Continue?",
       );
-      if (insErr) {
+      if (!confirmed) return;
+
+      setSaving(true);
+      // Persist detail changes directly first (own-row update; no extra email).
+      if (detailsDiff) {
+        const { error } = await supabase
+          .from("request")
+          .update({
+            topic: topic.trim(),
+            description: description.trim() || null,
+            role_domain: roleDomain || null,
+            target_company: targetCompany.trim() || null,
+            level: level || null,
+            interview_types: types,
+          })
+          .eq("id", prefill.requestId);
+        if (error) {
+          setSaving(false);
+          setErrors({ windows: {}, form: `Could not save details: ${error.message}` });
+          return;
+        }
+      }
+      const res = await applyRequestSlotChanges(prefill.requestId, slots);
+      if (!res.ok) {
         setSaving(false);
-        setErrors({ windows: {}, form: `Could not save time windows: ${insErr.message}` });
+        setErrors({ windows: {}, form: REASONS[res.reason ?? ""] ?? res.message ?? "Could not save changes." });
         return;
       }
+      router.push("/requests?updated=1");
+      return;
     }
 
-    // 3. Remove the previous editable slots (DB only allows open, >24h slots).
-    if (prefill.editableSlotIds.length > 0) {
-      const { error: delErr } = await supabase
-        .from("slot")
-        .delete()
-        .in("id", prefill.editableSlotIds);
-      if (delErr) {
-        setSaving(false);
-        setErrors({
-          windows: {},
-          form:
-            "Some time slots became locked (within 24 hours) while saving. Please reload this page and try again.",
-        });
-        return;
-      }
+    // Detail-only change.
+    setSaving(true);
+    const res = await updateRequestDetails(prefill.requestId, {
+      topic: topic.trim(),
+      role_domain: roleDomain || null,
+      target_company: targetCompany.trim() || null,
+      level: level || null,
+      interview_types: types,
+      description: description.trim() || null,
+    });
+    if (!res.ok) {
+      setSaving(false);
+      setErrors({ windows: {}, form: REASONS[res.reason ?? ""] ?? res.message ?? "Could not save changes." });
+      return;
     }
-
     router.push("/requests?updated=1");
   }
-
-  const minWindows = Math.max(0, MIN_WINDOWS - prefill.lockedCount);
-  const maxWindows = MAX_WINDOWS - prefill.lockedCount;
 
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
@@ -176,12 +189,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">What do you want to focus on? (optional)</label>
-        <textarea
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          rows={3}
-          className={`${inputClass} w-full resize-y`}
-        />
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={`${inputClass} w-full resize-y`} />
       </div>
 
       <div>
@@ -205,15 +213,6 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         </select>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium">How many sessions are you open to? (1–3)</label>
-        <select value={maxSessions} onChange={(e) => setMaxSessions(e.target.value)} className={`${selectClass} w-auto`}>
-          <option className={optionClass} value="1">1</option>
-          <option className={optionClass} value="2">2</option>
-          <option className={optionClass} value="3">3</option>
-        </select>
-      </div>
-
       <fieldset>
         <legend className="text-sm font-medium">Interview types (choose at least one)</legend>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -229,25 +228,15 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">
-          Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows total, each ≥ {MIN_MINUTES} min)
+          Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows, each ≥ {MIN_MINUTES} min)
         </label>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Times are in your timezone: <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
         </p>
-
-        {prefill.lockedSlots.length > 0 && (
-          <div className="mt-3 rounded-md border border-black/[.1] bg-black/[.02] p-3 text-sm dark:border-white/[.12] dark:bg-white/[.03]">
-            <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Locked slots (can&apos;t be edited)</p>
-            <ul className="mt-1 space-y-1">
-              {prefill.lockedSlots.map((s, i) => (
-                <li key={i} className="text-gray-600 dark:text-gray-300">
-                  {s.label} <span className="text-xs text-gray-400">— {s.reason}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
+        <p className="mt-2 rounded-md bg-black/[.03] px-3 py-2 text-xs text-gray-600 dark:bg-white/[.04] dark:text-gray-300">
+          Changing any time will cancel pending invitations and ask confirmed people to
+          reconfirm. Detail-only changes just notify the people involved.
+        </p>
         <div className="mt-3">
           <AvailabilityWindows
             windows={windows}
@@ -255,8 +244,8 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
             errors={errors.windows}
             today={today}
             maxDate={maxDate}
-            minWindows={minWindows}
-            maxWindows={maxWindows}
+            minWindows={MIN_WINDOWS}
+            maxWindows={MAX_WINDOWS}
           />
         </div>
       </div>

@@ -67,6 +67,43 @@ ${p.appUrl}/sessions`;
   return { subject, html, text };
 }
 
+export function requestUpdated(p: {
+  variant: "notify" | "reconfirm";
+  requesterName: string;
+  topic: string | null;
+  appUrl: string;
+}): Email {
+  const topicLine = p.topic ? ` “${p.topic}”` : "";
+  if (p.variant === "reconfirm") {
+    const subject = `Action needed: times changed for your mock interview`;
+    const html = layout(
+      `<p>Hi,</p>
+       <p><strong>${esc(p.requesterName)}</strong> changed the times for the mock-interview request${esc(topicLine)}.</p>
+       <p>If you had a confirmed session, it now needs to be <strong>reconfirmed</strong> — open the app to pick one of the new times (or decline). If you had a pending invitation, it was withdrawn pending the new times.</p>
+       ${button(`${p.appUrl}/sessions`, "Reconfirm your session")}`,
+    );
+    const text = `${p.requesterName} changed the times for the mock-interview request${topicLine}.
+
+If you had a confirmed session, it now needs to be reconfirmed — pick one of the new times (or decline). If you had a pending invitation, it was withdrawn pending the new times.
+
+Reconfirm here:
+${p.appUrl}/sessions`;
+    return { subject, html, text };
+  }
+  const subject = `A mock-interview request you're involved in was updated`;
+  const html = layout(
+    `<p>Hi,</p>
+     <p><strong>${esc(p.requesterName)}</strong> updated the details of the mock-interview request${esc(topicLine)} (the times did not change).</p>
+     <p>Your invitation or booking still stands. If the change means it no longer works for you, you can cancel from the app.</p>
+     ${button(`${p.appUrl}/sessions`, "Open IK Peer Mocks")}`,
+  );
+  const text = `${p.requesterName} updated the details of the mock-interview request${topicLine} (the times did not change).
+
+Your invitation or booking still stands. If it no longer works for you, you can cancel from the app:
+${p.appUrl}/sessions`;
+  return { subject, html, text };
+}
+
 export function sessionCancelled(p: {
   cancellerName: string;
   topic: string | null;

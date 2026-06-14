@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { friendlyTz } from "../request/timezone";
 import { formatRange } from "../request/availability";
 import { CancelSession } from "./cancel-session";
+import { ReconfirmList, type ReconfirmItem } from "./reconfirm-session";
 
 type SessionRow = {
   session_id: string;
@@ -38,6 +39,9 @@ export default async function SessionsPage() {
   const { data: cancelledData } = await supabase.rpc("get_my_cancelled_sessions");
   const cancelled = (cancelledData as CancelledRow[] | null) ?? [];
 
+  const { data: reconfirmData } = await supabase.rpc("get_my_reconfirm_sessions");
+  const reconfirm = (reconfirmData as ReconfirmItem[] | null) ?? [];
+
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
       <Link
@@ -60,6 +64,16 @@ export default async function SessionsPage() {
       <p className="mt-1 text-sm text-muted">
         Scheduled mock interviews (times shown in {friendlyTz(tz)}).
       </p>
+
+      {reconfirm.length > 0 && (
+        <section className="mt-6">
+          <h2 className="text-sm font-semibold text-conf-fair">Action needed: reconfirm</h2>
+          <p className="mt-1 text-xs text-muted">
+            The requester changed the times — pick a new slot to keep your session, or decline.
+          </p>
+          <ReconfirmList items={reconfirm} tz={tz} />
+        </section>
+      )}
 
       {sessions.length === 0 ? (
         <Card className="mt-6 text-center">
