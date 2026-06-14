@@ -273,5 +273,24 @@ This file is the *how we work together* layer on top of it.
     directly on the time path to avoid a double email. `/sessions` shows an
     "Action needed: reconfirm" section (pick new slot / decline). Reliability of
     late edits recorded only (scored in Step 6).
+  - **Edit-block fix + suggestions folded into Your Requests + suggestion cache.**
+    (1) Fixed: `request-actions.tsx` no longer hides Edit when a slot is booked —
+    Edit is available whenever `status='open'` (even with a confirmed session);
+    the 4c flow governs the save (time change → revoke+reconfirm; detail → notify).
+    Delete stays gated on bookings. (Note: a request that hit capacity is
+    `closed`, so not editable until a cancel reopens it.) (2) Removed the
+    standalone `/matches` page + `matches-browser`; suggestions now live per
+    request on `/requests` via `SuggestionsPanel` ("View suggestions" expander →
+    on-demand `loadMatches`, ownership-checked, polished cards with Invite/Withdraw,
+    open requests only). Dashboard/sessions links repointed to `/requests`.
+    (3) Migration `0015_suggestions_cache.sql` adds `request_suggestions_cache`
+    (request_id PK/FK cascade, results jsonb `{source,matches}`, model,
+    prompt_version, computed_at; owner-read RLS; service-role writes). `get-matches`
+    serves the cache when `computed_at` <24h old, else recomputes
+    (`findMatches` useAi) + upserts. Edits invalidate (delete) the cache row in
+    both 4c action paths; a "Refresh suggestions" button forces one fresh AI run;
+    an "as of {computed_at}" timestamp is shown. Stale lists are safe to act on
+    (live create_invitation still rejects already_invited/request_full/
+    previously_declined).
   - No board / invitations / emails / AI scoring yet.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { buttonClasses } from "@/components/ui/button";
 
 // Protected page. If there is no signed-in user, bounce to the landing page.
 export default async function Dashboard({
@@ -100,9 +99,6 @@ export default async function Dashboard({
                 {ctaLabel}
               </Link>
             </div>
-            <Link href="/matches" className={buttonClasses("secondary", "sm")}>
-              View suggested matches
-            </Link>
             <div className="flex gap-4 text-sm">
               <Link href="/invitations" className="text-gray-600 hover:underline dark:text-gray-300">
                 Invitations

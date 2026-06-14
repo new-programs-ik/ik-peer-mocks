@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { RequestActions } from "../request/request-actions";
+import { SuggestionsPanel } from "./suggestions-panel";
 
 type SlotRow = { request_id: string; start_time: string; end_time: string; status: string };
 type RequestRow = {
@@ -184,6 +185,8 @@ export default async function RequestsPage({
                       anyBooked={anyBooked}
                     />
                   </div>
+
+                  {r.status === "open" && <SuggestionsPanel requestId={r.id} />}
                 </li>
               );
             })}

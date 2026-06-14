@@ -3,17 +3,23 @@
 import { getMatchesForOwner } from "./get-matches";
 import type { LoadResult } from "./types";
 
-// Server action: load one request's matches on demand. Ownership is enforced
-// inside getMatchesForOwner (own-row RLS + requester_id check), so a learner can
-// only ever load matches for a request that's theirs.
-export async function loadMatches(requestId: string): Promise<LoadResult> {
-  const view = await getMatchesForOwner(requestId);
+// Load one request's suggestions on demand (cached; pass forceRefresh to
+// recompute). Ownership is enforced inside getMatchesForOwner.
+export async function loadMatches(
+  requestId: string,
+  forceRefresh = false,
+): Promise<LoadResult> {
+  const view = await getMatchesForOwner(requestId, { forceRefresh });
   if (view.state === "ok") {
-    return { ok: true, source: view.result.source, matches: view.result.matches };
+    return {
+      ok: true,
+      source: view.source as "deterministic" | "ai" | "fallback",
+      matches: view.matches,
+      computedAt: view.computedAt,
+    };
   }
   if (view.state === "error") {
     return { ok: false, kind: "error", message: view.message };
   }
-  // not_found / no_request / no_learner — all treated as "not yours / missing".
   return { ok: false, kind: "not_found" };
 }

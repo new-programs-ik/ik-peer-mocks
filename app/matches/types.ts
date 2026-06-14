@@ -27,5 +27,10 @@ export type UiMatch = {
 
 // Result of loading one request's matches on demand.
 export type LoadResult =
-  | { ok: true; source: "deterministic" | "ai" | "fallback"; matches: UiMatch[] }
+  | {
+      ok: true;
+      source: "deterministic" | "ai" | "fallback";
+      matches: UiMatch[];
+      computedAt: string;
+    }
   | { ok: false; kind: "not_found" | "error"; message?: string };

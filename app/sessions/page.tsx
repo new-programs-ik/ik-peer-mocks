@@ -83,8 +83,8 @@ export default async function SessionsPage() {
             sessions appear here.
           </p>
           <div className="mt-6 flex justify-center">
-            <Link href="/matches" className={buttonClasses("secondary", "sm")}>
-              See suggested matches
+            <Link href="/requests" className={buttonClasses("secondary", "sm")}>
+              View your requests
             </Link>
           </div>
         </Card>

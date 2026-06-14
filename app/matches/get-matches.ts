@@ -1,62 +1,86 @@
-// SERVER-ONLY. This module touches the matching engine, which creates a
-// service-role Supabase client (bypasses RLS). It must never be imported into a
-// client component. It's only imported by the /matches server component.
+// SERVER-ONLY. Resolves a request's match suggestions for its owner, with a
+// 24h cache. Touches the matching engine (service-role) and the cache. Never
+// import into a client component — it's used by the loadMatches server action.
 
 import { createClient } from "@/utils/supabase/server";
-import { findMatches, type FindMatchesResult } from "@/lib/matching/index";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { findMatches, type EnrichedMatch } from "@/lib/matching/index";
+import { MODEL } from "@/lib/ai/client";
+import { PROMPT_VERSION } from "@/prompts/matching-agent.v2";
+
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 
 export type MatchesView =
-  | { state: "no_learner" }
-  | { state: "no_request" }
+  | { state: "ok"; matches: EnrichedMatch[]; source: string; computedAt: string }
   | { state: "not_found" }
-  | { state: "error"; message: string }
-  | { state: "ok"; result: FindMatchesResult };
+  | { state: "error"; message: string };
 
-// Resolve which request to show matches for, verify the signed-in user OWNS it,
-// then run AI matching server-side. Ownership is enforced two ways: the request
-// is loaded with the USER's session client (own-row RLS returns only their
-// requests), and we also assert requester_id === the caller's learner id.
-export async function getMatchesForOwner(requestId?: string): Promise<MatchesView> {
+type CachedBlob = { source: string; matches: EnrichedMatch[] };
+
+// Ownership is enforced by loading the request with the USER's session client
+// (own-row RLS) and asserting requester_id === the caller's learner id.
+export async function getMatchesForOwner(
+  requestId: string,
+  opts?: { forceRefresh?: boolean },
+): Promise<MatchesView> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { state: "no_learner" };
+  if (!user) return { state: "not_found" };
 
-  // The caller's own learner row (own-row SELECT policy).
   const { data: learners } = await supabase.from("learner").select("id");
-  const learner = learners?.[0] ?? null;
-  if (!learner) return { state: "no_learner" };
-  const myLearnerId = learner.id as string;
+  const myLearnerId = learners?.[0]?.id as string | undefined;
+  if (!myLearnerId) return { state: "not_found" };
 
-  // Pick the request: explicit id, else the most recent open one they own.
-  let rid = requestId;
-  if (!rid) {
-    const { data: open } = await supabase
-      .from("request")
-      .select("id")
-      .eq("status", "open")
-      .order("created_at", { ascending: false })
-      .limit(1);
-    if (!open || open.length === 0) return { state: "no_request" };
-    rid = open[0].id as string;
-  }
-
-  // Ownership check. RLS already restricts this select to the caller's own
-  // requests, so a foreign/missing id returns nothing; we double-check anyway.
   const { data: owned } = await supabase
     .from("request")
     .select("id, requester_id")
-    .eq("id", rid);
-  const reqRow = owned?.[0] ?? null;
+    .eq("id", requestId);
+  const reqRow = owned?.[0];
   if (!reqRow || (reqRow.requester_id as string) !== myLearnerId) {
     return { state: "not_found" };
   }
 
-  // Ownership confirmed — run AI matching with the service-role engine.
+  // Serve fresh cache (owner-read RLS) unless a refresh is forced.
+  if (!opts?.forceRefresh) {
+    const { data: cache } = await supabase
+      .from("request_suggestions_cache")
+      .select("results, computed_at")
+      .eq("request_id", requestId)
+      .maybeSingle();
+    if (cache && Date.now() - new Date(cache.computed_at as string).getTime() < CACHE_TTL_MS) {
+      const blob = cache.results as CachedBlob;
+      return {
+        state: "ok",
+        matches: blob.matches ?? [],
+        source: blob.source ?? "ai",
+        computedAt: cache.computed_at as string,
+      };
+    }
+  }
+
+  // Recompute and store.
   try {
-    const result = await findMatches(rid, { useAi: true, limit: 5 });
-    return { state: "ok", result };
+    const result = await findMatches(requestId, { useAi: true, limit: 5 });
+    const computedAt = new Date().toISOString();
+    try {
+      const admin = createAdminClient();
+      await admin.from("request_suggestions_cache").upsert(
+        {
+          request_id: requestId,
+          results: { source: result.source, matches: result.matches },
+          model: MODEL,
+          prompt_version: PROMPT_VERSION,
+          computed_at: computedAt,
+          updated_at: computedAt,
+        },
+        { onConflict: "request_id" },
+      );
+    } catch (e) {
+      console.error("[suggestions-cache] write failed:", e instanceof Error ? e.message : e);
+    }
+    return { state: "ok", matches: result.matches, source: result.source, computedAt };
   } catch (err) {
     return { state: "error", message: err instanceof Error ? err.message : String(err) };
   }

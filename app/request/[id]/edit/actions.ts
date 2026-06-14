@@ -1,7 +1,18 @@
 "use server";
 
 import { createClient } from "@/utils/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { notifyRequestUpdated } from "@/lib/email/notify";
+
+// Drop the cached suggestions so the next "View suggestions" recomputes.
+async function invalidateSuggestionsCache(requestId: string) {
+  try {
+    const admin = createAdminClient();
+    await admin.from("request_suggestions_cache").delete().eq("request_id", requestId);
+  } catch (e) {
+    console.error("[suggestions-cache] invalidate failed:", e);
+  }
+}
 
 export type EditResult = { ok: boolean; reason?: string; message?: string; editedLate?: boolean };
 
@@ -39,6 +50,7 @@ export async function updateRequestDetails(
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string; topic?: string | null; affected?: Affected[] };
   if (r.ok) {
+    await invalidateSuggestionsCache(requestId);
     try {
       const name = await requesterName(supabase);
       await notifyRequestUpdated(r.affected ?? [], "notify", name, r.topic ?? null);
@@ -69,6 +81,7 @@ export async function applyRequestSlotChanges(
     edited_late?: boolean;
   };
   if (r.ok) {
+    await invalidateSuggestionsCache(requestId);
     try {
       const name = await requesterName(supabase);
       await notifyRequestUpdated(r.affected ?? [], "reconfirm", name, r.topic ?? null);

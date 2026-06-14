@@ -22,9 +22,6 @@ export function RequestActions({
   if (status !== "open") {
     return <p className="text-xs text-gray-400">This request is {status}.</p>;
   }
-  if (anyBooked) {
-    return <p className="text-xs text-gray-400">Has a booked session — edit/delete locked.</p>;
-  }
 
   async function onDelete() {
     if (!confirm("Delete this request and its time slots? This can't be undone.")) return;
@@ -53,20 +50,26 @@ export function RequestActions({
 
   return (
     <div className="flex items-center gap-4">
+      {/* Editing is always available while the request is open — the 4c flow
+          (revoke + reconfirm vs notify) governs changes. */}
       <Link
         href={`/request/${requestId}/edit`}
         className="text-sm text-gray-600 hover:underline dark:text-gray-300"
       >
         Edit
       </Link>
-      <button
-        type="button"
-        onClick={onDelete}
-        disabled={busy}
-        className="text-sm text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
-      >
-        {busy ? "Deleting…" : "Delete"}
-      </button>
+      {anyBooked ? (
+        <span className="text-xs text-gray-400">Delete locked (has a booked session)</span>
+      ) : (
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={busy}
+          className="text-sm text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+        >
+          {busy ? "Deleting…" : "Delete"}
+        </button>
+      )}
     </div>
   );
 }
