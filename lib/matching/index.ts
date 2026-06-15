@@ -12,10 +12,14 @@ import type { Usage } from "../ai/structured.ts";
 const LEARNER_COLUMNS =
   "id, full_name, country, primary_language, primary_domain, secondary_domain, role_domain, " +
   "target_domain, total_experience_years, recent_company, recent_title, target_companies, tech_stack, " +
-  "normalized_profile, consent_status, participation_mode, deleted_at";
+  "normalized_profile, linkedin_url, consent_status, participation_mode, deleted_at";
 
 // How many deterministic top candidates the AI re-ranks. Tunable.
 export const AI_SHORTLIST_SIZE = 12;
+
+// Default depth of the ranked list we produce (and cache). The per-request view
+// reveals these in tiers of 5.
+export const SUGGESTIONS_DEPTH = 15;
 
 const NO_USAGE: Usage = { prompt: 0, completion: 0, total: 0 };
 
@@ -45,6 +49,7 @@ export type EnrichedMatch = {
   rationale: string | null; // AI rationale (null on fallback/deterministic)
   reliabilityTier: string | null; // "Excellent"|"Good"|"Mixed"|"Low"|"New"|null
   reliabilityCompleted: number | null; // completed session count
+  linkedinUrl: string | null; // hidden for anonymous candidates (pre-booking)
 };
 
 export type FindMatchesResult = {
@@ -68,6 +73,9 @@ function toMatch(
   const c = entry.learner;
   const normalizedDeterministic = normalizeScore(entry.score);
   const finalScore = combineScores(normalizedDeterministic, aiRelevance);
+  // Pre-booking (browsing/matching) context: anonymous candidates hide name +
+  // LinkedIn until a session is booked.
+  const anonymous = c.participation_mode === "anonymous";
   return {
     id: c.id,
     // Anonymous candidates are shown as "IK Learner" pre-booking; real name is
@@ -77,6 +85,7 @@ function toMatch(
       participationMode: c.participation_mode,
       revealed: false,
     }),
+    linkedinUrl: anonymous ? null : c.linkedin_url ?? null,
     domain: c.primary_domain,
     seniority: candidateSeniority(c),
     country: c.country,
@@ -184,19 +193,26 @@ export async function findMatches(
     const { ranked, usage } = await aiRankCandidates(requester, request, shortlist);
     const byId = new Map(shortlist.map((e) => [e.learner.id, e]));
     // ids were validated against the shortlist inside aiRankCandidates.
-    const matches: EnrichedMatch[] = ranked
+    const aiMatches = ranked
       .map((m) => toMatch(byId.get(m.candidate_id)!, m.relevance_score, m.rationale))
-      .sort((a, b) => b.finalScore - a.finalScore)
-      .slice(0, 5);
+      .sort((a, b) => b.finalScore - a.finalScore);
+    // Deeper list (one AI pass, same scoring): the AI-ranked head, then the rest
+    // of the deterministic order fills the ranks the AI didn't pick — a longer
+    // slice of the same ranking, NOT a re-roll.
+    const aiIds = new Set(aiMatches.map((m) => m.id));
+    const tail = scored
+      .filter((e) => !aiIds.has(e.learner.id))
+      .map((e) => toMatch(e, null, null));
+    const matches = [...aiMatches, ...tail].slice(0, limit);
     return { ...base, source: "ai", usage, matches };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.warn(`[matching] AI re-ranking failed, falling back to deterministic top-5: ${msg}`);
+    console.warn(`[matching] AI re-ranking failed, falling back to deterministic: ${msg}`);
     return {
       ...base,
       source: "fallback",
       usage: NO_USAGE,
-      matches: shortlist.slice(0, 5).map((e) => toMatch(e, null, null)),
+      matches: scored.slice(0, limit).map((e) => toMatch(e, null, null)),
     };
   }
 }

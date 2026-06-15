@@ -602,4 +602,20 @@ This file is the *how we work together* layer on top of it.
   ≥90-min / end-after-start / future rules. No data migration — affects NEW input
   only; legacy off-quarter stored windows are untouched (and prompt a re-pick if
   edited). No DB/matching/booking/consent or env changes.
+- **Suggestions — deeper top-15 + tiered reveal + LinkedIn (no scoring change).**
+  `findMatches` now returns up to `SUGGESTIONS_DEPTH=15` (was 5): same scoring —
+  the AI-ranked head, then the remaining deterministic order fills the rest (one
+  AI pass; a longer slice of the same ranking, NOT a re-roll); fallback =
+  deterministic top-15. `get-matches` computes/caches the 15 (cache rules
+  unchanged: <24h serve, edit invalidates, manual Refresh overwrites). The
+  per-request `SuggestionsPanel` shows the **top 5** then a **"Show next 5"**
+  button that APPENDS ranks 6–10 then 11–15 in one scrolling list (cap **2
+  reveals** = ≤15); button hides with a subtle "No more matches to show" when the
+  list is exhausted, and there's no button when <5 exist; Refresh/edit reset the
+  reveal to the top 5 (per ranking generation; reveal state is client-local).
+  Each card shows a small **LinkedIn** link when `learner.linkedin_url` is present,
+  **HIDDEN for anonymous-mode learners** pre-booking (set to null in `toMatch`
+  alongside the anonymized name, consistent with `displayNameFor`). `linkedin_url`
+  added to the matching pool select + `Learner`/`EnrichedMatch`/`UiMatch`. No
+  scoring/booking/consent/DB/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

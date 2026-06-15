@@ -25,6 +25,7 @@ export type UiMatch = {
   rationale: string | null;
   reliabilityTier: string | null;
   reliabilityCompleted: number | null;
+  linkedinUrl: string | null;
 };
 
 // Result of loading one request's matches on demand.

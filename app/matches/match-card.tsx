@@ -61,6 +61,26 @@ const RELIABILITY_STYLE: Record<string, string> = {
   New: "bg-surface-muted text-subtle",
 };
 
+// LinkedIn link — shown only when a (non-anonymous) URL is present; omitted
+// cleanly otherwise. Normalizes a bare URL to https.
+function LinkedInLink({ url }: { url: string | null }) {
+  if (!url || !url.trim()) return null;
+  const href = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:text-foreground"
+    >
+      <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3" aria-hidden="true">
+        <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.22.79 24 1.77 24h20.45c.98 0 1.78-.78 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
+      </svg>
+      LinkedIn
+    </a>
+  );
+}
+
 function ReliabilityBadge({ tier, completed }: { tier: string | null; completed: number | null }) {
   const label = tier ?? "New";
   const style = RELIABILITY_STYLE[label] ?? RELIABILITY_STYLE.New;
@@ -144,8 +164,9 @@ function MatchCard({
           </div>
           {secondary && <p className="mt-0.5 text-sm text-muted">{secondary}</p>}
 
-          <div className="mt-1.5">
+          <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <ReliabilityBadge tier={match.reliabilityTier} completed={match.reliabilityCompleted} />
+            <LinkedInLink url={match.linkedinUrl} />
           </div>
 
           {match.rationale && (

@@ -4,7 +4,7 @@
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { findMatches, type EnrichedMatch } from "@/lib/matching/index";
+import { findMatches, SUGGESTIONS_DEPTH, type EnrichedMatch } from "@/lib/matching/index";
 import { MODEL } from "@/lib/ai/client";
 import { PROMPT_VERSION } from "@/prompts/matching-agent.v2";
 
@@ -62,7 +62,7 @@ export async function getMatchesForOwner(
 
   // Recompute and store.
   try {
-    const result = await findMatches(requestId, { useAi: true, limit: 5 });
+    const result = await findMatches(requestId, { useAi: true, limit: SUGGESTIONS_DEPTH });
     const computedAt = new Date().toISOString();
     try {
       const admin = createAdminClient();

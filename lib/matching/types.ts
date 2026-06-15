@@ -15,6 +15,7 @@ export type Learner = {
   target_companies: string[] | null;
   tech_stack: string[] | null;
   normalized_profile: unknown;
+  linkedin_url?: string | null;
   // Consent / privacy (drives matchability + name anonymity).
   consent_status?: string | null;
   participation_mode?: string | null;
