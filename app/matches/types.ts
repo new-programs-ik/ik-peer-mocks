@@ -37,3 +37,14 @@ export type LoadResult =
       computedAt: string;
     }
   | { ok: false; kind: "not_found" | "error"; message?: string };
+
+// Result of loading one request's lazily-computed suggestion TIERS.
+export type TieredResult =
+  | {
+      ok: true;
+      source: "deterministic" | "ai" | "fallback";
+      tiers: UiMatch[][]; // tier 0 = top 5, tier 1 = ranks 6–10, tier 2 = 11–15
+      computedAt: string;
+      canRevealMore: boolean;
+    }
+  | { ok: false; kind: "not_found" | "error"; message?: string };

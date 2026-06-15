@@ -602,20 +602,28 @@ This file is the *how we work together* layer on top of it.
   ≥90-min / end-after-start / future rules. No data migration — affects NEW input
   only; legacy off-quarter stored windows are untouched (and prompt a re-pick if
   edited). No DB/matching/booking/consent or env changes.
-- **Suggestions — deeper top-15 + tiered reveal + LinkedIn (no scoring change).**
-  `findMatches` now returns up to `SUGGESTIONS_DEPTH=15` (was 5): same scoring —
-  the AI-ranked head, then the remaining deterministic order fills the rest (one
-  AI pass; a longer slice of the same ranking, NOT a re-roll); fallback =
-  deterministic top-15. `get-matches` computes/caches the 15 (cache rules
-  unchanged: <24h serve, edit invalidates, manual Refresh overwrites). The
-  per-request `SuggestionsPanel` shows the **top 5** then a **"Show next 5"**
-  button that APPENDS ranks 6–10 then 11–15 in one scrolling list (cap **2
-  reveals** = ≤15); button hides with a subtle "No more matches to show" when the
-  list is exhausted, and there's no button when <5 exist; Refresh/edit reset the
-  reveal to the top 5 (per ranking generation; reveal state is client-local).
-  Each card shows a small **LinkedIn** link when `learner.linkedin_url` is present,
-  **HIDDEN for anonymous-mode learners** pre-booking (set to null in `toMatch`
-  alongside the anonymized name, consistent with `displayNameFor`). `linkedin_url`
-  added to the matching pool select + `Learner`/`EnrichedMatch`/`UiMatch`. No
+- **Suggestions — LAZY per-tier reveal + LinkedIn (no scoring change).**
+  Supersedes the interim "pre-compute top-15" approach. The manual **"Refresh
+  suggestions" button is removed** (cache still auto-invalidates on request edit
+  and recomputes when >24h stale). Tiers are computed **on demand** to save AI
+  tokens: opening a request's suggestions computes only the **top 5**; **"Show
+  next 5"** computes the next tier (ranks 6–10, then 11–15) on click with a brief
+  loading state ("Finding more…"). `findMatches` gained an **`excludeIds`** option
+  (filters the pool) so each tier returns the genuinely next-ranked 5 over the
+  SAME pool with the SAME scoring (non-repeating; not a re-roll). `get-matches.ts
+  getSuggestionTiers(requestId, wantTiers)` computes only the missing tiers, capped
+  at **`MAX_TIERS=3`** (≤15). **Per-tier cache:** `request_suggestions_cache.results
+  = { tiers: [{source,matches}, …] }`; the row's `computed_at` is the GENERATION
+  (tier-0) time used for 24h staleness + the "as of" label and is NOT bumped when a
+  later tier is appended. So re-opening within the window shows already-computed
+  tiers (incl. previously revealed ones) WITHOUT recomputing/re-charging; editing
+  the request deletes the row → resets to "top 5 only"; >24h recomputes a fresh
+  generation. Edge cases: a partial/empty tier (pool exhausted) hides the button
+  with "No more matches to show"; <5 total shows what exists with no button.
+  `SuggestionsPanel` flattens revealed tiers into one scrolling list; Invite works
+  from any tier. Each card still shows a small **LinkedIn** link when
+  `learner.linkedin_url` is present, **HIDDEN for anonymous-mode learners**
+  pre-booking (null in `toMatch`, consistent with `displayNameFor`); `linkedin_url`
+  is in the pool select + `Learner`/`EnrichedMatch`/`UiMatch`. No
   scoring/booking/consent/DB/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

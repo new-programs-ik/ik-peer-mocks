@@ -17,10 +17,6 @@ const LEARNER_COLUMNS =
 // How many deterministic top candidates the AI re-ranks. Tunable.
 export const AI_SHORTLIST_SIZE = 12;
 
-// Default depth of the ranked list we produce (and cache). The per-request view
-// reveals these in tiers of 5.
-export const SUGGESTIONS_DEPTH = 15;
-
 const NO_USAGE: Usage = { prompt: 0, completion: 0, total: 0 };
 
 export function getServiceClient(): SupabaseClient {
@@ -62,7 +58,13 @@ export type FindMatchesResult = {
   matches: EnrichedMatch[];
 };
 
-export type FindMatchesOptions = { useAi?: boolean; limit?: number };
+export type FindMatchesOptions = {
+  useAi?: boolean;
+  limit?: number;
+  // Candidate ids to exclude from the pool (already-shown tiers). Lets the
+  // caller fetch the NEXT ranked tier over the same pool with the same scoring.
+  excludeIds?: string[];
+};
 
 // Build an EnrichedMatch from a scored shortlist entry + optional AI fields.
 function toMatch(
@@ -105,8 +107,9 @@ export async function findMatches(
   requestId: string,
   options: FindMatchesOptions = {},
 ): Promise<FindMatchesResult> {
-  const { useAi = false, limit = 10 } = options;
+  const { useAi = false, limit = 10, excludeIds } = options;
   const supabase = getServiceClient();
+  const exclude = new Set(excludeIds ?? []);
 
   // 1. Request + requester.
   const { data: reqRow, error: reqErr } = await supabase
@@ -139,7 +142,8 @@ export async function findMatches(
   if (poolErr) {
     throw new Error(`Failed to load candidate pool: ${poolErr.message}`);
   }
-  const pool = (poolRows as unknown as Learner[]) ?? [];
+  // Drop already-shown candidates (prior tiers) so we return the NEXT ranked set.
+  const pool = ((poolRows as unknown as Learner[]) ?? []).filter((p) => !exclude.has(p.id));
 
   // Attach reliability (score/tier/completed) to each candidate.
   const ids = pool.map((p) => p.id);

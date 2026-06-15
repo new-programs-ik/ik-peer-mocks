@@ -1,28 +1,44 @@
-// SERVER-ONLY. Resolves a request's match suggestions for its owner, with a
-// 24h cache. Touches the matching engine (service-role) and the cache. Never
-// import into a client component — it's used by the loadMatches server action.
+// SERVER-ONLY. Resolves a request's match suggestions for its owner, LAZILY by
+// tier (top 5, then 6–10, then 11–15) with a 24h cache. Tiers are computed only
+// when requested (saves AI tokens) and each computed tier is cached so a re-open
+// within the window doesn't recompute/re-charge. Never import into client code —
+// used by the loadSuggestionTiers server action.
+//
+// CACHE SHAPE: request_suggestions_cache.results = { tiers: Tier[] } where a Tier
+// is { source, matches }. The row's `computed_at` is the GENERATION time (tier 0)
+// — used for the 24h staleness check and the "as of" label; appending a later
+// tier does NOT reset it. Editing the request deletes the row (existing 4c
+// invalidation), which resets the view to "top 5 only" on next open.
 
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { findMatches, SUGGESTIONS_DEPTH, type EnrichedMatch } from "@/lib/matching/index";
+import { findMatches, type EnrichedMatch } from "@/lib/matching/index";
 import { MODEL } from "@/lib/ai/client";
 import { PROMPT_VERSION } from "@/prompts/matching-agent.v2";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const TIER_SIZE = 5;
+export const MAX_TIERS = 3; // top 5 + 2 reveals = up to 15
 
-export type MatchesView =
-  | { state: "ok"; matches: EnrichedMatch[]; source: string; computedAt: string }
+type Tier = { source: string; matches: EnrichedMatch[] };
+
+export type TiersView =
+  | {
+      state: "ok";
+      tiers: EnrichedMatch[][];
+      source: string;
+      computedAt: string;
+      canRevealMore: boolean;
+    }
   | { state: "not_found" }
   | { state: "error"; message: string };
 
-type CachedBlob = { source: string; matches: EnrichedMatch[] };
-
-// Ownership is enforced by loading the request with the USER's session client
-// (own-row RLS) and asserting requester_id === the caller's learner id.
-export async function getMatchesForOwner(
+// Ensure tiers 0..(wantTiers-1) are computed for this request, computing+caching
+// any missing ones on demand. Ownership enforced via the user's session client.
+export async function getSuggestionTiers(
   requestId: string,
-  opts?: { forceRefresh?: boolean },
-): Promise<MatchesView> {
+  wantTiers: number,
+): Promise<TiersView> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -42,46 +58,87 @@ export async function getMatchesForOwner(
     return { state: "not_found" };
   }
 
-  // Serve fresh cache (owner-read RLS) unless a refresh is forced.
-  if (!opts?.forceRefresh) {
-    const { data: cache } = await supabase
-      .from("request_suggestions_cache")
-      .select("results, computed_at")
-      .eq("request_id", requestId)
-      .maybeSingle();
-    if (cache && Date.now() - new Date(cache.computed_at as string).getTime() < CACHE_TTL_MS) {
-      const blob = cache.results as CachedBlob;
-      return {
-        state: "ok",
-        matches: blob.matches ?? [],
-        source: blob.source ?? "ai",
-        computedAt: cache.computed_at as string,
-      };
+  // Load the cached generation (owner-read RLS). Use it only if fresh (<24h).
+  const { data: cache } = await supabase
+    .from("request_suggestions_cache")
+    .select("results, computed_at")
+    .eq("request_id", requestId)
+    .maybeSingle();
+
+  let tiers: Tier[] = [];
+  let genComputedAt: string | null = null;
+  if (
+    cache &&
+    Date.now() - new Date(cache.computed_at as string).getTime() < CACHE_TTL_MS
+  ) {
+    tiers = ((cache.results as { tiers?: Tier[] } | null)?.tiers ?? []).slice();
+    genComputedAt = cache.computed_at as string;
+  }
+  // Stale or missing → start a fresh generation (tiers = [], computedAt unset).
+
+  const target = Math.min(Math.max(wantTiers, 1), MAX_TIERS);
+  let changed = false;
+
+  try {
+    while (tiers.length < target) {
+      const excludeIds = tiers.flatMap((t) => t.matches.map((m) => m.id));
+      const result = await findMatches(requestId, {
+        useAi: true,
+        limit: TIER_SIZE,
+        excludeIds,
+      });
+      if (result.matches.length === 0) break; // pool exhausted — no more tiers
+      if (tiers.length === 0) genComputedAt = new Date().toISOString();
+      tiers.push({ source: result.source, matches: result.matches });
+      changed = true;
+      if (result.matches.length < TIER_SIZE) break; // partial last tier → stop
     }
+  } catch (err) {
+    if (tiers.length === 0) {
+      return { state: "error", message: err instanceof Error ? err.message : String(err) };
+    }
+    // Keep whatever we already have if a later tier fails.
   }
 
-  // Recompute and store.
-  try {
-    const result = await findMatches(requestId, { useAi: true, limit: SUGGESTIONS_DEPTH });
-    const computedAt = new Date().toISOString();
+  if (changed && genComputedAt) {
     try {
       const admin = createAdminClient();
+      const nowIso = new Date().toISOString();
       await admin.from("request_suggestions_cache").upsert(
         {
           request_id: requestId,
-          results: { source: result.source, matches: result.matches },
+          results: { tiers },
           model: MODEL,
           prompt_version: PROMPT_VERSION,
-          computed_at: computedAt,
-          updated_at: computedAt,
+          computed_at: genComputedAt, // generation start (tier 0) — not bumped
+          updated_at: nowIso,
         },
         { onConflict: "request_id" },
       );
     } catch (e) {
       console.error("[suggestions-cache] write failed:", e instanceof Error ? e.message : e);
     }
-    return { state: "ok", matches: result.matches, source: result.source, computedAt };
-  } catch (err) {
-    return { state: "error", message: err instanceof Error ? err.message : String(err) };
   }
+
+  if (tiers.length === 0) {
+    // No eligible candidates at all.
+    return {
+      state: "ok",
+      tiers: [],
+      source: "ai",
+      computedAt: genComputedAt ?? new Date().toISOString(),
+      canRevealMore: false,
+    };
+  }
+
+  const lastFull = tiers[tiers.length - 1].matches.length === TIER_SIZE;
+  const canRevealMore = tiers.length < MAX_TIERS && lastFull;
+
+  return {
+    state: "ok",
+    tiers: tiers.map((t) => t.matches),
+    source: tiers[0].source,
+    computedAt: genComputedAt ?? (cache?.computed_at as string),
+    canRevealMore,
+  };
 }

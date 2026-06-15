@@ -1,14 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { loadMatches } from "../matches/actions";
+import { loadSuggestionTiers } from "../matches/actions";
 import { MatchesResults } from "../matches/match-card";
 import { MatchesSkeleton } from "../matches/matches-skeleton";
 import { Button } from "@/components/ui/button";
-import type { LoadResult } from "../matches/types";
-
-const PAGE = 5;
-const MAX_REVEALS = 2; // top 5 + 2 reveals = up to 15 shown
+import type { TieredResult } from "../matches/types";
 
 function asOf(iso: string): string {
   try {
@@ -23,28 +20,34 @@ function asOf(iso: string): string {
   }
 }
 
-// Per-request "View suggestions" expander. Loads that request's ranked list on
-// demand (cached; <24h served without recompute). Shows the top 5, then reveals
-// ranks 6–10 and 11–15 in place (cap 2) so earlier tiers stay reviewable.
+// Per-request "View suggestions" expander. Tiers load LAZILY: opening computes
+// only the top 5; "Show next 5" computes the next tier (ranks 6–10, then 11–15)
+// on demand. All revealed tiers stay in one scrolling list. No manual refresh —
+// the cache auto-invalidates on edit and recomputes when >24h stale.
 export function SuggestionsPanel({ requestId }: { requestId: string }) {
   const [open, setOpen] = useState(false);
-  const [result, setResult] = useState<LoadResult | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [reveals, setReveals] = useState(0);
+  const [result, setResult] = useState<TieredResult | null>(null);
+  const [loading, setLoading] = useState(false); // initial open
+  const [revealing, setRevealing] = useState(false); // a "next tier" in flight
 
-  async function load(force = false) {
-    setLoading(true);
-    setReveals(0); // a fresh ranking generation resets the reveal back to top 5
-    const res = await loadMatches(requestId, force);
+  async function fetchTiers(wantTiers: number, kind: "open" | "reveal") {
+    if (kind === "open") setLoading(true);
+    else setRevealing(true);
+    const res = await loadSuggestionTiers(requestId, wantTiers);
     setResult(res);
     setLoading(false);
+    setRevealing(false);
   }
 
   function toggle() {
     const next = !open;
     setOpen(next);
-    if (next && !result) void load(false);
+    if (next && !result) void fetchTiers(1, "open");
   }
+
+  const visible =
+    result && result.ok ? result.tiers.flat() : [];
+  const tierCount = result && result.ok ? result.tiers.length : 0;
 
   return (
     <div>
@@ -63,39 +66,31 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
                 : result.message}
             </p>
           ) : (
-            (() => {
-              const total = result.matches.length;
-              const shown = Math.min(total, PAGE + reveals * PAGE);
-              const visible = result.matches.slice(0, shown);
-              const canReveal = reveals < MAX_REVEALS && shown < total;
-              const exhaustedNote = total > PAGE && !canReveal;
-              return (
-                <>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs text-subtle">
-                      {result.source === "ai" ? "Ranked by AI" : "Ranked automatically"} · as of{" "}
-                      {asOf(result.computedAt)}
-                    </p>
-                    <Button variant="subtle" size="sm" onClick={() => load(true)} disabled={loading}>
-                      {loading ? "Refreshing…" : "Refresh suggestions"}
-                    </Button>
-                  </div>
+            <>
+              <p className="text-xs text-subtle">
+                {result.source === "ai" ? "Ranked by AI" : "Ranked automatically"} · as of{" "}
+                {asOf(result.computedAt)}
+              </p>
 
-                  <MatchesResults matches={visible} requestId={requestId} />
+              <MatchesResults matches={visible} requestId={requestId} />
 
-                  {canReveal && (
-                    <div className="mt-4 flex justify-center">
-                      <Button variant="secondary" size="sm" onClick={() => setReveals((r) => r + 1)}>
-                        Show next {Math.min(PAGE, total - shown)}
-                      </Button>
-                    </div>
-                  )}
-                  {exhaustedNote && (
-                    <p className="mt-4 text-center text-xs text-subtle">No more matches to show.</p>
-                  )}
-                </>
-              );
-            })()
+              {result.canRevealMore ? (
+                <div className="mt-4 flex justify-center">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => fetchTiers(tierCount + 1, "reveal")}
+                    disabled={revealing}
+                  >
+                    {revealing ? "Finding more…" : "Show next 5"}
+                  </Button>
+                </div>
+              ) : (
+                visible.length > 5 && (
+                  <p className="mt-4 text-center text-xs text-subtle">No more matches to show.</p>
+                )
+              )}
+            </>
           )}
         </div>
       )}
