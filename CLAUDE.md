@@ -563,4 +563,24 @@ This file is the *how we work together* layer on top of it.
   stagger + a booking **celebration** (animated check + "Booked! 🎉") on
   invitation confirm; reduced-motion respected. No DB/business logic,
   matching/booking/consent, or env changes; progress uses only real data.
+- **UI — My Requests redesign (cards + page; UI + cheap counts only, NO logic
+  changes).** Each request is now a balanced **3-zone card** (`app/requests/
+  request-card.tsx`): (1) header — topic title, role·level·company sub-line,
+  interview-type Tags, an Open/Closed/Expired status chip + "expires in Xd";
+  (2) details — availability windows compactly in the owner's LOCAL time (first 3
+  + "+N more"); (3) **signal strip** — deterministic "{N} potential matches",
+  accent-emphasized "{M} want to practice" (pending hand-raises), and a
+  "{filled} of {max} booked" mini progress bar (zeros de-emphasized/hidden);
+  (4) actions — primary **View suggestions** (the cached AI-ranked
+  `SuggestionsPanel`, unchanged) + secondary Edit + quiet Delete (`RequestActions`,
+  open-only). **Signals are cheap + AI-free on list load:** `lib/matching/
+  counts.ts countEligibleForRequests` loads the requester+pool ONCE (service-role)
+  and runs the deterministic `filterEligible` per request (no scoring, no AI);
+  `lib/request-signals.ts getRequestSignals` adds raised-hands / pending-invites /
+  booked via aggregate reads under the caller's RLS. The AI top-5 still computes
+  only on "View suggestions" (cached). Page (`app/requests/page.tsx`): PageHeader
+  with a **capped "Post a request"** CTA (disabled + explanation at 3 open),
+  active-first ordering with a separate "Closed & past" section, a welcoming empty
+  state, and the cards **streamed under Suspense** with a `RequestsSkeleton` while
+  signals load. No DB/matching/booking/consent or env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

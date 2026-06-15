@@ -20,7 +20,7 @@ export function RequestActions({
   const [busy, setBusy] = useState(false);
 
   if (status !== "open") {
-    return <p className="text-xs text-gray-400">This request is {status}.</p>;
+    return <p className="text-xs text-subtle">This request is {status}.</p>;
   }
 
   async function onDelete() {
@@ -54,18 +54,18 @@ export function RequestActions({
           (revoke + reconfirm vs notify) governs changes. */}
       <Link
         href={`/request/${requestId}/edit`}
-        className="text-sm text-gray-600 hover:underline dark:text-gray-300"
+        className="text-sm font-medium text-muted transition-colors hover:text-foreground"
       >
         Edit
       </Link>
       {anyBooked ? (
-        <span className="text-xs text-gray-400">Delete locked (has a booked session)</span>
+        <span className="text-xs text-subtle">Delete locked (has a booked session)</span>
       ) : (
         <button
           type="button"
           onClick={onDelete}
           disabled={busy}
-          className="text-sm text-red-600 hover:underline disabled:opacity-50 dark:text-red-400"
+          className="text-sm font-medium text-danger transition-opacity hover:opacity-80 disabled:opacity-50"
         >
           {busy ? "Deleting…" : "Delete"}
         </button>

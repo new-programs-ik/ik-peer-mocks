@@ -41,8 +41,8 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
   }
 
   return (
-    <div className="mt-4 border-t border-border pt-4">
-      <Button variant="secondary" size="sm" onClick={toggle}>
+    <div>
+      <Button variant={open ? "secondary" : "primary"} size="sm" onClick={toggle}>
         {open ? "Hide suggestions" : "View suggestions"}
       </Button>
 
