@@ -591,4 +591,15 @@ This file is the *how we work together* layer on top of it.
   `start–end · start–end` line). Interactive slot PICKERS (invitations / board /
   reconfirm / edit availability-picker) keep their existing selection controls.
   Times/timezones/data unchanged.
+- **UI — time pickers snap to 15-minute increments (input/validation only).** In
+  `app/request/availability.ts`: `MINUTES` is now `["00","15","30","45"]` (was
+  00–59), so the create/edit availability start & end minute dropdowns only offer
+  quarter-hours (hours 00–23 unchanged). `validStarts` (the 90-min session
+  StartPicker on invitations/board/reconfirm/reschedule) snaps the first start up
+  to a 15-min boundary and still only offers starts where start+90min fits the
+  window (future-only). `windowsToSlots` adds a quarter-hour **backstop** (rejects
+  any non-00/15/30/45 minute with a friendly message) on top of the existing
+  ≥90-min / end-after-start / future rules. No data migration — affects NEW input
+  only; legacy off-quarter stored windows are untouched (and prompt a re-pick if
+  edited). No DB/matching/booking/consent or env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

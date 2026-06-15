@@ -8,7 +8,9 @@ export const DAYS_AHEAD = 14;
 export const EDIT_MIN_HOURS_AHEAD = 24;
 
 export const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
-export const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
+// Time pickers snap to 15-minute increments — minutes are quarter-hours only.
+export const MINUTES = ["00", "15", "30", "45"];
+const QUARTER_MINUTES = new Set(MINUTES);
 
 export type Window = {
   date: string; // YYYY-MM-DD
@@ -118,8 +120,11 @@ export function validStarts(
   const step = 15 * 60 * 1000;
   const dur = SESSION_MINUTES * 60 * 1000;
   const now = Date.now();
+  // Snap the first start up to a 15-minute boundary (00/15/30/45 wall-clock —
+  // all IANA offsets are multiples of 15 min, so UTC-ms alignment matches).
+  const first = Math.ceil(ws / step) * step;
   const out: { value: string; label: string }[] = [];
-  for (let t = ws; t + dur <= we; t += step) {
+  for (let t = first; t + dur <= we; t += step) {
     if (t <= now) continue;
     out.push({
       value: new Date(t).toISOString(),
@@ -168,6 +173,11 @@ export function windowsToSlots(
   windows.forEach((w, i) => {
     if (!w.date || !w.startH || !w.startM || !w.endH || !w.endM) {
       errors[i] = "Pick a date, a start time, and an end time.";
+      return;
+    }
+    // Backstop: the pickers only offer quarter-hours; reject anything else.
+    if (!QUARTER_MINUTES.has(w.startM) || !QUARTER_MINUTES.has(w.endM)) {
+      errors[i] = "Times must be on a 15-minute mark (00, 15, 30, or 45).";
       return;
     }
     const startMs = wallTimeToUtcMs(w.date, `${w.startH}:${w.startM}`, tz);
