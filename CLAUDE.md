@@ -583,4 +583,12 @@ This file is the *how we work together* layer on top of it.
   active-first ordering with a separate "Closed & past" section, a welcoming empty
   state, and the cards **streamed under Suspense** with a `RequestsSkeleton` while
   signals load. No DB/matching/booking/consent or env changes.
+- **UI — availability windows as chips (presentation only).** Shared read-only
+  component `app/request/availability-chips.tsx` `AvailabilityChips` renders each
+  window as a distinct wrapping pill (day-emphasized line + secondary time range,
+  exact minutes, viewer-local tz) instead of a run-together dotted text line. Used
+  in the My Requests card's "Your availability" (replacing the
+  `start–end · start–end` line). Interactive slot PICKERS (invitations / board /
+  reconfirm / edit availability-picker) keep their existing selection controls.
+  Times/timezones/data unchanged.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

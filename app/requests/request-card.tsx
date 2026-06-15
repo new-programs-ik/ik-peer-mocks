@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
 import { interviewTypeLabel } from "../request/interview-types";
+import { AvailabilityChips } from "../request/availability-chips";
 import { RequestActions } from "../request/request-actions";
 import { SuggestionsPanel } from "./suggestions-panel";
 import type { RequestSignal } from "@/lib/request-signals";
@@ -21,17 +22,6 @@ export type RequestRow = {
 };
 export type SlotRow = { request_id: string; start_time: string; end_time: string; status: string };
 
-function startLabel(iso: string, tz: string): string {
-  return new Date(iso).toLocaleString("en-US", {
-    timeZone: tz,
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-function endLabel(iso: string, tz: string): string {
-  return new Date(iso).toLocaleString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" });
-}
 function expiresDays(iso: string | null): number | null {
   if (!iso) return null;
   const ms = new Date(iso).getTime() - Date.now();
@@ -75,7 +65,6 @@ export function RequestCard({
   const anyBooked = slots.some((s) => s.status !== "open");
   const max = r.max_sessions ?? 1;
   const secondary = [r.role_domain, r.level, r.target_company].filter(Boolean).join(" · ");
-  const shownSlots = slots.slice(0, 3);
 
   return (
     <Card className="overflow-hidden">
@@ -121,23 +110,9 @@ export function RequestCard({
       )}
 
       {/* Zone 2 — Details (availability, local time) */}
-      <div className="mt-4 rounded-xl bg-surface-muted px-3.5 py-3">
+      <div className="mt-4">
         <p className="text-xs font-medium text-subtle">Your availability</p>
-        {slots.length === 0 ? (
-          <p className="mt-1 text-sm text-muted">No times set.</p>
-        ) : (
-          <p className="mt-1 text-sm text-foreground">
-            {shownSlots.map((s, i) => (
-              <span key={i}>
-                {i > 0 && <span className="text-subtle"> · </span>}
-                {startLabel(s.start_time, tz)}–{endLabel(s.end_time, tz)}
-              </span>
-            ))}
-            {slots.length > shownSlots.length && (
-              <span className="text-subtle"> · +{slots.length - shownSlots.length} more</span>
-            )}
-          </p>
-        )}
+        <AvailabilityChips windows={slots} tz={tz} className="mt-2" />
       </div>
 
       {/* Zone 3 — Signal strip (live, scannable; zeros de-emphasized) */}
