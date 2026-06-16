@@ -698,4 +698,35 @@ This file is the *how we work together* layer on top of it.
   unchanged. NO matching/booking/consent changes; NO new migration; NO app
   env/key changes (Supabase dashboard config required: enable Email provider, add
   redirect URLs, keep identity linking on).
+- **Admin panel — Step 1 (read-only monitoring + admin management; NO
+  intervention).** Migration `0024_admin.sql`: adds `learner.is_admin` (bool,
+  default false; partial index) — chosen over a separate table since everything
+  keys off learner and the resolve-or-create flow yields one row per email. Seeds
+  the **protected first admin**: flags (or creates a pending placeholder for)
+  `new-programs@interviewkickstart.com` so they're admin on sign-in (idempotent).
+  Adds `admin_audit_log` (admin_learner_id, action, target_type/id, detail jsonb,
+  created_at; RLS on, NO policy → service-role only) + helpers `is_admin(uuid)` /
+  `is_admin_current()`. **Server-side gate** `lib/admin/guard.ts`: `getAdminContext`
+  reads the caller's OWN learner row (own-row RLS) and checks `is_admin`;
+  `requireAdmin()` **404s** any non-admin/signed-out caller (used in the admin
+  **layout**, so it covers every `/admin/*` route), `requireAdminAction()` guards
+  the server actions. `/admin` is added to nav `BARE_PREFIXES` so the learner shell
+  never renders it and it's absent from learner nav. **Admin reads** use the
+  service-role admin client (`lib/admin/data.ts`) but ONLY behind the gate —
+  regular-user RLS is NOT broadened; admins see **real identities even for
+  anonymous learners** (deliberate, logged exception; `displayNameFor` for
+  non-admins is unchanged). Pages (own chrome via `app/admin/layout.tsx` +
+  `admin-nav.tsx`): `/admin` dashboard (learner/request/session/invite/feedback
+  counts, reliability-tier distribution, disputes, recent sessions/requests/
+  sign-ups), `/admin/learners` searchable directory, `/admin/learners/[id]`
+  read-only detail (profile/reliability/requests/sessions/feedback), `/admin/
+  moderation` (moderation_log; notes AI token usage is console-logged not yet in
+  DB). **Admin management** `/admin/admins` (+ `actions.ts grantAdmin`/`revokeAdmin`,
+  service-role behind gate): grant by email (creates a pending placeholder if no
+  row), revoke — guardrails enforced server-side: the protected email can't be
+  revoked, and the **last admin** can't be revoked. Every identity view (dashboard/
+  directory/learner-detail/moderation/admins) and every grant/revoke writes an
+  `admin_audit_log` row via `lib/admin/audit.ts`. **Intervention (cancel/suspend/
+  resolve/edit) is deferred to Step 2.** No matching/booking/consent changes; no
+  app env/key changes (reuses SUPABASE_SERVICE_ROLE_KEY). (Apply migration 0024.)
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

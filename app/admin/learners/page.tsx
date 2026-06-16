@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { requireAdmin } from "@/lib/admin/guard";
+import { logAdmin } from "@/lib/admin/audit";
+import { listLearners } from "@/lib/admin/data";
+
+export default async function AdminLearners({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
+  const ctx = await requireAdmin();
+  await logAdmin(ctx.learnerId, "view_directory", { detail: { q: q ?? null } });
+
+  const rows = await listLearners(q);
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-foreground">Learner directory</h1>
+          <p className="mt-1 text-sm text-muted">
+            {rows.length} learner{rows.length === 1 ? "" : "s"}. Admins see real identities, including
+            anonymous-mode learners.
+          </p>
+        </div>
+        <form method="get" className="flex items-center gap-2">
+          <input
+            type="search"
+            name="q"
+            defaultValue={q ?? ""}
+            placeholder="Search name or email…"
+            className="h-9 w-56 rounded-lg border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
+          />
+          <button
+            type="submit"
+            className="h-9 rounded-lg bg-foreground px-3 text-sm font-medium text-background hover:opacity-90"
+          >
+            Search
+          </button>
+        </form>
+      </div>
+
+      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+        <table className="w-full text-sm">
+          <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
+            <tr>
+              <th className="px-4 py-2.5 font-medium">Name</th>
+              <th className="px-4 py-2.5 font-medium">Email</th>
+              <th className="px-4 py-2.5 font-medium">Domain / role</th>
+              <th className="px-4 py-2.5 font-medium">Country · TZ</th>
+              <th className="px-4 py-2.5 font-medium">Mode</th>
+              <th className="px-4 py-2.5 font-medium">Reliability</th>
+              <th className="px-4 py-2.5 font-medium">Sessions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {rows.length === 0 ? (
+              <tr>
+                <td colSpan={7} className="px-4 py-8 text-center text-subtle">
+                  No learners match.
+                </td>
+              </tr>
+            ) : (
+              rows.map((r) => (
+                <tr key={r.id} className="hover:bg-surface-muted">
+                  <td className="px-4 py-2.5">
+                    <Link href={`/admin/learners/${r.id}`} className="font-medium text-foreground hover:underline">
+                      {r.full_name ?? "—"}
+                    </Link>
+                    {r.is_admin && (
+                      <span className="ml-2 rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                        admin
+                      </span>
+                    )}
+                  </td>
+                  <td className="px-4 py-2.5 text-muted">{r.email ?? "—"}</td>
+                  <td className="px-4 py-2.5 text-muted">
+                    {[r.primary_domain, r.role_domain].filter(Boolean).join(" · ") || "—"}
+                  </td>
+                  <td className="px-4 py-2.5 text-muted">
+                    {[r.country, r.timezone].filter(Boolean).join(" · ") || "—"}
+                  </td>
+                  <td className="px-4 py-2.5 text-muted">
+                    {r.participation_mode ?? "—"}
+                    <span className="block text-xs text-subtle">{r.consent_status ?? "—"}</span>
+                  </td>
+                  <td className="px-4 py-2.5 text-muted">{r.tier ?? "New"}</td>
+                  <td className="px-4 py-2.5 text-muted">{r.sessions}</td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}

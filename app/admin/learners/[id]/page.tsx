@@ -1,0 +1,158 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireAdmin } from "@/lib/admin/guard";
+import { logAdmin } from "@/lib/admin/audit";
+import { getLearnerDetail } from "@/lib/admin/data";
+
+function fmt(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  } catch {
+    return iso;
+  }
+}
+function str(v: unknown): string {
+  if (v === null || v === undefined || v === "") return "—";
+  if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
+  if (typeof v === "object") return JSON.stringify(v);
+  return String(v);
+}
+
+export default async function AdminLearnerDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const ctx = await requireAdmin();
+
+  const d = await getLearnerDetail(id);
+  if (!d.learner) notFound();
+
+  // Viewing a learner detail exposes PII (incl. anonymous learners' real
+  // identity) — audit it.
+  await logAdmin(ctx.learnerId, "view_learner", {
+    targetType: "learner",
+    targetId: id,
+    detail: { pii: true },
+  });
+
+  const L = d.learner as Record<string, unknown>;
+  const profileRows: Array<[string, unknown]> = [
+    ["Email", L.email],
+    ["LinkedIn", L.linkedin_url],
+    ["Country", L.country],
+    ["Timezone", L.timezone],
+    ["Participation mode", L.participation_mode],
+    ["Consent", `${str(L.consent_status)} (${str(L.consent_version)})`],
+    ["Status", L.status],
+    ["Admin", L.is_admin ? "yes" : "no"],
+    ["Primary domain", L.primary_domain],
+    ["Role domain", L.role_domain],
+    ["Seniority / level", L.recent_level],
+    ["Total experience (yrs)", L.total_experience_years],
+    ["Recent company / title", `${str(L.recent_company)} / ${str(L.recent_title)}`],
+    ["Tech stack", L.tech_stack],
+    ["Target companies", L.target_companies],
+    ["Primary language", L.primary_language],
+  ];
+
+  const rel = d.reliability as Record<string, unknown> | null;
+
+  return (
+    <div className="space-y-6">
+      <Link href="/admin/learners" className="text-sm text-muted hover:text-foreground">
+        ← Back to learners
+      </Link>
+
+      <div>
+        <h1 className="text-xl font-semibold text-foreground">{str(L.full_name)}</h1>
+        <p className="mt-1 text-sm text-muted">Read-only learner record (Step 1 — no edits).</p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-xl border border-border bg-surface p-4">
+          <h2 className="text-sm font-semibold text-foreground">Profile</h2>
+          <dl className="mt-3 divide-y divide-border text-sm">
+            {profileRows.map(([k, v]) => (
+              <div key={k} className="flex justify-between gap-4 py-2">
+                <dt className="text-subtle">{k}</dt>
+                <dd className="max-w-[60%] truncate text-right text-foreground">{str(v)}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section className="rounded-xl border border-border bg-surface p-4">
+          <h2 className="text-sm font-semibold text-foreground">Reliability</h2>
+          {rel ? (
+            <dl className="mt-3 divide-y divide-border text-sm">
+              {[
+                ["Score", rel.score],
+                ["Tier", rel.tier],
+                ["Completed", rel.completed_count],
+                ["No-shows", rel.no_show_count],
+                ["Late cancels", rel.late_cancel_count],
+                ["Late reschedules", rel.late_reschedule_count],
+                ["Late edits", rel.late_edit_count],
+                ["Last computed", rel.last_computed_at ? fmt(String(rel.last_computed_at)) : "—"],
+              ].map(([k, v]) => (
+                <div key={String(k)} className="flex justify-between gap-4 py-2">
+                  <dt className="text-subtle">{String(k)}</dt>
+                  <dd className="text-right text-foreground">{str(v)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="mt-3 text-sm text-subtle">No reliability record yet (treated as “New”).</p>
+          )}
+        </section>
+      </div>
+
+      <DetailList title={`Requests (${d.requests.length})`}>
+        {d.requests.map((r) => (
+          <li key={r.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <span className="truncate text-foreground">{r.topic ?? "(untitled)"}</span>
+            <span className="shrink-0 text-xs text-subtle">{r.status} · {fmt(r.created_at)}</span>
+          </li>
+        ))}
+      </DetailList>
+
+      <DetailList title={`Sessions (${d.sessions.length})`}>
+        {d.sessions.map((s) => (
+          <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+            <span className="truncate text-foreground">with {s.other ?? "—"} · {s.topic ?? "—"}</span>
+            <span className="shrink-0 text-xs text-subtle">{s.status} · {fmt(s.start_time)}</span>
+          </li>
+        ))}
+      </DetailList>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <DetailList title={`Feedback received (${d.feedbackReceived.length})`}>
+          {d.feedbackReceived.map((f) => (
+            <li key={f.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <span className="text-foreground">from {f.from ?? "—"}</span>
+              <span className="shrink-0 text-xs text-subtle">★ {f.rating ?? "—"} · {fmt(f.created_at)}</span>
+            </li>
+          ))}
+        </DetailList>
+        <DetailList title={`Feedback given (${d.feedbackGiven.length})`}>
+          {d.feedbackGiven.map((f) => (
+            <li key={f.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <span className="text-foreground">to {f.to ?? "—"}</span>
+              <span className="shrink-0 text-xs text-subtle">★ {f.rating ?? "—"} · {fmt(f.created_at)}</span>
+            </li>
+          ))}
+        </DetailList>
+      </div>
+    </div>
+  );
+}
+
+function DetailList({ title, children }: { title: string; children: React.ReactNode }) {
+  const items = Array.isArray(children) ? children : [children];
+  return (
+    <section className="rounded-xl border border-border bg-surface p-4">
+      <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+      <ul className="mt-2 divide-y divide-border">
+        {items.length === 0 ? <li className="py-2 text-sm text-subtle">None.</li> : children}
+      </ul>
+    </section>
+  );
+}
