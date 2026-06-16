@@ -61,6 +61,15 @@ export function SettingsIcon({ className }: IconProps) {
   );
 }
 
+export function AdminIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M12 3 5 6v5c0 4.2 2.9 7.4 7 8.5 4.1-1.1 7-4.3 7-8.5V6l-7-3Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
 export function SignOutIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className}>

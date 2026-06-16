@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/components/ui/cn";
-import { SignOutIcon } from "./icons";
+import { SignOutIcon, AdminIcon } from "./icons";
 import { NAV_ITEMS, showShell, isActive, type NavItem } from "./nav-config";
 import type { NavCounts } from "@/lib/nav-counts";
 
@@ -13,8 +13,23 @@ type ShellProps = {
   userName: string | null;
   userEmail: string | null;
   counts: NavCounts;
+  isAdmin: boolean;
   children: React.ReactNode;
 };
+
+// Small, subtle "Admin" badge for the nav user area (admins only).
+function AdminBadge({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground",
+        className,
+      )}
+    >
+      Admin
+    </span>
+  );
+}
 
 function badgeFor(item: NavItem, counts: NavCounts): number {
   return item.badge === "mocks" ? counts.mocks : 0;
@@ -64,8 +79,9 @@ function SignOutButton({ compact = false }: { compact?: boolean }) {
   );
 }
 
-export function AppShell({ authed, userName, userEmail, counts, children }: ShellProps) {
+export function AppShell({ authed, userName, userEmail, counts, isAdmin, children }: ShellProps) {
   const pathname = usePathname() || "/";
+  const adminActive = pathname === "/admin" || pathname.startsWith("/admin/");
 
   // Public / focused pages render bare (landing, auth, consent, onboarding).
   if (!authed || !showShell(pathname)) return <>{children}</>;
@@ -101,12 +117,34 @@ export function AppShell({ authed, userName, userEmail, counts, children }: Shel
               </Link>
             );
           })}
+
+          {/* Admin entry point — admins only (server-resolved; no access here). */}
+          {isAdmin && (
+            <div className="mt-2 border-t border-border pt-2">
+              <Link
+                href="/admin"
+                aria-current={adminActive ? "page" : undefined}
+                className={cn(
+                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                  adminActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted hover:bg-surface-muted hover:text-foreground",
+                )}
+              >
+                <AdminIcon className="h-5 w-5 shrink-0" />
+                <span className="flex-1">Admin</span>
+              </Link>
+            </div>
+          )}
         </nav>
         <div className="border-t border-border p-3">
           <div className="flex items-center gap-3 px-2 py-2">
             <Avatar name={userName || userEmail || "?"} size="sm" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-medium text-foreground">{userName || "You"}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-sm font-medium text-foreground">{userName || "You"}</p>
+                {isAdmin && <AdminBadge />}
+              </div>
               {userEmail && <p className="truncate text-xs text-subtle">{userEmail}</p>}
             </div>
           </div>
@@ -116,12 +154,28 @@ export function AppShell({ authed, userName, userEmail, counts, children }: Shel
         </div>
       </aside>
 
-      {/* ---- Mobile: top bar (wordmark + sign out) ---- */}
+      {/* ---- Mobile: top bar (wordmark + admin entry + sign out) ---- */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
         <Link href="/home" aria-label="IK Peer Mocks home">
           <Wordmark />
         </Link>
-        <SignOutButton compact />
+        <div className="flex items-center gap-2">
+          {isAdmin && (
+            <Link
+              href="/admin"
+              aria-current={adminActive ? "page" : undefined}
+              aria-label="Admin"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors",
+                adminActive ? "text-primary" : "text-muted hover:bg-surface-muted hover:text-foreground",
+              )}
+            >
+              <AdminIcon className="h-5 w-5" />
+              <AdminBadge />
+            </Link>
+          )}
+          <SignOutButton compact />
+        </div>
       </header>
 
       {/* ---- Content ---- */}

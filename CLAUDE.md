@@ -762,4 +762,17 @@ This file is the *how we work together* layer on top of it.
   No matching/booking/consent-internal/deletion-internal changes — only admin-
   authorised CALLS of the existing safe functions. No app env/key changes (reuses
   SUPABASE_SERVICE_ROLE_KEY + GMAIL_*/calendar). (Apply migration 0025.)
+- **Admin entry point + badge in the shell (UI-only, admins only).** The root
+  `app/layout.tsx` now selects `is_admin` on the caller's own row (same
+  server-side check as Step 1; reuses the existing own-row read — no extra query,
+  no flicker) and passes `isAdmin` to `AppShell`. When true, the shell shows an
+  **Admin** nav item (`AdminIcon`) → `/admin`: on desktop below the 5 destinations
+  (separated, active-highlight on `/admin`), on mobile in the **top-bar profile
+  area** (not the bottom tabs). A small, subtle **Admin** badge sits by the
+  user's name in the sidebar user area, beside the mobile Admin link, and next to
+  the title on `/settings` (which also reads `is_admin`). All of it renders ONLY
+  when the server-side admin check passes — non-admins see none of it. Pure
+  convenience: `/admin` routes/actions/fetches stay server-side gated exactly as
+  Step 1 (a non-admin visiting `/admin` still gets a 404). No logic/migration/env
+  changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

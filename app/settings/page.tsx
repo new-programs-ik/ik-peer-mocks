@@ -18,15 +18,24 @@ export default async function SettingsPage() {
 
   const { data: learners } = await supabase
     .from("learner")
-    .select("id, participation_mode, consent_status");
+    .select("id, participation_mode, consent_status, is_admin");
   const me = learners?.[0] as
-    | { participation_mode: string | null; consent_status: string | null }
+    | { participation_mode: string | null; consent_status: string | null; is_admin: boolean | null }
     | undefined;
   if (!me) redirect("/onboarding");
 
   return (
     <PageContainer>
-      <PageHeader title="Settings" />
+      <div className="flex items-center gap-2">
+        <PageHeader title="Settings" />
+        {me.is_admin === true && (
+          <span className="mt-1 inline-flex items-center rounded-full bg-foreground/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
+            Admin
+          </span>
+        )}
+      </div>
+
+      <p className="mt-1 text-sm text-subtle">{user.email}</p>
 
       <section className="mt-6">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Profile</h2>

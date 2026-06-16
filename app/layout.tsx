@@ -33,10 +33,14 @@ export default async function RootLayout({
   } = await supabase.auth.getUser();
 
   let userName: string | null = null;
+  let isAdmin = false;
   let counts: NavCounts = { mocks: 0 };
   if (user) {
-    const { data: learners } = await supabase.from("learner").select("full_name").limit(1);
+    // Same server-side admin check as Step 1 (own-row is_admin) — resolved before
+    // the shell renders, so the Admin item never flickers for non-admins.
+    const { data: learners } = await supabase.from("learner").select("full_name, is_admin").limit(1);
     userName = (learners?.[0]?.full_name as string | null) ?? null;
+    isAdmin = learners?.[0]?.is_admin === true;
     counts = await getNavCounts(supabase);
   }
 
@@ -51,6 +55,7 @@ export default async function RootLayout({
           userName={userName}
           userEmail={user?.email ?? null}
           counts={counts}
+          isAdmin={isAdmin}
         >
           {children}
         </AppShell>
