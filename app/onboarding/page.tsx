@@ -23,9 +23,14 @@ export default async function Onboarding() {
   let learner = (learners?.[0] as Learner | undefined) ?? null;
   let mode: "edit" | "create" = "edit";
 
-  // No row yet -> get-or-create one for this account (self-registration).
+  // No row yet -> resolve-or-create one for this account (self-registration).
+  // For a brand-new email this CREATES a fresh row and onboards them; "email not
+  // found" is NOT an error.
   if (!learner) {
-    const { data: ensured } = await supabase.rpc("ensure_my_learner_row");
+    const { data: ensured, error: ensureErr } = await supabase.rpc("ensure_my_learner_row");
+    if (ensureErr) {
+      console.error("[onboarding] ensure_my_learner_row failed:", ensureErr.message);
+    }
     const row = (ensured as { learner_id: string; action: string }[] | null)?.[0];
     if (row) {
       const reread = await supabase.from("learner").select(COLUMNS);
@@ -34,9 +39,16 @@ export default async function Onboarding() {
     }
   }
 
-  // Could not establish a row (rare: no email in token, or the email belongs to
-  // a different account). Don't crash — explain and offer a way back.
+  // Could not establish a row — this should only happen on a GENUINE failure
+  // (e.g. the DB is unreachable, or the email is already owned by another
+  // account), never for a normal new user. Log the real cause; show a friendly
+  // screen rather than crashing.
   if (!learner) {
+    console.error(
+      "[onboarding] could not establish a learner row for",
+      user.id,
+      user.email ?? "(no email on auth user)",
+    );
     return (
       <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
         <section className="w-full max-w-md text-center">
@@ -48,10 +60,10 @@ export default async function Onboarding() {
             back in, or contact your program team.
           </p>
           <a
-            href="/dashboard"
+            href="/home"
             className="mt-6 inline-block text-sm text-gray-500 hover:underline dark:text-gray-400"
           >
-            Back to dashboard
+            Back to home
           </a>
         </section>
       </main>

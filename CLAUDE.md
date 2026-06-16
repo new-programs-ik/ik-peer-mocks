@@ -626,4 +626,24 @@ This file is the *how we work together* layer on top of it.
   pre-booking (null in `toMatch`, consistent with `displayNameFor`); `linkedin_url`
   is in the pool select + `Learner`/`EnrichedMatch`/`UiMatch`. No
   scoring/booking/consent/DB/env changes.
+- **Fix — Google sign-in for users not yet in the DB (resolve-or-create).**
+  Migration `0023_signin_resolve_or_create.sql` rewrites `claim_learner_row()` +
+  `ensure_my_learner_row()` (signatures unchanged). Root cause of the
+  "We couldn't set up your profile" screen: the email was resolved ONLY from JWT
+  claims (often NULL for Google) → the function returned no row, and matching was
+  case-sensitive while imported emails are lowercased. Now a shared
+  `_caller_email()` resolves the email **authoritatively from `auth.users`**
+  (fallback to JWT claims) and normalizes it (lower+trim); matching is
+  **case-insensitive** on a trimmed email. Behavior: already-linked → return
+  existing (idempotent); else case-insensitively match an unclaimed imported row
+  → claim it; else **CREATE** a fresh row (status 'unclaimed', consent 'pending',
+  participation_mode 'named', normal matchability defaults, name from the Google
+  identity) — "email not found" is the create-and-onboard path, NOT an error.
+  Race-safe via the existing `UNIQUE(auth_user_id)` (+`UNIQUE(email)`): a
+  concurrent create trips `unique_violation`, caught + the now-existing row is
+  re-read/claimed (no new uniqueness guard needed). `/onboarding` now logs the
+  real cause and reserves the friendly screen for GENUINE failures (DB
+  unreachable / email owned by another account); a normal new user never reaches
+  it. No app RPC-call changes; no matching/consent/onboarding-step changes; no
+  env changes. (Apply migration 0023 to stage.)
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
