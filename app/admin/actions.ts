@@ -1,13 +1,32 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/utils/supabase/server";
 import { requireAdminAction } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
+import { notifyAdminSessionCancelled } from "@/lib/email/notify";
+import { syncCancelForSession } from "@/lib/calendar/sync";
 
 const PROTECTED_EMAIL = "new-programs@interviewkickstart.com";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type AdminMgmtResult = { ok: boolean; message: string };
+
+// Friendly copy for the typed reason codes the admin SQL functions return.
+const REASONS: Record<string, string> = {
+  not_authorized: "You're not authorized.",
+  reason_required: "Please provide a reason.",
+  not_cancellable: "That session can't be cancelled (not scheduled).",
+  protected_admin: "The primary admin is protected and can't be suspended or removed.",
+  cannot_target_self: "You can't apply this to your own account.",
+  last_admin: "You can't remove the last remaining admin.",
+  already_suspended: "That learner is already suspended.",
+  not_found: "That record wasn't found.",
+  not_disputed: "That session isn't in a disputed state.",
+  invalid_participant: "Pick one of the session's participants.",
+  invalid_decision: "Invalid decision.",
+};
+const msgFor = (reason?: string) => REASONS[reason ?? ""] ?? "That action couldn't be completed.";
 
 // Grant admin by email. If a learner row exists -> flag it; if not -> create a
 // minimal pending placeholder flagged admin (so they're admin on sign-in via the
@@ -84,4 +103,154 @@ export async function revokeAdmin(learnerId: string): Promise<AdminMgmtResult> {
     detail: { email: t.email },
   });
   return { ok: true, message: `Revoked admin from ${t.email ?? "that learner"}.` };
+}
+
+// ============================ Step 2 — intervention ==========================
+// All call the SECURITY DEFINER admin functions UNDER THE ADMIN'S SESSION (so the
+// SQL gate's auth.uid()/is_admin check runs), on top of the TS requireAdminAction
+// gate. Email/calendar side-effects are best-effort after commit. Each logs an
+// admin_audit_log row with the reason.
+
+// PART B — cancel a session (reuses the same atomic cancellation as users).
+export async function adminCancelSession(sessionId: string, reason: string): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+  if (!reason.trim()) return { ok: false, message: "Please provide a reason." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("admin_cancel_session", {
+    p_session_id: sessionId,
+    p_reason: reason.trim(),
+  });
+  if (error) return { ok: false, message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  if (!r.ok) return { ok: false, message: msgFor(r.reason) };
+
+  await syncCancelForSession(sessionId);
+  try {
+    await notifyAdminSessionCancelled(sessionId, reason.trim());
+  } catch (e) {
+    console.error("[email] notify(admin_cancel) failed:", e);
+  }
+  await logAdmin(gate.ctx.learnerId, "admin_cancel_session", {
+    targetType: "session",
+    targetId: sessionId,
+    detail: { reason: reason.trim() },
+  });
+  return { ok: true, message: "Session cancelled; both participants were notified." };
+}
+
+// PART C — suspend / unsuspend.
+export async function suspendUser(learnerId: string, reason: string): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+  if (!reason.trim()) return { ok: false, message: "Please provide a reason." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("suspend_user", {
+    p_target: learnerId,
+    p_reason: reason.trim(),
+  });
+  if (error) return { ok: false, message: error.message };
+  const r = data as { ok: boolean; reason?: string; cancelled_sessions?: string[] };
+  if (!r.ok) return { ok: false, message: msgFor(r.reason) };
+
+  for (const sid of r.cancelled_sessions ?? []) {
+    await syncCancelForSession(sid);
+    try {
+      await notifyAdminSessionCancelled(sid, "A participant's account was suspended.");
+    } catch (e) {
+      console.error("[email] notify(suspend-cancel) failed:", e);
+    }
+  }
+  await logAdmin(gate.ctx.learnerId, "suspend_user", {
+    targetType: "learner",
+    targetId: learnerId,
+    detail: { reason: reason.trim(), cancelled: (r.cancelled_sessions ?? []).length },
+  });
+  return { ok: true, message: "Learner suspended." };
+}
+
+export async function unsuspendUser(learnerId: string): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("unsuspend_user", { p_target: learnerId });
+  if (error) return { ok: false, message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  if (!r.ok) return { ok: false, message: msgFor(r.reason) };
+
+  await logAdmin(gate.ctx.learnerId, "unsuspend_user", { targetType: "learner", targetId: learnerId });
+  return { ok: true, message: "Learner reinstated." };
+}
+
+// PART D — remove (two options; reuse the existing deletion helpers).
+async function removeUser(
+  rpc: "admin_remove_user_anonymize" | "admin_remove_user_erase",
+  action: "remove_user_anonymize" | "remove_user_erase",
+  learnerId: string,
+  reason: string,
+): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+  if (!reason.trim()) return { ok: false, message: "Please provide a reason." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc(rpc, { p_target: learnerId, p_reason: reason.trim() });
+  if (error) return { ok: false, message: error.message };
+  const r = data as { ok: boolean; reason?: string; cancelled_sessions?: string[] };
+  if (!r.ok) return { ok: false, message: msgFor(r.reason) };
+
+  for (const sid of r.cancelled_sessions ?? []) {
+    await syncCancelForSession(sid);
+    try {
+      await notifyAdminSessionCancelled(sid, "A participant was removed from the platform.");
+    } catch (e) {
+      console.error("[email] notify(remove-cancel) failed:", e);
+    }
+  }
+  await logAdmin(gate.ctx.learnerId, action, {
+    targetType: "learner",
+    targetId: learnerId,
+    detail: { reason: reason.trim() },
+  });
+  return { ok: true, message: "Learner removed." };
+}
+
+export async function removeUserAnonymize(learnerId: string, reason: string): Promise<AdminMgmtResult> {
+  return removeUser("admin_remove_user_anonymize", "remove_user_anonymize", learnerId, reason);
+}
+export async function removeUserErase(learnerId: string, reason: string): Promise<AdminMgmtResult> {
+  return removeUser("admin_remove_user_erase", "remove_user_erase", learnerId, reason);
+}
+
+// PART E — resolve a disputed no-show.
+export async function resolveDispute(
+  sessionId: string,
+  decision: "no_show" | "no_fault",
+  noShowLearnerId: string | null,
+  reason: string,
+): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+  if (!reason.trim()) return { ok: false, message: "Please provide a reason." };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("resolve_dispute", {
+    p_session_id: sessionId,
+    p_decision: decision,
+    p_no_show: noShowLearnerId,
+    p_reason: reason.trim(),
+  });
+  if (error) return { ok: false, message: error.message };
+  const r = data as { ok: boolean; reason?: string };
+  if (!r.ok) return { ok: false, message: msgFor(r.reason) };
+
+  await logAdmin(gate.ctx.learnerId, "resolve_dispute", {
+    targetType: "session",
+    targetId: sessionId,
+    detail: { decision, no_show: noShowLearnerId, reason: reason.trim() },
+  });
+  return { ok: true, message: "Dispute resolved." };
 }

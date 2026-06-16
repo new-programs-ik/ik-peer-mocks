@@ -3,6 +3,9 @@ import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { getLearnerDetail } from "@/lib/admin/data";
+import { LearnerActions, type ScheduledSession } from "./learner-actions";
+
+const PROTECTED_EMAIL = "new-programs@interviewkickstart.com";
 
 function fmt(iso: string): string {
   try {
@@ -62,8 +65,20 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
       </Link>
 
       <div>
-        <h1 className="text-xl font-semibold text-foreground">{str(L.full_name)}</h1>
-        <p className="mt-1 text-sm text-muted">Read-only learner record (Step 1 — no edits).</p>
+        <h1 className="flex items-center gap-2 text-xl font-semibold text-foreground">
+          {str(L.full_name)}
+          {L.suspended === true && (
+            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning">
+              suspended
+            </span>
+          )}
+          {L.deleted_at != null && (
+            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-subtle">
+              removed
+            </span>
+          )}
+        </h1>
+        <p className="mt-1 text-sm text-muted">Admin record + intervention actions.</p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -141,6 +156,25 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
           ))}
         </DetailList>
       </div>
+
+      {/* Intervention actions */}
+      <section className="border-t border-border pt-6">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Admin actions</h2>
+        <div className="mt-3">
+          <LearnerActions
+            learnerId={id}
+            name={str(L.full_name)}
+            suspended={L.suspended === true}
+            protectedTarget={String(L.email ?? "").trim().toLowerCase() === PROTECTED_EMAIL}
+            isSelf={id === ctx.learnerId}
+            scheduledSessions={
+              d.sessions
+                .filter((s) => s.status === "scheduled")
+                .map((s) => ({ id: s.id, other: s.other, start_time: s.start_time })) as ScheduledSession[]
+            }
+          />
+        </div>
+      </section>
     </div>
   );
 }

@@ -214,6 +214,7 @@ export type DirectoryRow = {
   consent_status: string | null;
   participation_mode: string | null;
   is_admin: boolean;
+  suspended: boolean;
   linkedin_url: string | null;
   tier: string | null;
   sessions: number;
@@ -224,7 +225,7 @@ export async function listLearners(q?: string): Promise<DirectoryRow[]> {
   let query = admin
     .from("learner")
     .select(
-      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, linkedin_url",
+      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url",
     )
     .order("full_name", { ascending: true })
     .limit(500);
@@ -304,6 +305,40 @@ export async function getLearnerDetail(id: string): Promise<LearnerDetail> {
     feedbackReceived: recv.map((f) => ({ id: f.id, rating: f.rating, created_at: f.created_at, from: names.get(f.reviewer_learner_id)?.full_name ?? null })),
     feedbackGiven: given.map((f) => ({ id: f.id, rating: f.rating, created_at: f.created_at, to: names.get(f.recipient_learner_id)?.full_name ?? null })),
   };
+}
+
+export type DisputedSession = {
+  id: string;
+  topic: string | null;
+  start_time: string;
+  requester: { id: string; name: string | null };
+  partner: { id: string; name: string | null };
+};
+
+export async function getDisputedSessions(): Promise<DisputedSession[]> {
+  const admin = createAdminClient();
+  const { data } = await admin
+    .from("session")
+    .select("id, start_time, request_id, requester_learner_id, partner_learner_id")
+    .eq("outcome_disputed", true)
+    .order("start_time", { ascending: false });
+  const rows = (data as Array<{ id: string; start_time: string; request_id: string; requester_learner_id: string; partner_learner_id: string }> | null) ?? [];
+  if (rows.length === 0) return [];
+
+  const names = await namesByIds(admin, rows.flatMap((r) => [r.requester_learner_id, r.partner_learner_id]));
+  const { data: reqs } = await admin
+    .from("request")
+    .select("id, topic")
+    .in("id", [...new Set(rows.map((r) => r.request_id))]);
+  const topics = new Map(((reqs as Array<{ id: string; topic: string | null }> | null) ?? []).map((r) => [r.id, r.topic]));
+
+  return rows.map((r) => ({
+    id: r.id,
+    topic: topics.get(r.request_id) ?? null,
+    start_time: r.start_time,
+    requester: { id: r.requester_learner_id, name: names.get(r.requester_learner_id)?.full_name ?? null },
+    partner: { id: r.partner_learner_id, name: names.get(r.partner_learner_id)?.full_name ?? null },
+  }));
 }
 
 export type AdminRow = { id: string; full_name: string | null; email: string | null; status: string | null };

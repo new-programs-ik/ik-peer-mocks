@@ -8,7 +8,14 @@ export type AdminAction =
   | "view_moderation"
   | "view_admins"
   | "grant_admin"
-  | "revoke_admin";
+  | "revoke_admin"
+  // Step 2 — intervention
+  | "admin_cancel_session"
+  | "suspend_user"
+  | "unsuspend_user"
+  | "remove_user_anonymize"
+  | "remove_user_erase"
+  | "resolve_dispute";
 
 // Write one admin_audit_log row (service-role; best-effort — never throws so an
 // audit hiccup can't break an admin view/action). Identity-exposing views and

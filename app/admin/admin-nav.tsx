@@ -7,6 +7,7 @@ import { cn } from "@/components/ui/cn";
 const ITEMS = [
   { href: "/admin", label: "Dashboard", exact: true },
   { href: "/admin/learners", label: "Learners", exact: false },
+  { href: "/admin/disputes", label: "Disputes", exact: false },
   { href: "/admin/moderation", label: "Moderation", exact: false },
   { href: "/admin/admins", label: "Admins", exact: false },
 ];

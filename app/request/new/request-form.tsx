@@ -137,6 +137,14 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
         router.push("/consent");
         return;
       }
+      if (msg.includes("account_suspended")) {
+        setErrors({
+          windows: {},
+          form:
+            "Your account is suspended, so you can't post a request. Please contact your program team.",
+        });
+        return;
+      }
       if (msg.includes("open_request_limit_reached")) {
         setErrors({
           windows: {},

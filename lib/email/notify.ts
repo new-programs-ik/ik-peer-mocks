@@ -382,6 +382,41 @@ export async function notifyFeedbackReceived(feedbackId: string): Promise<void> 
   }
 }
 
+// admin-cancelled session -> BOTH participants (the admin is neither). Reuses the
+// session_cancelled template with "An administrator" as the canceller.
+export async function notifyAdminSessionCancelled(
+  sessionId: string,
+  reason: string,
+): Promise<void> {
+  try {
+    const admin = createAdminClient();
+    const { data: se } = await admin
+      .from("session")
+      .select("requester_learner_id, partner_learner_id, start_time, end_time, request_id")
+      .eq("id", sessionId)
+      .single();
+    if (!se) return;
+    const { data: req } = await admin.from("request").select("topic").eq("id", se.request_id).single();
+    const topic = (req?.topic as string | null) ?? null;
+    for (const pid of [se.requester_learner_id, se.partner_learner_id]) {
+      const { data: who } = await admin.from("learner").select("email, timezone").eq("id", pid).single();
+      const to = who?.email as string | undefined;
+      if (!to) continue;
+      const tz = (who?.timezone as string | null) || "UTC";
+      const t = sessionCancelled({
+        cancellerName: "An administrator",
+        topic,
+        timeText: formatWhen(se.start_time as string, se.end_time as string, tz),
+        reason,
+        appUrl: getAppUrl(),
+      });
+      await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
+    }
+  } catch (err) {
+    console.error("[email] admin_session_cancelled failed:", err instanceof Error ? err.message : err);
+  }
+}
+
 // session_cancelled -> the OTHER participant (not the caller who cancelled).
 export async function notifySessionCancelled(
   sessionId: string,

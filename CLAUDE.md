@@ -729,4 +729,37 @@ This file is the *how we work together* layer on top of it.
   `admin_audit_log` row via `lib/admin/audit.ts`. **Intervention (cancel/suspend/
   resolve/edit) is deferred to Step 2.** No matching/booking/consent changes; no
   app env/key changes (reuses SUPABASE_SERVICE_ROLE_KEY). (Apply migration 0024.)
+- **Admin panel — Step 2 (intervention powers).** Migration
+  `0025_admin_intervention.sql` adds `learner.suspended`/`suspended_at`/
+  `suspended_reason`/`suspended_by_learner_id` (soft, reversible) + a BEFORE
+  INSERT `trg_request_not_suspended` trigger (raises `account_suspended`). SECURITY
+  DEFINER admin functions, each gated on `is_admin(auth.uid())` AND guarded
+  server-side (the protected `new-programs@interviewkickstart.com` can't be
+  suspended/removed; no self-target; never remove the **last admin**):
+  **`admin_cancel_session`** (same atomic cancel as `cancel_session` — frees slot,
+  reopens request, admin-attributed reason; notifies BOTH via
+  `notifyAdminSessionCancelled`), **`suspend_user`** (cancels their scheduled
+  sessions [free slot + reopen the other's request] + cancels pending invites both
+  directions, sets suspended; does NOT close their requests so unsuspend restores
+  them), **`unsuspend_user`**, **`admin_remove_user_anonymize`** /
+  **`admin_remove_user_erase`** (REUSE the existing `_leaver_cleanup` +
+  `_scrub_identity` helpers — same deletion path as the self-service
+  anonymize/erase — plus `is_admin=false`), **`resolve_dispute`** (assign no-show
+  to a participant or confirm no-fault; clears `outcome_disputed`; reuses
+  `recompute_reliability` for both). **Suspended gate**: `lib/consent.ts
+  requireConsent` now also returns `account_suspended` (so every participating
+  server action that already gates consent blocks suspended users); clients show a
+  friendly notice via `lib/consent-redirect.ts` (`SUSPENDED_MESSAGE`); the create
+  form catches the trigger's `account_suspended`. Server actions
+  (`app/admin/actions.ts`: `adminCancelSession`/`suspendUser`/`unsuspendUser`/
+  `removeUserAnonymize`/`removeUserErase`/`resolveDispute`) call the RPCs under the
+  admin's session, do best-effort calendar-cancel + email after commit, and write
+  an `admin_audit_log` row (with reason). UI (all behind the Step-1 gate, each with
+  required reason + confirmation, destructive removes need a type-`REMOVE` step):
+  learner detail → suspend/unsuspend + the two remove options + per-scheduled-
+  session admin cancel; new `/admin/disputes` (+ nav tab) lists `outcome_disputed`
+  sessions with the resolver; suspended/removed badges in the directory + detail.
+  No matching/booking/consent-internal/deletion-internal changes — only admin-
+  authorised CALLS of the existing safe functions. No app env/key changes (reuses
+  SUPABASE_SERVICE_ROLE_KEY + GMAIL_*/calendar). (Apply migration 0025.)
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

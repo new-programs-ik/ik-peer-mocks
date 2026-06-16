@@ -73,6 +73,11 @@ export default async function AdminLearners({
                         admin
                       </span>
                     )}
+                    {r.suspended && (
+                      <span className="ml-2 rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
+                        suspended
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-2.5 text-muted">{r.email ?? "—"}</td>
                   <td className="px-4 py-2.5 text-muted">
