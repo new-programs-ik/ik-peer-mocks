@@ -674,4 +674,28 @@ This file is the *how we work together* layer on top of it.
   own-row update (status→'active'). No DB schema change (linkedin_url/status
   already exist) — **no new migration**; no matching/consent/booking changes; no
   env changes. Anonymity rule for LinkedIn on cards unchanged (display logic).
+- **Magic-link (passwordless email) sign-in alongside Google.** Any email can now
+  join. `app/sign-in-button.tsx` offers **Continue with Google** OR an email field
+  + **Send me a sign-in link** (`supabase.auth.signInWithOtp`, email normalized
+  trim+lowercase, `emailRedirectTo` → `/auth/callback`), with a **"Check your
+  inbox"** state (resend / use a different email) and friendly invalid-email
+  validation. `app/auth/callback/route.ts` now handles BOTH `?code=` (Google +
+  same-device PKCE magic link → `exchangeCodeForSession`) AND `?token_hash=&type=`
+  (cross-device magic link → `verifyOtp`), then redirects to `/home` — which runs
+  the **existing** `ensureLearner` resolve-or-create-and-route (no duplication;
+  both methods share one setup/routing path). **One account per email:** the
+  resolve-or-create keys on the normalized `auth.users.email` (case-insensitive),
+  and `learner.email` is UNIQUE — so the same email via either provider reaches
+  the SAME learner row and never creates a duplicate (the unique constraint blocks
+  a second row even in a conflict; no silent duplicate). Relies on Supabase
+  **automatic identity linking** (one auth user per confirmed email) so Google +
+  magic link share one `auth.uid()`. Landing page shows a friendly `?error=auth`
+  notice on a bad/expired link. **Magic-link emails are sent by Supabase Auth**
+  (separate from `lib/email`'s Gmail transactional path; the built-in sender is
+  rate-limited — custom SMTP recommended for production). App transactional email
+  + calendar invites (`lib/email` / `lib/calendar`) are UNAFFECTED, still deliver
+  to any inbox, and `EMAIL_REDIRECT_TO` / `CALENDAR_TEST_MODE` test routing is
+  unchanged. NO matching/booking/consent changes; NO new migration; NO app
+  env/key changes (Supabase dashboard config required: enable Email provider, add
+  redirect URLs, keep identity linking on).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
