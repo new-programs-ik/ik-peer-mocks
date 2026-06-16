@@ -646,4 +646,32 @@ This file is the *how we work together* layer on top of it.
   unreachable / email owned by another account); a normal new user never reaches
   it. No app RPC-call changes; no matching/consent/onboarding-step changes; no
   env changes. (Apply migration 0023 to stage.)
+- **First-sign-in race fix + onboarding country/timezone + required LinkedIn.**
+  (1) **No more error-screen flash:** sign-in bootstrap now resolve-or-creates the
+  learner row and AWAITS it BEFORE routing. `lib/account-setup.ts ensureLearner`
+  calls `ensure_my_learner_row` (retries once) + reads status; **Home**
+  (`app/home/page.tsx`) runs it first — on genuine failure renders a friendly,
+  self-retrying **`SetupPending`** card (`app/home/setup-pending.tsx`,
+  "Setting up your profile…", never the scary error), else routes:
+  `needsOnboarding(status)` (status≠'active') → `/onboarding`, else Home. Because
+  the row is created at Home before the redirect, `/onboarding` renders the form
+  directly (no flash, no manual refresh). `/onboarding` keeps an idempotent ensure
+  safety-net for direct visits and now shows `SetupPending` (not the error) on the
+  rare genuine failure (+ logs the cause); mode (create vs review) derives from
+  `status`. (2) **Country + timezone constrained** via the shared geo module
+  (`app/request/timezone.ts`: `PILOT_COUNTRIES` [India, United States],
+  `US_TIMEZONES` [PST/CST/EST], `INDIA_TIMEZONE`, `timezonesForCountry`,
+  `isTimezoneConsistent`): the onboarding/profile form shows a 2-option country
+  select; India auto-sets IST (fixed, no other option), US shows a PST/CST/EST
+  dropdown (friendly labels, stores IANA); switching country snaps/clears the
+  timezone so a US profile never keeps a stale IST. (3) **LinkedIn URL required**:
+  a validated field (`app/onboarding/linkedin.ts normalizeLinkedIn` — must be a
+  linkedin.com/in|pub/<handle> URL; normalized to https), prefilled for imported
+  learners, stored on `learner.linkedin_url` (the field suggestion cards use).
+  **Authoritative validation server-side:** the form now saves via the
+  `saveProfile` server action (`app/onboarding/actions.ts`) which re-checks
+  country∈pilots, timezone-consistency, LinkedIn, and required fields before the
+  own-row update (status→'active'). No DB schema change (linkedin_url/status
+  already exist) — **no new migration**; no matching/consent/booking changes; no
+  env changes. Anonymity rule for LinkedIn on cards unchanged (display logic).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

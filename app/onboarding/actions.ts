@@ -1,0 +1,103 @@
+"use server";
+
+import { createClient } from "@/utils/supabase/server";
+import { PILOT_COUNTRIES, isTimezoneConsistent } from "../request/timezone";
+import { normalizeLinkedIn } from "./linkedin";
+
+export type SaveProfileInput = {
+  full_name: string;
+  country: string;
+  timezone: string;
+  linkedin_url: string;
+  primary_language: string;
+  language_skill: number | null;
+  total_experience_years: number | null;
+  primary_domain: string;
+  primary_domain_years: number | null;
+  secondary_domain: string | null;
+  role_domain: string | null;
+  wants_switch: boolean;
+  target_domain: string | null;
+  recent_company: string | null;
+  recent_title: string | null;
+  recent_level: string | null;
+  target_companies: string[] | null;
+  tech_stack: string[] | null;
+  education: string | null;
+};
+
+export type SaveProfileResult = { ok: true } | { ok: false; field?: string; message: string };
+
+// Saves the onboarding / profile-edit form. Runs the AUTHORITATIVE validation
+// server-side (country must be a pilot country, timezone must be consistent with
+// it, LinkedIn must be a valid profile URL, required fields present), then
+// updates the caller's OWN learner row (own-row RLS). status='active' marks the
+// profile confirmed (engagement marker — does NOT change matchability).
+export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileResult> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, message: "Please sign in again." };
+
+  const { data: me } = await supabase.from("learner").select("id").limit(1);
+  const id = me?.[0]?.id as string | undefined;
+  if (!id) return { ok: false, message: "We couldn't find your profile. Please reload." };
+
+  const name = (input.full_name ?? "").trim();
+  if (!name) return { ok: false, field: "full_name", message: "Full name is required." };
+
+  if (!(PILOT_COUNTRIES as readonly string[]).includes(input.country)) {
+    return { ok: false, field: "country", message: "Please choose your country." };
+  }
+  if (!isTimezoneConsistent(input.country, input.timezone)) {
+    return {
+      ok: false,
+      field: "timezone",
+      message: "Please choose a timezone that matches your country.",
+    };
+  }
+
+  const li = normalizeLinkedIn(input.linkedin_url);
+  if (!li.ok) {
+    return {
+      ok: false,
+      field: "linkedin_url",
+      message: "Please add your LinkedIn profile URL to continue (e.g. linkedin.com/in/your-name).",
+    };
+  }
+
+  if (!(input.primary_language ?? "").trim()) {
+    return { ok: false, field: "primary_language", message: "Primary language is required." };
+  }
+  if (!input.primary_domain) {
+    return { ok: false, field: "primary_domain", message: "Please choose a primary domain." };
+  }
+
+  const patch = {
+    full_name: name,
+    country: input.country,
+    timezone: input.timezone,
+    linkedin_url: li.value,
+    primary_language: input.primary_language.trim(),
+    language_skill: input.language_skill,
+    total_experience_years: input.total_experience_years,
+    primary_domain: input.primary_domain,
+    primary_domain_years: input.primary_domain_years,
+    secondary_domain: input.secondary_domain,
+    role_domain: input.role_domain,
+    wants_switch: input.wants_switch,
+    target_domain: input.target_domain,
+    recent_company: input.recent_company,
+    recent_title: input.recent_title,
+    recent_level: input.recent_level,
+    target_companies: input.target_companies,
+    tech_stack: input.tech_stack,
+    education: input.education,
+    status: "active",
+  };
+
+  const { error } = await supabase.from("learner").update(patch).eq("id", id);
+  if (error) return { ok: false, message: `Could not save: ${error.message}` };
+  return { ok: true };
+}

@@ -25,6 +25,41 @@ export function friendlyTz(iana: string): string {
   return FRIENDLY[iana] ?? iana;
 }
 
+// --- Constrained country + timezone options (onboarding / profile-edit) ------
+// The pilot supports exactly two countries; timezone is driven by country.
+export const PILOT_COUNTRIES = ["India", "United States"] as const;
+export const INDIA_TIMEZONE = PILOT_TIMEZONES.india; // Asia/Kolkata (IST)
+
+export type TzOption = { iana: string; label: string };
+
+export const US_TIMEZONES: TzOption[] = [
+  { iana: PILOT_TIMEZONES.pacific, label: "PST — Pacific (Los Angeles)" },
+  { iana: PILOT_TIMEZONES.central, label: "CST — Central (Chicago)" },
+  { iana: PILOT_TIMEZONES.eastern, label: "EST — Eastern (New York)" },
+];
+
+const INDIA_TZ_OPTION: TzOption = { iana: INDIA_TIMEZONE, label: "IST — India (Kolkata)" };
+
+// The timezone choices for a chosen country: India has exactly one (IST); the US
+// has the three pilot zones; any other / unset country has none.
+export function timezonesForCountry(country: string | null | undefined): TzOption[] {
+  if (country === "India") return [INDIA_TZ_OPTION];
+  if (country === "United States") return US_TIMEZONES;
+  return [];
+}
+
+// True when the stored timezone is consistent with the chosen country
+// (India => Asia/Kolkata; US => one of the three US zones). Used for the
+// server-side validation on save.
+export function isTimezoneConsistent(
+  country: string | null | undefined,
+  tz: string | null | undefined,
+): boolean {
+  const opts = timezonesForCountry(country);
+  if (opts.length === 0) return false; // country must be one of the two pilots
+  return !!tz && opts.some((o) => o.iana === tz);
+}
+
 // Country derived from a pilot timezone. Returns null for any timezone that
 // isn't one of the four pilot zones (caller should leave such rows unchanged).
 export function countryForTimezone(tz: string): string | null {

@@ -6,6 +6,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { PageContainer, PageHeader } from "@/components/ui/page";
 import { formatRange } from "../request/availability";
 import { getHomeData, type HomeData, type NextAction, type UpcomingSession } from "@/lib/home-data";
+import { ensureLearner, needsOnboarding } from "@/lib/account-setup";
+import { SetupPending } from "./setup-pending";
 
 export default async function HomePage() {
   const supabase = await createClient();
@@ -14,11 +16,18 @@ export default async function HomePage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
-  // First-load bootstrap: claim the seeded learner row (idempotent).
-  await supabase.rpc("claim_learner_row");
+  // Sign-in bootstrap: resolve-or-create the learner row and AWAIT it before
+  // routing. On a genuine failure show a brief "setting up…" state (which
+  // self-retries), never the error screen.
+  const setup = await ensureLearner(supabase);
+  if (!setup.ok) return <SetupPending />;
+
+  // Profile not yet confirmed -> send them to onboarding (the row now exists, so
+  // onboarding renders the form directly — no flash, no manual refresh).
+  if (needsOnboarding(setup.status)) redirect("/onboarding");
 
   const data = await getHomeData(supabase);
-  if (!data) redirect("/onboarding");
+  if (!data) return <SetupPending />;
 
   const greeting = data.firstName ? `Welcome back, ${data.firstName}` : "Welcome to IK Peer Mocks";
 

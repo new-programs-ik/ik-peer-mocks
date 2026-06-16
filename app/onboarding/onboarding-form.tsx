@@ -1,9 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
-import { COUNTRIES, LANGUAGES } from "./options";
+import { LANGUAGES } from "./options";
+import {
+  PILOT_COUNTRIES,
+  INDIA_TIMEZONE,
+  US_TIMEZONES,
+  isTimezoneConsistent,
+} from "../request/timezone";
+import { normalizeLinkedIn } from "./linkedin";
+import { saveProfile } from "./actions";
 
 // Fixed domain taxonomy — must match the importer (scripts/import-learners.ts).
 const DOMAINS = [
@@ -27,6 +34,7 @@ export type Learner = {
   full_name: string | null;
   country: string | null;
   timezone: string | null;
+  linkedin_url: string | null;
   primary_language: string | null;
   language_skill: number | null;
   total_experience_years: number | null;
@@ -47,17 +55,6 @@ export type Learner = {
 const s = (v: string | null) => v ?? "";
 const list = (v: string[] | null) => (v ? v.join(", ") : "");
 
-// The IANA timezone list from the browser, typed defensively (older runtimes
-// may not have supportedValuesOf).
-function getTimezones(): string[] {
-  const intl = Intl as { supportedValuesOf?: (key: string) => string[] };
-  try {
-    return intl.supportedValuesOf ? intl.supportedValuesOf("timeZone") : [];
-  } catch {
-    return [];
-  }
-}
-
 export default function OnboardingForm({
   learner,
   mode,
@@ -68,12 +65,12 @@ export default function OnboardingForm({
   suggestedName: string | null;
 }) {
   const router = useRouter();
-  const supabase = createClient();
 
   const [form, setForm] = useState({
     full_name: s(learner.full_name) || (suggestedName ?? ""),
     country: s(learner.country),
     timezone: s(learner.timezone),
+    linkedin_url: s(learner.linkedin_url),
     primary_language: s(learner.primary_language),
     language_skill: learner.language_skill === null ? "" : String(learner.language_skill),
     total_experience_years:
@@ -93,19 +90,29 @@ export default function OnboardingForm({
     education: s(learner.education),
   });
 
-  // Timezones populate on the client (after hydration) to avoid a server/client
-  // mismatch; the current value is always shown via SelectField's fallback.
-  const [timezones, setTimezones] = useState<string[]>([]);
-  useEffect(() => {
-    setTimezones(getTimezones());
-  }, []);
-
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   function set(field: string, value: string | boolean) {
     setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  // Country drives timezone: India snaps to IST (its only zone); the US requires
+  // picking one of the three US zones (clear any stale IST when switching).
+  function setCountry(value: string) {
+    setForm((f) => {
+      let timezone = f.timezone;
+      if (value === "India") timezone = INDIA_TIMEZONE;
+      else if (value === "United States") {
+        const usZones = US_TIMEZONES.map((o) => o.iana);
+        timezone = usZones.includes(f.timezone) ? f.timezone : "";
+      } else {
+        timezone = "";
+      }
+      return { ...f, country: value, timezone };
+    });
+    setErrors((e) => ({ ...e, country: "", timezone: "" }));
   }
 
   // empty string -> null; otherwise non-negative integer or an error
@@ -125,7 +132,14 @@ export default function OnboardingForm({
 
     const errs: Record<string, string> = {};
     if (!form.full_name.trim()) errs.full_name = "Full name is required.";
-    if (!form.timezone.trim()) errs.timezone = "Timezone is required.";
+    if (!(PILOT_COUNTRIES as readonly string[]).includes(form.country)) {
+      errs.country = "Please choose your country.";
+    } else if (!isTimezoneConsistent(form.country, form.timezone)) {
+      errs.timezone = "Please choose a timezone that matches your country.";
+    }
+    if (!normalizeLinkedIn(form.linkedin_url).ok) {
+      errs.linkedin_url = "Please add your LinkedIn profile URL to continue.";
+    }
     if (!form.primary_language.trim()) errs.primary_language = "Primary language is required.";
     if (!form.primary_domain) errs.primary_domain = "Please choose a primary domain.";
 
@@ -155,10 +169,12 @@ export default function OnboardingForm({
     };
     const orNull = (v: string) => (v.trim() === "" ? null : v.trim());
 
-    const patch = {
+    // Authoritative validation + save happen server-side (saveProfile).
+    const res = await saveProfile({
       full_name: form.full_name.trim(),
-      country: form.country || null,
-      timezone: form.timezone.trim(),
+      country: form.country,
+      timezone: form.timezone,
+      linkedin_url: form.linkedin_url,
       primary_language: form.primary_language.trim(),
       language_skill: form.language_skill === "" ? null : Number(form.language_skill),
       total_experience_years: totalExp,
@@ -174,19 +190,15 @@ export default function OnboardingForm({
       target_companies: toList(form.target_companies),
       tech_stack: toList(form.tech_stack),
       education: orNull(form.education),
-      // Engagement marker — confirms the learner has reviewed their profile.
-      // Does NOT affect matchability.
-      status: "active",
-    };
+    });
 
-    const { error } = await supabase.from("learner").update(patch).eq("id", learner.id);
-
-    if (error) {
+    if (!res.ok) {
       setSaving(false);
-      setFormError(`Could not save: ${error.message}`);
+      if (res.field) setErrors({ [res.field]: res.message });
+      else setFormError(res.message);
       return;
     }
-    router.push("/dashboard?updated=1");
+    router.push("/home?updated=1");
   }
 
   return (
@@ -208,22 +220,41 @@ export default function OnboardingForm({
 
       <Text label="Full name" field="full_name" value={form.full_name} set={set} error={errors.full_name} />
 
-      <SelectField
-        label="Country"
-        field="country"
-        value={form.country}
+      <Field label="Country" error={errors.country}>
+        <select value={form.country} onChange={(e) => setCountry(e.target.value)} className={selectClass}>
+          <option className={optionClass} value="">Select…</option>
+          {PILOT_COUNTRIES.map((c) => (
+            <option key={c} className={optionClass} value={c}>{c}</option>
+          ))}
+        </select>
+      </Field>
+
+      <Field label="Timezone" error={errors.timezone}>
+        {form.country === "India" ? (
+          <div className="mt-1 rounded-md border border-black/[.15] bg-black/[.02] px-3 py-2 text-sm dark:border-white/[.2] dark:bg-white/[.03]">
+            IST — India (Kolkata)
+            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">set automatically</span>
+          </div>
+        ) : form.country === "United States" ? (
+          <select value={form.timezone} onChange={(e) => set("timezone", e.target.value)} className={selectClass}>
+            <option className={optionClass} value="">Select your US timezone…</option>
+            {US_TIMEZONES.map((o) => (
+              <option key={o.iana} className={optionClass} value={o.iana}>{o.label}</option>
+            ))}
+          </select>
+        ) : (
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Choose your country first.</p>
+        )}
+      </Field>
+
+      <Text
+        label="LinkedIn profile URL"
+        field="linkedin_url"
+        value={form.linkedin_url}
         set={set}
-        options={COUNTRIES}
-        allowBlank
+        error={errors.linkedin_url}
       />
-      <SelectField
-        label="Timezone (IANA, e.g. America/Los_Angeles)"
-        field="timezone"
-        value={form.timezone}
-        set={set}
-        options={timezones}
-        error={errors.timezone}
-      />
+
       <SelectField
         label="Primary coding language"
         field="primary_language"

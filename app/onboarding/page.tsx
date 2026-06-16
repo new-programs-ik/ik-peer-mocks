@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import OnboardingForm, { type Learner } from "./onboarding-form";
+import { SetupPending } from "../home/setup-pending";
 
 const COLUMNS =
-  "id, email, cohort, status, full_name, country, timezone, primary_language, language_skill, total_experience_years, primary_domain, primary_domain_years, secondary_domain, role_domain, wants_switch, target_domain, recent_company, recent_title, recent_level, target_companies, tech_stack, education";
+  "id, email, cohort, status, full_name, country, timezone, linkedin_url, primary_language, language_skill, total_experience_years, primary_domain, primary_domain_years, secondary_domain, role_domain, wants_switch, target_domain, recent_company, recent_title, recent_level, target_companies, tech_stack, education";
 
 // Protected onboarding page. A signed-in learner reviews/edits and confirms
 // their profile. If they have no learner row yet (their email isn't in our
@@ -21,11 +22,9 @@ export default async function Onboarding() {
   // Own-row SELECT policy returns only this account's learner row (if any).
   let { data: learners } = await supabase.from("learner").select(COLUMNS);
   let learner = (learners?.[0] as Learner | undefined) ?? null;
-  let mode: "edit" | "create" = "edit";
 
-  // No row yet -> resolve-or-create one for this account (self-registration).
-  // For a brand-new email this CREATES a fresh row and onboards them; "email not
-  // found" is NOT an error.
+  // Safety net for a direct visit with no row yet -> resolve-or-create (Home's
+  // bootstrap normally does this first). "Email not found" is NOT an error.
   if (!learner) {
     const { data: ensured, error: ensureErr } = await supabase.rpc("ensure_my_learner_row");
     if (ensureErr) {
@@ -35,7 +34,6 @@ export default async function Onboarding() {
     if (row) {
       const reread = await supabase.from("learner").select(COLUMNS);
       learner = (reread.data?.[0] as Learner | undefined) ?? null;
-      if (row.action === "created") mode = "create";
     }
   }
 
@@ -49,26 +47,15 @@ export default async function Onboarding() {
       user.id,
       user.email ?? "(no email on auth user)",
     );
-    return (
-      <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
-        <section className="w-full max-w-md text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            We couldn&apos;t set up your profile
-          </h1>
-          <p className="mt-4 text-gray-600 dark:text-gray-300">
-            Something went wrong linking your account. Please try signing out and
-            back in, or contact your program team.
-          </p>
-          <a
-            href="/home"
-            className="mt-6 inline-block text-sm text-gray-500 hover:underline dark:text-gray-400"
-          >
-            Back to home
-          </a>
-        </section>
-      </main>
-    );
+    // Don't show the scary error during the normal new-user moment — show the
+    // brief "setting up…" state, which self-retries (Home's bootstrap creates
+    // the row). Reserve a hard error for genuinely repeated failures.
+    return <SetupPending />;
   }
+
+  // "create" for a not-yet-confirmed profile (brand-new or imported-unreviewed),
+  // "edit" once they've completed onboarding (status 'active').
+  const mode: "edit" | "create" = learner.status === "active" ? "edit" : "create";
 
   const meta = user.user_metadata as { full_name?: string; name?: string } | null;
   const suggestedName = meta?.full_name ?? meta?.name ?? null;
