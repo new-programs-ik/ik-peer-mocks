@@ -7,7 +7,15 @@ import {
   type MatchItem,
   type MatchingInput,
 } from "../../prompts/matching-agent.v2.ts";
-import { type Learner, type RequestRow, candidateSeniority, normalizedOutput } from "./types.ts";
+import {
+  type Learner,
+  type RequestRow,
+  candidateSeniority,
+  normalizedOutput,
+  candidatePrimaryDomain,
+  candidateRoleDomain,
+} from "./types.ts";
+import { domainDisplay } from "../domains/index.ts";
 
 // One scored candidate from the deterministic baseline (the AI's shortlist input).
 export type ShortlistEntry = { learner: Learner; score: number; reasons: string[] };
@@ -23,7 +31,7 @@ export async function aiRankCandidates(
   const input: MatchingInput = {
     requester: {
       topic: request.topic,
-      role_domain: request.role_domain,
+      role_domain: domainDisplay(request.role_domain) || null,
       interview_types: request.interview_types,
       level: request.level,
       target_company: request.target_company,
@@ -34,8 +42,8 @@ export async function aiRankCandidates(
       const np = normalizedOutput(c);
       return {
         candidate_id: c.id,
-        domain: c.primary_domain,
-        role_domain: c.role_domain,
+        domain: domainDisplay(candidatePrimaryDomain(c)) || null,
+        role_domain: domainDisplay(candidateRoleDomain(c)) || null,
         seniority: candidateSeniority(c),
         target_companies: c.target_companies,
         recent_company: c.recent_company,

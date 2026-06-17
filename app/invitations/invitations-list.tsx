@@ -10,6 +10,7 @@ import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
+import { domainDisplay } from "@/lib/domains";
 import { StartPicker } from "../request/start-picker";
 import type { PendingInvitation } from "./types";
 
@@ -54,7 +55,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
   const selectedWindow = invitation.slots.find((s) => s.id === selectedSlot);
 
   const details = [
-    invitation.role_domain,
+    domainDisplay(invitation.role_domain),
     invitation.level,
     (invitation.interview_types ?? []).map(interviewTypeLabel).join(", ") || null,
   ]

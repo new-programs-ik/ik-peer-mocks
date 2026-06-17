@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { createInvitation, rescindInvitation } from "../invitations/actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { domainDisplay } from "@/lib/domains";
 import type { UiMatch } from "./types";
 
 export function MatchesResults({
@@ -101,7 +102,7 @@ function MatchCard({
   match: UiMatch;
   requestId: string;
 }) {
-  const secondary = [match.domain, match.seniority, match.country].filter(Boolean).join("  ·  ");
+  const secondary = [domainDisplay(match.domain), match.seniority, match.country].filter(Boolean).join("  ·  ");
   const [state, setState] = useState<"idle" | "inviting" | "invited" | "withdrawing" | "error">(
     "idle",
   );

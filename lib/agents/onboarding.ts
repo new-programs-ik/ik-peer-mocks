@@ -5,10 +5,10 @@ import {
   SYSTEM_PROMPT,
   buildUserMessage,
   PROMPT_VERSION,
-  TAXONOMY,
   type OnboardingInput,
   type OnboardingOutput,
-} from "../../prompts/onboarding-agent.v1.ts";
+} from "../../prompts/onboarding-agent.v2.ts";
+import { toCanonicalDomain, canonicalOrOther } from "../domains/index.ts";
 
 // A learner row (the fields this agent reads). Matches the columns the run
 // script selects.
@@ -103,18 +103,17 @@ function buildInput(l: LearnerRow): OnboardingInput {
   };
 }
 
-const isTaxonomy = (v: string | null): v is (typeof TAXONOMY)[number] =>
-  v !== null && (TAXONOMY as readonly string[]).includes(v);
-
 // Deterministic, never-fails fallback used when the AI call/validation fails.
+// Maps raw domain text onto the canonical taxonomy (keyword best-effort), using
+// "other" for the primary only when nothing fits, and null for secondary/role.
 function deterministicFallback(l: LearnerRow): OnboardingOutput {
   const years = l.total_experience_years ?? 0;
   const seniority =
     years <= 2 ? "junior" : years <= 5 ? "mid" : years <= 9 ? "senior" : "staff_plus";
 
-  const primary = isTaxonomy(l.primary_domain) ? l.primary_domain : "other";
-  const secondary = isTaxonomy(l.secondary_domain) ? l.secondary_domain : null;
-  const role = isTaxonomy(l.role_domain) ? l.role_domain : null;
+  const primary = canonicalOrOther(l.primary_domain);
+  const secondary = toCanonicalDomain(l.secondary_domain);
+  const role = toCanonicalDomain(l.role_domain);
 
   const summary =
     `${seniority.replace("_", " ")} ${primary} profile` +

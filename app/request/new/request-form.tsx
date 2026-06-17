@@ -18,16 +18,7 @@ import {
   type Window,
 } from "../availability";
 
-const DOMAINS = [
-  "backend",
-  "frontend",
-  "fullstack",
-  "data_ml",
-  "mobile",
-  "devops",
-  "product",
-  "other",
-];
+import { DOMAINS } from "@/lib/domains";
 
 const LEVELS = [
   { value: "junior", label: "Junior" },
@@ -216,7 +207,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
         <select value={roleDomain} onChange={(e) => setRoleDomain(e.target.value)} className={`${selectClass} w-full`}>
           <option className={optionClass} value="">—</option>
           {DOMAINS.map((d) => (
-            <option key={d} className={optionClass} value={d}>{d}</option>
+            <option key={d.value} className={optionClass} value={d.value}>{d.label}</option>
           ))}
         </select>
       </div>

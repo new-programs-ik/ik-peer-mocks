@@ -3,7 +3,7 @@ import { filterEligible } from "./eligibility.ts";
 import { scoreCandidate, normalizeScore } from "./score.ts";
 import { aiRankCandidates, type ShortlistEntry } from "./ai-score.ts";
 import { combineScores, confidenceFor, type ConfidenceLabel } from "./confidence.ts";
-import { candidateSeniority, type Learner, type RequestRow } from "./types.ts";
+import { candidateSeniority, candidatePrimaryDomain, type Learner, type RequestRow } from "./types.ts";
 import { displayNameFor } from "../display-name.ts";
 import type { Usage } from "../ai/structured.ts";
 
@@ -88,7 +88,8 @@ function toMatch(
       revealed: false,
     }),
     linkedinUrl: anonymous ? null : c.linkedin_url ?? null,
-    domain: c.primary_domain,
+    // Canonical machine value; the UI labels it via lib/domains.
+    domain: candidatePrimaryDomain(c),
     seniority: candidateSeniority(c),
     country: c.country,
     reasons: entry.reasons,

@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { getLearnerDetail } from "@/lib/admin/data";
 import { LearnerActions, type ScheduledSession } from "./learner-actions";
+import { domainDisplay } from "@/lib/domains";
 
 const PROTECTED_EMAIL = "new-programs@interviewkickstart.com";
 
@@ -46,8 +47,8 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
     ["Consent", `${str(L.consent_status)} (${str(L.consent_version)})`],
     ["Status", L.status],
     ["Admin", L.is_admin ? "yes" : "no"],
-    ["Primary domain", L.primary_domain],
-    ["Role domain", L.role_domain],
+    ["Primary domain", domainDisplay(L.primary_domain as string | null) || null],
+    ["Role domain", domainDisplay(L.role_domain as string | null) || null],
     ["Seniority / level", L.recent_level],
     ["Total experience (yrs)", L.total_experience_years],
     ["Recent company / title", `${str(L.recent_company)} / ${str(L.recent_title)}`],

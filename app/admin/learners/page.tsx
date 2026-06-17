@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { listLearners } from "@/lib/admin/data";
+import { domainDisplay } from "@/lib/domains";
 
 export default async function AdminLearners({
   searchParams,
@@ -81,7 +82,7 @@ export default async function AdminLearners({
                   </td>
                   <td className="px-4 py-2.5 text-muted">{r.email ?? "—"}</td>
                   <td className="px-4 py-2.5 text-muted">
-                    {[r.primary_domain, r.role_domain].filter(Boolean).join(" · ") || "—"}
+                    {[domainDisplay(r.primary_domain), domainDisplay(r.role_domain)].filter(Boolean).join(" · ") || "—"}
                   </td>
                   <td className="px-4 py-2.5 text-muted">
                     {[r.country, r.timezone].filter(Boolean).join(" · ") || "—"}

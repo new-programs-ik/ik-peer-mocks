@@ -3,6 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { PILOT_COUNTRIES, isTimezoneConsistent } from "../request/timezone";
 import { normalizeLinkedIn } from "./linkedin";
+import { isValidDomain, canonicalOrOther, toCanonicalDomain } from "@/lib/domains";
 
 export type SaveProfileInput = {
   full_name: string;
@@ -73,6 +74,14 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
   if (!input.primary_domain) {
     return { ok: false, field: "primary_domain", message: "Please choose a primary domain." };
   }
+  // Domains must be canonical (lib/domains). The form sends canonical values;
+  // coerce defensively so a stale/legacy value can't be stored.
+  const primaryDomain = isValidDomain(input.primary_domain)
+    ? input.primary_domain
+    : canonicalOrOther(input.primary_domain);
+  const secondaryDomain = toCanonicalDomain(input.secondary_domain);
+  const roleDomain = toCanonicalDomain(input.role_domain);
+  const targetDomain = toCanonicalDomain(input.target_domain);
 
   const patch = {
     full_name: name,
@@ -82,12 +91,12 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
     primary_language: input.primary_language.trim(),
     language_skill: input.language_skill,
     total_experience_years: input.total_experience_years,
-    primary_domain: input.primary_domain,
+    primary_domain: primaryDomain,
     primary_domain_years: input.primary_domain_years,
-    secondary_domain: input.secondary_domain,
-    role_domain: input.role_domain,
+    secondary_domain: secondaryDomain,
+    role_domain: roleDomain,
     wants_switch: input.wants_switch,
-    target_domain: input.target_domain,
+    target_domain: targetDomain,
     recent_company: input.recent_company,
     recent_title: input.recent_title,
     recent_level: input.recent_level,

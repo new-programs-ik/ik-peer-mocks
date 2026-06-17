@@ -6,7 +6,7 @@
  *   node --env-file=.env.local scripts/run-onboarding-agent.ts --limit 100  # next 100 un-normalized
  *   node --env-file=.env.local scripts/run-onboarding-agent.ts --all        # the whole remainder
  *   node --env-file=.env.local scripts/run-onboarding-agent.ts              # same as --all
- *   node --env-file=.env.local scripts/run-onboarding-agent.ts --redo --all # re-process everyone
+ *   node --env-file=.env.local scripts/run-onboarding-agent.ts --redo --all # re-normalize EVERYONE (incl. already-done) onto the current taxonomy
  *
  * Required env vars (from .env.local via --env-file):
  *   NEXT_PUBLIC_SUPABASE_URL   — Supabase project URL (STAGE)
@@ -17,8 +17,13 @@
  * normalized_at IS NULL, oldest first. So `--limit 100` does the next 100
  * un-normalized learners; running it again does the *next* 100; `--all` does the
  * whole remainder. Already-normalized learners are never re-processed or
- * re-charged. (`--redo` flips to re-processing rows that already have a value —
- * pair with --limit/--all; this is the old "--all re-does everyone" behavior.)
+ * re-charged. (`--redo` ignores normalized_at and re-processes EVERYONE — incl.
+ * rows already normalized under an older taxonomy/prompt — so the whole base ends
+ * up on the current canonical taxonomy; pair with --limit/--all.)
+ *
+ * Each learner's canonical domains (primary/secondary/role) are also written back
+ * to the learner columns, so matching, admin, and profile views all read the same
+ * canonical values (lib/domains) — not just normalized_profile.
  *
  * RESILIENCE AT SCALE:
  *   - Each learner keeps the agent's validate → retry → deterministic-fallback,
@@ -65,7 +70,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 function parseArgs(argv: string[]) {
   let limit: number | null = null;
   let all = false;
-  let redo = false; // re-process rows that ALREADY have normalized_at (was "--all")
+  let redo = false; // ignore normalized_at and re-process EVERYONE (re-normalize)
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--all") all = true;
@@ -119,12 +124,16 @@ async function main() {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // --all explicitly processes the whole (remaining) set — it overrides --limit.
+  const effectiveLimit = all ? null : limit;
+
   // Build the query: by default only rows not yet normalized (resumable);
-  // --redo re-processes rows that already have a value.
+  // --redo ignores normalized_at and re-processes everyone (re-normalize onto the
+  // current canonical taxonomy).
   let query = supabase.from("learner").select(COLUMNS);
-  query = redo ? query.not("normalized_at", "is", null) : query.is("normalized_at", null);
+  if (!redo) query = query.is("normalized_at", null);
   query = query.order("created_at", { ascending: true });
-  if (limit !== null) query = query.limit(limit);
+  if (effectiveLimit !== null) query = query.limit(effectiveLimit);
 
   const { data: rows, error } = await query;
   if (error) {
@@ -136,8 +145,8 @@ async function main() {
   const remainingBefore = redo ? -1 : await countUnnormalized(supabase);
   console.log(
     `Loaded ${learners.length} learner(s) to process` +
-      `${redo ? " (--redo: already-normalized rows)" : " (normalized_at is null)"}` +
-      `${limit !== null ? `, limited to ${limit}` : " (all)"}.` +
+      `${redo ? " (--redo: ALL rows, re-normalizing)" : " (normalized_at is null)"}` +
+      `${effectiveLimit !== null ? `, limited to ${effectiveLimit}` : " (all)"}.` +
       `${remainingBefore >= 0 ? ` ${remainingBefore} un-normalized in total before this run.` : ""}`,
   );
 
@@ -193,10 +202,19 @@ async function main() {
       }
 
       // AI success OR validation fallback (messy data) → store, it's final.
+      // Also write the canonical domains back to the columns so matching/admin/
+      // profile all read the same canonical values (lib/domains), not raw text.
       consecutiveTransient = 0;
+      const out = result.output;
       const { error: upErr } = await supabase
         .from("learner")
-        .update({ normalized_profile: result, normalized_at: new Date().toISOString() })
+        .update({
+          normalized_profile: result,
+          normalized_at: new Date().toISOString(),
+          primary_domain: out.normalized_primary_domain,
+          secondary_domain: out.normalized_secondary_domain,
+          role_domain: out.normalized_role_domain,
+        })
         .eq("id", id);
       if (upErr) {
         writeErrors++;

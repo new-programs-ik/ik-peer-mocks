@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
 import { interviewTypeLabel } from "../request/interview-types";
+import { domainDisplay } from "@/lib/domains";
 import { AvailabilityChips } from "../request/availability-chips";
 import { RequestActions } from "../request/request-actions";
 import { SuggestionsPanel } from "./suggestions-panel";
@@ -64,7 +65,7 @@ export function RequestCard({
   const expired = isOpen && days === 0;
   const anyBooked = slots.some((s) => s.status !== "open");
   const max = r.max_sessions ?? 1;
-  const secondary = [r.role_domain, r.level, r.target_company].filter(Boolean).join(" · ");
+  const secondary = [domainDisplay(r.role_domain), r.level, r.target_company].filter(Boolean).join(" · ");
 
   return (
     <Card className="overflow-hidden">

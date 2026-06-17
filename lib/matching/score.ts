@@ -4,7 +4,10 @@ import {
   candidateSeniority,
   seniorityIndex,
   normalizedOutput,
+  candidatePrimaryDomain,
+  candidateRoleDomain,
 } from "./types.ts";
+import { toCanonicalDomain, domainLabel } from "../domains/index.ts";
 
 // ---- Tunable weights (all in one place) ------------------------------------
 export const WEIGHTS = {
@@ -53,15 +56,17 @@ export function scoreCandidate(
   const reasons: string[] = [];
 
   // --- Domain alignment: primary and role scored independently; secondary = 0 ---
-  const rd = request.role_domain;
+  // Compare CANONICAL domain values on both sides (lib/domains) so the same
+  // domain always matches regardless of how it was originally written.
+  const rd = toCanonicalDomain(request.role_domain);
   if (rd) {
-    if (candidate.primary_domain === rd) {
+    if (candidatePrimaryDomain(candidate) === rd) {
       score += WEIGHTS.DOMAIN_PRIMARY;
-      reasons.push(`Same primary domain (${rd})`);
+      reasons.push(`Same primary domain (${domainLabel(rd)})`);
     }
-    if (candidate.role_domain === rd) {
+    if (candidateRoleDomain(candidate) === rd) {
       score += WEIGHTS.ROLE_MATCH;
-      reasons.push(`Same role domain (${rd})`);
+      reasons.push(`Same role domain (${domainLabel(rd)})`);
     }
   }
 

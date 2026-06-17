@@ -11,6 +11,7 @@ import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
 import { StartPicker } from "../request/start-picker";
+import { domainDisplay } from "@/lib/domains";
 
 export type BoardSlot = { id: string; start_time: string; end_time: string };
 export type BoardRequest = {
@@ -65,7 +66,7 @@ function overlapsInterval(startIso: string, endIso: string, busy: BusyInterval[]
 }
 
 function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; busy: BusyInterval[] }) {
-  const details = [request.role_domain, request.level].filter(Boolean).join("  ·  ");
+  const details = [domainDisplay(request.role_domain), request.level].filter(Boolean).join("  ·  ");
   const [selected, setSelected] = useState("");
   const [selectedStart, setSelectedStart] = useState("");
   const [state, setState] = useState<"idle" | "raising" | "raised" | "error">(

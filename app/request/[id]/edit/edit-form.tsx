@@ -18,8 +18,8 @@ import { updateRequestDetails, applyRequestSlotChanges } from "./actions";
 import { moderateRequestDescription } from "../../actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { DOMAINS } from "@/lib/domains";
 
-const DOMAINS = ["backend", "frontend", "fullstack", "data_ml", "mobile", "devops", "product", "other"];
 const LEVELS = [
   { value: "junior", label: "Junior" },
   { value: "mid", label: "Mid" },
@@ -210,7 +210,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         <label className="block text-sm font-medium">Role / domain</label>
         <select value={roleDomain} onChange={(e) => setRoleDomain(e.target.value)} className={`${selectClass} w-full`}>
           <option className={optionClass} value="">—</option>
-          {DOMAINS.map((d) => (<option key={d} className={optionClass} value={d}>{d}</option>))}
+          {DOMAINS.map((d) => (<option key={d.value} className={optionClass} value={d.value}>{d.label}</option>))}
         </select>
       </div>
 

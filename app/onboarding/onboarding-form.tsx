@@ -11,18 +11,15 @@ import {
 } from "../request/timezone";
 import { normalizeLinkedIn } from "./linkedin";
 import { saveProfile } from "./actions";
+import {
+  DOMAIN_VALUES,
+  domainLabel,
+  toCanonicalDomain,
+  canonicalOrOther,
+} from "@/lib/domains";
 
-// Fixed domain taxonomy — must match the importer (scripts/import-learners.ts).
-const DOMAINS = [
-  "backend",
-  "frontend",
-  "fullstack",
-  "data_ml",
-  "mobile",
-  "devops",
-  "product",
-  "other",
-];
+// Canonical primary-domain taxonomy values (labels rendered via domainLabel).
+const DOMAINS = DOMAIN_VALUES as readonly string[];
 
 // The learner fields this form reads/writes (plus id for the update filter and
 // the read-only email/cohort/status).
@@ -75,13 +72,15 @@ export default function OnboardingForm({
     language_skill: learner.language_skill === null ? "" : String(learner.language_skill),
     total_experience_years:
       learner.total_experience_years === null ? "" : String(learner.total_experience_years),
-    primary_domain: s(learner.primary_domain),
+    // Resolve any stored value (canonical OR legacy raw text) to a canonical
+    // value so the dropdown shows the right option and saving stays canonical.
+    primary_domain: learner.primary_domain ? canonicalOrOther(learner.primary_domain) : "",
     primary_domain_years:
       learner.primary_domain_years === null ? "" : String(learner.primary_domain_years),
-    secondary_domain: s(learner.secondary_domain),
-    role_domain: s(learner.role_domain),
+    secondary_domain: toCanonicalDomain(learner.secondary_domain) ?? "",
+    role_domain: toCanonicalDomain(learner.role_domain) ?? "",
     wants_switch: learner.wants_switch === true,
-    target_domain: s(learner.target_domain),
+    target_domain: toCanonicalDomain(learner.target_domain) ?? "",
     recent_company: s(learner.recent_company),
     recent_title: s(learner.recent_title),
     recent_level: s(learner.recent_level),
@@ -292,6 +291,7 @@ export default function OnboardingForm({
         value={form.primary_domain}
         set={set}
         options={DOMAINS}
+        labelFor={domainLabel}
         error={errors.primary_domain}
       />
       <NumberField
@@ -301,8 +301,8 @@ export default function OnboardingForm({
         set={set}
         error={errors.primary_domain_years}
       />
-      <SelectField label="Secondary domain" field="secondary_domain" value={form.secondary_domain} set={set} options={DOMAINS} allowBlank />
-      <SelectField label="Primary domain of recent role" field="role_domain" value={form.role_domain} set={set} options={DOMAINS} allowBlank />
+      <SelectField label="Secondary domain" field="secondary_domain" value={form.secondary_domain} set={set} options={DOMAINS} labelFor={domainLabel} allowBlank />
+      <SelectField label="Primary domain of recent role" field="role_domain" value={form.role_domain} set={set} options={DOMAINS} labelFor={domainLabel} allowBlank />
 
       <Field label="Interested in switching domains?">
         <label className="flex items-center gap-2 text-sm">
@@ -315,7 +315,7 @@ export default function OnboardingForm({
           Yes, I want to switch domains
         </label>
       </Field>
-      <SelectField label="Target domain (if switching)" field="target_domain" value={form.target_domain} set={set} options={DOMAINS} allowBlank />
+      <SelectField label="Target domain (if switching)" field="target_domain" value={form.target_domain} set={set} options={DOMAINS} labelFor={domainLabel} allowBlank />
 
       <Text label="Most recent company" field="recent_company" value={form.recent_company} set={set} />
       <Text label="Title at this company" field="recent_title" value={form.recent_title} set={set} />
@@ -427,16 +427,21 @@ function SelectField({
   options,
   error,
   allowBlank,
+  labelFor,
 }: {
   label: string;
   field: string;
   value: string;
   set: SetFn;
-  options: string[];
+  options: readonly string[];
   error?: string;
   allowBlank?: boolean;
+  // Optional value -> display label (e.g. canonical domain labels). Defaults to
+  // showing the value itself.
+  labelFor?: (v: string) => string;
 }) {
   const opts = value && !options.includes(value) ? [value, ...options] : options;
+  const show = labelFor ?? ((v: string) => v);
   return (
     <Field label={label} error={error}>
       <select value={value} onChange={(e) => set(field, e.target.value)} className={selectClass}>
@@ -453,7 +458,7 @@ function SelectField({
         )}
         {opts.map((o) => (
           <option key={o} className={optionClass} value={o}>
-            {o}
+            {show(o)}
           </option>
         ))}
       </select>

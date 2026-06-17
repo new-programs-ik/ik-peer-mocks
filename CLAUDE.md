@@ -833,13 +833,14 @@ This file is the *how we work together* layer on top of it.
   learners + the three real accounts only. No app/matching/consent/schema/env
   changes.
 - **Onboarding-agent batch runner (extended; staging normalization).** Extended
-  `scripts/run-onboarding-agent.ts` (REUSES `lib/agents/onboarding` + the v1
+  `scripts/run-onboarding-agent.ts` (REUSES `lib/agents/onboarding` + the
   prompt; no rebuild) to normalize the imported real learners' raw CSV profiles
   into the clean fields matching uses, in **resumable batches**. Default + `--limit N`
   process only `normalized_at IS NULL` learners oldest-first, so `--limit 100`
-  does the next 100 and re-running does the *next* 100; **`--all`** now does the
-  whole un-normalized remainder (the old re-process-everyone behavior moved to
-  **`--redo`**). Idempotent — normalized learners are never re-processed or
+  does the next 100 and re-running does the *next* 100; **`--all`** does the whole
+  un-normalized remainder; **`--redo`** ignores `normalized_at` and re-processes
+  EVERYONE (used to re-normalize the whole base onto a new taxonomy/prompt).
+  Idempotent — normalized learners are never re-processed or
   re-charged. **Resilience at scale:** each learner keeps the agent's
   validate→retry→deterministic-fallback (a messy profile falls back and is stored,
   final, so it can't crash the batch); a small **additive** extension to
@@ -858,4 +859,43 @@ This file is the *how we work together* layer on top of it.
   `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` + `OPENAI_API_KEY`
   (server-side only). Standalone; staging only; no app/matching/consent/schema/env
   changes (OPENAI_API_KEY stays local, not on Vercel).
+- **Canonical primary-domain taxonomy (system-wide).** Introduced a single
+  source of truth `lib/domains` exporting the canonical list (18 real domains +
+  `other`) as stable machine values + human labels, plus helpers `isValidDomain`,
+  `domainLabel`, `domainDisplay` (label for any canonical OR legacy raw value),
+  `toCanonicalDomain` (deterministic keyword map of raw text/titles/old taxonomy →
+  canonical, null if nothing fits; identity on an already-canonical value) and
+  `canonicalOrOther`. **No other hardcoded domain list remains anywhere** (the
+  onboarding form, both request forms, the dummy importer, the prompt, and the
+  old `prompts/onboarding-agent.v1` 8-value taxonomy are all superseded). **No
+  migration needed** — `learner.primary_domain/secondary_domain/role_domain/
+  target_domain` and `request.role_domain` are already `text`; we just store
+  canonical machine values. **Onboarding agent → canonical:** new prompt
+  `prompts/onboarding-agent.v2.ts` (built FROM lib/domains; `OnboardingOutputSchema`
+  domains are `z.enum(DOMAIN_VALUES)` — validated, never free text; "Other" only
+  when nothing fits; includes mapping guidance for common real values like
+  TPM/PM→technical_program_project_management, BI/Data Analyst→data_analysis_
+  business_analysis, ML/AI→ml_engineering, SRE→site_reliability_engineering,
+  Security→cyber_security, QA/Test→test_qa_engineering, Embedded→embedded, SWE→
+  backend/full-stack by context). `lib/agents/onboarding.ts` imports v2; its
+  deterministic fallback now maps via `canonicalOrOther`/`toCanonicalDomain`. The
+  **runner** (`run-onboarding-agent.ts`) writes the canonical primary/secondary/
+  role domains BACK to the learner columns (not just `normalized_profile`) and its
+  **`--redo`** flag re-normalizes ALL learners (incl. the ~100 already done under
+  the old scheme) onto the new vocabulary; resumable/cost-reporting behavior kept.
+  **Matching** (`lib/matching`): new `candidatePrimaryDomain`/`candidateRoleDomain`
+  read the canonical value (normalized_profile first, else `toCanonicalDomain` of
+  the raw column) and `score.ts` compares CANONICAL values on both sides
+  (request.role_domain run through `toCanonicalDomain` too) — so the same domain
+  always matches even for not-yet-normalized/legacy rows; **weighting unchanged**
+  (domain stays the highest-weighted signal), only the compared values are now
+  consistent. The AI matching input sends canonical **labels**; match `domain` is
+  the canonical value, labelled in the card. **Request form (create + edit)** and
+  the **onboarding/profile form** are now canonical-label dropdowns storing machine
+  values (stored values resolved to canonical on load; `saveProfile` coerces/
+  validates to canonical server-side). **Profile/admin/board/invitations/sessions/
+  matches displays** render `domainDisplay(...)` (canonical label, legacy values
+  resolved on read). Existing learners/requests with old/dummy domain values still
+  resolve via read-time `toCanonicalDomain` until the re-normalization run rewrites
+  their columns. No consent/booking/schema/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

@@ -29,6 +29,7 @@
 
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
+import { DOMAIN_VALUES, toCanonicalDomain } from "../lib/domains/index.ts";
 
 // ---------------------------------------------------------------------------
 // 1. Header -> column mapping. THE ONE PLACE TO EDIT when swapping in a real
@@ -59,68 +60,8 @@ const HEADER_TO_COLUMN: Record<string, string> = {
   "Formal training/education": "education",
 };
 
-// ---------------------------------------------------------------------------
-// 2. Fixed domain taxonomy + aliases. Free-text domains from the form are
-//    mapped onto this small, controlled vocabulary so matching is consistent.
-// ---------------------------------------------------------------------------
-const DOMAIN_TAXONOMY = [
-  "backend",
-  "frontend",
-  "fullstack",
-  "data_ml",
-  "mobile",
-  "devops",
-  "product",
-  "other",
-] as const;
-
-// lowercased free-text -> taxonomy key
-const DOMAIN_ALIASES: Record<string, string> = {
-  backend: "backend",
-  "back-end": "backend",
-  "back end": "backend",
-  "backend engineering": "backend",
-  "server-side": "backend",
-  "server side": "backend",
-  api: "backend",
-  frontend: "frontend",
-  "front-end": "frontend",
-  "front end": "frontend",
-  web: "frontend",
-  "web development": "frontend",
-  ui: "frontend",
-  fullstack: "fullstack",
-  "full-stack": "fullstack",
-  "full stack": "fullstack",
-  "data science": "data_ml",
-  "machine learning": "data_ml",
-  ml: "data_ml",
-  "data/ml": "data_ml",
-  "data ml": "data_ml",
-  "data engineering": "data_ml",
-  data: "data_ml",
-  ai: "data_ml",
-  "artificial intelligence": "data_ml",
-  mlops: "data_ml",
-  mobile: "mobile",
-  ios: "mobile",
-  android: "mobile",
-  "mobile engineering": "mobile",
-  "react native": "mobile",
-  flutter: "mobile",
-  devops: "devops",
-  sre: "devops",
-  "site reliability": "devops",
-  infrastructure: "devops",
-  infra: "devops",
-  "platform engineering": "devops",
-  platform: "devops",
-  cloud: "devops",
-  product: "product",
-  "product management": "product",
-  pm: "product",
-  "product manager": "product",
-};
+// Domain mapping reuses the single canonical taxonomy (lib/domains). No domain
+// list is defined here.
 
 // ---------------------------------------------------------------------------
 // 3. Timezone -> IANA mapping. Free-text labels become canonical IANA names;
@@ -192,10 +133,11 @@ function toList(v: string): string[] | null {
 
 const unmappedDomains = new Set<string>();
 function normalizeDomain(v: string): string | null {
-  const s = v.trim().toLowerCase();
+  const s = v.trim();
   if (s === "") return null;
-  if (DOMAIN_ALIASES[s]) return DOMAIN_ALIASES[s];
-  unmappedDomains.add(v.trim());
+  const canon = toCanonicalDomain(s);
+  if (canon) return canon;
+  unmappedDomains.add(s);
   return "other";
 }
 
@@ -418,7 +360,7 @@ async function main() {
       `Note: timezones kept as-is (not in TIMEZONE_ALIASES): ${[...unmappedTimezones].join(", ")}`,
     );
   }
-  console.log(`Taxonomy in use : ${DOMAIN_TAXONOMY.join(", ")}`);
+  console.log(`Taxonomy in use : ${DOMAIN_VALUES.join(", ")}`);
   console.log("Done.");
 }
 

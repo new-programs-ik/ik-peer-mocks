@@ -1,5 +1,7 @@
 // Shared types + small helpers for the matching engine (server/script-only).
 
+import { toCanonicalDomain, type DomainValue } from "../domains/index.ts";
+
 export type Learner = {
   id: string;
   full_name: string | null;
@@ -52,9 +54,13 @@ const SENIORITY_ORDER = ["junior", "mid", "senior", "staff_plus"];
 
 // Read the onboarding agent's normalized output. Handles BOTH the nested shape
 // we actually store ({ output: {...} }) and a flat shape, and missing data.
-export function normalizedOutput(
-  l: Learner,
-): { seniority?: string; specialties?: string[]; profile_summary?: string } {
+export function normalizedOutput(l: Learner): {
+  seniority?: string;
+  specialties?: string[];
+  profile_summary?: string;
+  primary_domain?: string;
+  role_domain?: string;
+} {
   const raw = l.normalized_profile as Record<string, unknown> | null;
   if (!raw || typeof raw !== "object") return {};
   const out = (raw.output as Record<string, unknown>) ?? raw;
@@ -64,7 +70,21 @@ export function normalizedOutput(
     : undefined;
   const profile_summary =
     typeof out.profile_summary === "string" ? out.profile_summary : undefined;
-  return { seniority, specialties, profile_summary };
+  const primary_domain =
+    typeof out.normalized_primary_domain === "string" ? out.normalized_primary_domain : undefined;
+  const role_domain =
+    typeof out.normalized_role_domain === "string" ? out.normalized_role_domain : undefined;
+  return { seniority, specialties, profile_summary, primary_domain, role_domain };
+}
+
+// The candidate's CANONICAL primary/role domain for matching: prefer the agent's
+// normalized output, fall back to mapping the raw column. Always canonical (or
+// null when nothing fits) so domains are compared like-for-like.
+export function candidatePrimaryDomain(l: Learner): DomainValue | null {
+  return toCanonicalDomain(normalizedOutput(l).primary_domain ?? l.primary_domain);
+}
+export function candidateRoleDomain(l: Learner): DomainValue | null {
+  return toCanonicalDomain(normalizedOutput(l).role_domain ?? l.role_domain);
 }
 
 // Fallback seniority bucket from years of experience.
