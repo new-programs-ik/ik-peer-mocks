@@ -44,7 +44,35 @@ export type NormalizeResult = {
   prompt_version: string;
   usage: Usage | null;
   output: OnboardingOutput;
+  // When source === "fallback", WHY the AI didn't produce a result:
+  //   "validation" = the model replied but the output failed parse/schema (or the
+  //                  request is malformed) — retrying won't help; the fallback is
+  //                  final and safe to store.
+  //   "transient"  = a rate-limit / network / server (429/5xx) glitch — the batch
+  //                  runner should back off and retry, and skip (not store) if it
+  //                  keeps failing, so a later re-run picks the learner up.
+  // null when source === "ai".
+  failure_kind: "transient" | "validation" | null;
 };
+
+// Classify a caught AI error so the batch runner can decide retry-vs-store.
+function classifyFailure(err: unknown): "transient" | "validation" {
+  const e = err as { status?: number; message?: string };
+  const status = typeof e?.status === "number" ? e.status : undefined;
+  const msg = (e?.message ?? String(err)).toLowerCase();
+  // 400/422 — this specific request won't succeed on retry → use the fallback.
+  if (status === 400 || status === 422) return "validation";
+  // 429 / 5xx (rate-limit, server) → transient. 401/403 (auth) are also routed
+  // here so the runner SKIPS rather than storing a bad fallback for everyone and
+  // its circuit-breaker can stop a doomed run.
+  if (status === 429 || status === 401 || status === 403 || (status !== undefined && status >= 500)) {
+    return "transient";
+  }
+  // Parse/schema failures bubble up from callStructured with this message.
+  if (msg.includes("callstructured failed after retry")) return "validation";
+  // Network-ish / unknown → transient (retryable; never permanently stored).
+  return "transient";
+}
 
 // Build the agent input from a learner row (LinkedIn fields preferred when
 // present; they're null for now, so this falls back to form data).
@@ -119,16 +147,19 @@ export async function normalizeLearner(learner: LearnerRow): Promise<NormalizeRe
       prompt_version: PROMPT_VERSION,
       usage,
       output: data,
+      failure_kind: null,
     };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.warn(`[onboarding] AI failed, using deterministic fallback: ${msg}`);
+    const failure_kind = classifyFailure(err);
+    console.warn(`[onboarding] AI failed (${failure_kind}), using deterministic fallback: ${msg}`);
     return {
       source: "fallback",
       model: null,
       prompt_version: PROMPT_VERSION,
       usage: null,
       output: deterministicFallback(learner),
+      failure_kind,
     };
   }
 }

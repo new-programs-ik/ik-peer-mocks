@@ -832,4 +832,30 @@ This file is the *how we work together* layer on top of it.
   `SUPABASE_SERVICE_ROLE_KEY`. After `--commit`, staging holds the real imported
   learners + the three real accounts only. No app/matching/consent/schema/env
   changes.
+- **Onboarding-agent batch runner (extended; staging normalization).** Extended
+  `scripts/run-onboarding-agent.ts` (REUSES `lib/agents/onboarding` + the v1
+  prompt; no rebuild) to normalize the imported real learners' raw CSV profiles
+  into the clean fields matching uses, in **resumable batches**. Default + `--limit N`
+  process only `normalized_at IS NULL` learners oldest-first, so `--limit 100`
+  does the next 100 and re-running does the *next* 100; **`--all`** now does the
+  whole un-normalized remainder (the old re-process-everyone behavior moved to
+  **`--redo`**). Idempotent — normalized learners are never re-processed or
+  re-charged. **Resilience at scale:** each learner keeps the agent's
+  validate→retry→deterministic-fallback (a messy profile falls back and is stored,
+  final, so it can't crash the batch); a small **additive** extension to
+  `lib/agents/onboarding.ts` (`NormalizeResult.failure_kind` + `classifyFailure`;
+  the lib is script-only, NOT used by the app) lets the runner tell a *messy-data*
+  fallback (store, final) from a *transient* API failure (429/5xx/network) — which
+  it **retries with exponential backoff + jitter** and, if still failing, **skips
+  (leaves un-normalized) and reports** so a later re-run retries it. Gentle pacing
+  between calls + a **circuit-breaker** (aborts after N consecutive failures,
+  saving progress) keep a big run under rate limits and stop a doomed run.
+  **Cost reporting:** clearly-labelled gpt-4o-mini pricing constants
+  (`USD_PER_1M_INPUT`/`OUTPUT`); the final summary prints input/output/total
+  tokens, estimated USD, a per-AI-success-learner token+cost average, the
+  remaining un-normalized count, and a finish-cost projection — so a 100-learner
+  test batch projects the full ~3,415 run. Reads STAGE
+  `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` + `OPENAI_API_KEY`
+  (server-side only). Standalone; staging only; no app/matching/consent/schema/env
+  changes (OPENAI_API_KEY stays local, not on Vercel).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
