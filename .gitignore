@@ -33,6 +33,10 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 
+# real onboarding import data + generated reports (contains PII incl. sensitive
+# fields — NEVER commit; the importer reads/writes these locally only)
+scripts/import/*.csv
+
 # vercel
 .vercel
 

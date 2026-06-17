@@ -775,4 +775,38 @@ This file is the *how we work together* layer on top of it.
   convenience: `/admin` routes/actions/fetches stay server-side gated exactly as
   Step 1 (a non-admin visiting `/admin` still gets a 404). No logic/migration/env
   changes.
+- **Phase-1 onboarding-CSV importer (staging).** Standalone CLI
+  `scripts/import/import-onboarding.ts` (run by hand; NOT wired into the app)
+  populates the STAGE `learner` table from the real onboarding export at
+  `scripts/import/onboarding.csv` (~4,021 rows, 50 cols, messy). Matches columns
+  by HEADER NAME (one editable `HEADER_TO_FIELD` map); reuses the shared geo
+  module (`app/request/timezone.ts` — `PILOT_TIMEZONES` + `countryForTimezone`).
+  Transforms: (1) dedups by normalized email, keeping the latest `Submitted At`;
+  (2) normalizes the many messy timezone spellings → the four pilot zones
+  (tolerant IST/India matcher incl. GMT+5:30 variants; Pacific/Eastern/Central;
+  Mountain + every other zone = out of scope); (3) resolves country → India / US
+  (explicit if it maps, else inferred from a supported timezone; the resolved
+  zone uniquely fixes the country; non-pilot country dropped; unplaceable
+  dropped); (4) maps the rest onto the existing learner schema keeping text/ranges
+  as-is where the column allows (domains stay RAW free-text for the later
+  Onboarding agent; "L5" kept). **Schema-forced exception:** the integer columns
+  `total_experience_years`/`primary_domain_years` get the range LOWER BOUND
+  ("7-10 years"→7, "20+"→20, None/Internships→0, "Rather not say"→null);
+  `language_skill` = leading 1–4. **Inclusion rule:** keep only a learner with a
+  resolved country+timezone AND a primary domain + ≥1 experience/role/skill
+  signal; else dropped. **NEVER imports** the sensitive bucket-(B) columns
+  (salary, US work auth, gender, race, veteran) or the internal LMS/system
+  columns — they aren't even read. New learners are created `status='unclaimed'`,
+  `consent_status='pending'`, `participation_mode='named'`, `suspended=false`,
+  normal cold-start matchability, `linkedin_url` set; existing rows (by email)
+  get only PROFILE fields refreshed — account state (status/consent/mode/
+  suspended/auth_user_id) is never clobbered. **Dry-run by default** (parse +
+  transform + print summary [total; dups collapsed; dropped-by-reason; final
+  count; country/timezone/top-domain distribution] + write a dropped-rows report
+  `onboarding-dropped.csv` and, when any, a `onboarding-conflicts.csv` of rows
+  whose stated country disagreed with the resolved timezone — kept, country set
+  from timezone); **`--commit`** upserts by email in batches (idempotent). Env
+  (STAGE, server-side only): `NEXT_PUBLIC_SUPABASE_URL` +
+  `SUPABASE_SERVICE_ROLE_KEY`. Onboarding agent + production import are later;
+  no app/matching/consent/schema/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
