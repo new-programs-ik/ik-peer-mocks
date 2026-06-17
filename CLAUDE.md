@@ -809,4 +809,27 @@ This file is the *how we work together* layer on top of it.
   (STAGE, server-side only): `NEXT_PUBLIC_SUPABASE_URL` +
   `SUPABASE_SERVICE_ROLE_KEY`. Onboarding agent + production import are later;
   no app/matching/consent/schema/env changes.
+- **Staging dummy cleanup.** Standalone CLI `scripts/import/remove-dummies.ts`
+  (run by hand; STAGE only) removes ONLY the original ~60 seed/dummy learners
+  while keeping all CSV-imported real learners. Dummies are identified SAFELY
+  from the seed email set read from `scripts/seed-data/dummy_learners.csv` (a
+  learner is a dummy only if their email is in that set) — never
+  "everything-except-a-keep-list"; if the seed file can't be found it STOPS
+  instead of guessing. Three real accounts are always excluded even if present in
+  the seed set: `new-programs@interviewkickstart.com`,
+  `adil.panwar@interviewkickstart.com`, `panwaradil@gmail.com`. Removal REUSES
+  the existing deletion logic's graceful unwind — the SECURITY DEFINER helper
+  `public._leaver_cleanup(p_leaver)` (0022) per dummy (frees slots, reopens the
+  other party's request, cancels invites) — then HARD-DELETES the dummy rows in
+  dependency-safe order (feedback → session → invitation → request[cascades
+  slot/request-invites/suggestions] → learner[cascades profile/reliability];
+  nullable audit/no-show pointers cleared first) so seed rows are physically
+  gone, not left as anonymized skeletons. Dry-run by default (lists exactly which
+  learners would go + per-table dependent counts + flags any session/invitation a
+  dummy shares with a real/protected account + confirms the protected three and
+  all non-seed learners are NOT in the delete set); `--commit` executes;
+  idempotent. Env (STAGE, server-side): `NEXT_PUBLIC_SUPABASE_URL` +
+  `SUPABASE_SERVICE_ROLE_KEY`. After `--commit`, staging holds the real imported
+  learners + the three real accounts only. No app/matching/consent/schema/env
+  changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
