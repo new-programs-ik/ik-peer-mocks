@@ -17,6 +17,7 @@ import {
   toCanonicalDomain,
   canonicalOrOther,
 } from "@/lib/domains";
+import { RequiredMark, RequiredNote } from "@/components/ui/field";
 
 // Canonical primary-domain taxonomy values (labels rendered via domainLabel).
 const DOMAINS = DOMAIN_VALUES as readonly string[];
@@ -208,6 +209,8 @@ export default function OnboardingForm({
         </p>
       )}
 
+      <RequiredNote />
+
       {/* Read-only, managed by IK */}
       <div className="rounded-md border border-black/[.08] bg-black/[.02] p-4 text-sm dark:border-white/[.12] dark:bg-white/[.03]">
         <p className="text-gray-500 dark:text-gray-400">Managed by IK (read-only):</p>
@@ -217,10 +220,10 @@ export default function OnboardingForm({
         </p>
       </div>
 
-      <Text label="Full name" field="full_name" value={form.full_name} set={set} error={errors.full_name} />
+      <Text label="Full name" field="full_name" value={form.full_name} set={set} error={errors.full_name} required />
 
-      <Field label="Country" error={errors.country}>
-        <select value={form.country} onChange={(e) => setCountry(e.target.value)} className={selectClass}>
+      <Field label="Country" error={errors.country} required>
+        <select value={form.country} onChange={(e) => setCountry(e.target.value)} aria-required className={selectClass}>
           <option className={optionClass} value="">Select…</option>
           {PILOT_COUNTRIES.map((c) => (
             <option key={c} className={optionClass} value={c}>{c}</option>
@@ -228,14 +231,14 @@ export default function OnboardingForm({
         </select>
       </Field>
 
-      <Field label="Timezone" error={errors.timezone}>
+      <Field label="Timezone" error={errors.timezone} required>
         {form.country === "India" ? (
           <div className="mt-1 rounded-md border border-black/[.15] bg-black/[.02] px-3 py-2 text-sm dark:border-white/[.2] dark:bg-white/[.03]">
             IST — India (Kolkata)
             <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">set automatically</span>
           </div>
         ) : form.country === "United States" ? (
-          <select value={form.timezone} onChange={(e) => set("timezone", e.target.value)} className={selectClass}>
+          <select value={form.timezone} onChange={(e) => set("timezone", e.target.value)} aria-required className={selectClass}>
             <option className={optionClass} value="">Select your US timezone…</option>
             {US_TIMEZONES.map((o) => (
               <option key={o.iana} className={optionClass} value={o.iana}>{o.label}</option>
@@ -252,6 +255,7 @@ export default function OnboardingForm({
         value={form.linkedin_url}
         set={set}
         error={errors.linkedin_url}
+        required
       />
 
       <SelectField
@@ -261,6 +265,7 @@ export default function OnboardingForm({
         set={set}
         options={LANGUAGES}
         error={errors.primary_language}
+        required
       />
 
       <Field label="Experience with primary language (1–4: beginner → expert)">
@@ -293,6 +298,7 @@ export default function OnboardingForm({
         options={DOMAINS}
         labelFor={domainLabel}
         error={errors.primary_domain}
+        required
       />
       <NumberField
         label="Years in primary domain"
@@ -354,15 +360,20 @@ const optionClass = "bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-1
 function Field({
   label,
   error,
+  required,
   children,
 }: {
   label: string;
   error?: string;
+  required?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium">{label}</label>
+      <label className="block text-sm font-medium">
+        {label}
+        {required && <RequiredMark />}
+      </label>
       {children}
       {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
     </div>
@@ -377,16 +388,24 @@ function Text({
   value,
   set,
   error,
+  required,
 }: {
   label: string;
   field: string;
   value: string;
   set: SetFn;
   error?: string;
+  required?: boolean;
 }) {
   return (
-    <Field label={label} error={error}>
-      <input type="text" value={value} onChange={(e) => set(field, e.target.value)} className={inputClass} />
+    <Field label={label} error={error} required={required}>
+      <input
+        type="text"
+        value={value}
+        onChange={(e) => set(field, e.target.value)}
+        aria-required={required || undefined}
+        className={inputClass}
+      />
     </Field>
   );
 }
@@ -428,6 +447,7 @@ function SelectField({
   error,
   allowBlank,
   labelFor,
+  required,
 }: {
   label: string;
   field: string;
@@ -439,12 +459,18 @@ function SelectField({
   // Optional value -> display label (e.g. canonical domain labels). Defaults to
   // showing the value itself.
   labelFor?: (v: string) => string;
+  required?: boolean;
 }) {
   const opts = value && !options.includes(value) ? [value, ...options] : options;
   const show = labelFor ?? ((v: string) => v);
   return (
-    <Field label={label} error={error}>
-      <select value={value} onChange={(e) => set(field, e.target.value)} className={selectClass}>
+    <Field label={label} error={error} required={required}>
+      <select
+        value={value}
+        onChange={(e) => set(field, e.target.value)}
+        aria-required={required || undefined}
+        className={selectClass}
+      >
         {allowBlank ? (
           <option className={optionClass} value="">
             —

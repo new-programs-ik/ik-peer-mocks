@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { resolveDispute } from "../actions";
+import { RequiredMark } from "@/components/ui/field";
 
 type Party = { id: string; name: string | null };
 
@@ -53,11 +54,14 @@ export function DisputeResolver({
             ? "Marks them the no-show and recomputes both learners' reliability (this applies the penalty)."
             : "Clears the dispute with no penalty and recomputes both learners' reliability."}
         </p>
-        <label className="mt-2 block text-xs font-medium text-subtle">Reason (required)</label>
+        <label className="mt-2 block text-xs font-medium text-subtle">
+          Reason<RequiredMark />
+        </label>
         <textarea
           rows={2}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
+          aria-required
           className="mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
         />
         <div className="mt-3 flex items-center gap-3">

@@ -102,10 +102,12 @@ export default function SignInButton() {
       </div>
 
       <form onSubmit={sendLink} className="space-y-2" noValidate>
-        <label htmlFor="signin-email" className="sr-only">Email address</label>
+        <label htmlFor="signin-email" className="sr-only">Email address (required)</label>
         <input
           id="signin-email"
           type="email"
+          required
+          aria-required
           autoComplete="email"
           inputMode="email"
           placeholder="you@example.com"

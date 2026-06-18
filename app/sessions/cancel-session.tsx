@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cancelSession } from "./actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { RequiredMark } from "@/components/ui/field";
 
 const REASONS: Record<string, string> = {
   reason_required: "Please add a short reason.",
@@ -56,12 +57,17 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
         Cancelling within 24 hours of the session may affect your reliability (once
         reliability scoring is live). Please add a short reason — the other person will see it.
       </p>
+      <label htmlFor="cancel-reason" className="mt-2 block text-xs font-medium text-subtle">
+        Reason<RequiredMark />
+      </label>
       <textarea
+        id="cancel-reason"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
         rows={2}
+        aria-required
         placeholder="e.g. Something came up at work"
-        className="mt-2 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+        className="mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
       />
       {status === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
       <div className="mt-3 flex items-center gap-3">

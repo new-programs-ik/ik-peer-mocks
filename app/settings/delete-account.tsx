@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/utils/supabase/client";
 import { deleteAccountAnonymize, eraseAccountFull } from "./actions";
+import { RequiredMark } from "@/components/ui/field";
 
 type Choice = "anonymize" | "erase";
 
@@ -132,14 +133,17 @@ function ConfirmStep({
   const ready = typed.trim().toUpperCase() === CONFIRM_WORD;
   return (
     <div className="mt-3">
-      <label className="text-xs font-medium text-muted">
+      <label htmlFor="delete-confirm" className="text-xs font-medium text-muted">
         Type <span className="font-semibold text-danger">{CONFIRM_WORD}</span> to confirm
+        <RequiredMark />
       </label>
       <input
+        id="delete-confirm"
         type="text"
         value={typed}
         onChange={(e) => setTyped(e.target.value)}
         autoComplete="off"
+        aria-required
         className="mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
       />
       <div className="mt-3 flex items-center gap-3">

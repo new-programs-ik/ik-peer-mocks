@@ -56,6 +56,9 @@ export function AdminManager({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            required
+            aria-required
+            aria-label="Email to grant admin (required)"
             placeholder="person@example.com"
             className="h-9 w-64 rounded-lg border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
           />

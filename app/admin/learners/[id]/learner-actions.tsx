@@ -11,6 +11,7 @@ import {
   adminCancelSession,
   type AdminMgmtResult,
 } from "../../actions";
+import { RequiredMark } from "@/components/ui/field";
 
 const FIELD =
   "mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
@@ -100,8 +101,10 @@ export function LearnerActions({
               {name} will be blocked from all participating actions (they can still log in), and their
               upcoming scheduled sessions will be cancelled and partners notified.
             </p>
-            <label className="mt-3 block text-xs font-medium text-subtle">Reason (required)</label>
-            <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className={FIELD} />
+            <label className="mt-3 block text-xs font-medium text-subtle">
+              Reason<RequiredMark />
+            </label>
+            <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} aria-required className={FIELD} />
             <div className="mt-3 flex items-center gap-3">
               <Button variant="primary" size="sm" disabled={busy || !reason.trim()} onClick={() => run(suspendUser(learnerId, reason))}>
                 {busy ? "Working…" : "Suspend"}
@@ -146,12 +149,15 @@ export function LearnerActions({
                 ? "Scrubs name/email/profile; keeps a blank “Former member” placeholder so partners’ past records stay intact."
                 : "Everything above, plus deletes their profile/reliability and scrubs their requests; shared data is anonymised where a hard delete would break others."}
             </p>
-            <label className="mt-3 block text-xs font-medium text-subtle">Reason (required)</label>
-            <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} className={FIELD} />
+            <label className="mt-3 block text-xs font-medium text-subtle">
+              Reason<RequiredMark />
+            </label>
+            <textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} aria-required className={FIELD} />
             <label className="mt-2 block text-xs font-medium text-subtle">
               Type <span className="font-semibold text-danger">REMOVE</span> to confirm
+              <RequiredMark />
             </label>
-            <input value={confirmWord} onChange={(e) => setConfirmWord(e.target.value)} className={FIELD} />
+            <input value={confirmWord} onChange={(e) => setConfirmWord(e.target.value)} aria-required className={FIELD} />
             <div className="mt-3 flex items-center gap-3">
               <button
                 type="button"
@@ -212,6 +218,8 @@ function SessionCancelRow({
             rows={2}
             value={reason}
             onChange={(e) => setReason(e.target.value)}
+            aria-required
+            aria-label="Reason (required)"
             placeholder="Reason (required) — both participants are notified"
             className={FIELD}
           />

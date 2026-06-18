@@ -898,4 +898,31 @@ This file is the *how we work together* layer on top of it.
   resolved on read). Existing learners/requests with old/dummy domain values still
   resolve via read-time `toCanonicalDomain` until the re-normalization run rewrites
   their columns. No consent/booking/schema/env changes.
+- **Required-field markers (app-wide, UI-only).** Required form fields now show a
+  red asterisk on the label + a subtle "* indicates required" note near the top of
+  multi-field forms, via shared design-system components `components/ui/field.tsx`
+  (`RequiredMark`, `RequiredNote`, `FieldLabel`) — defined once, reused everywhere
+  (no per-form hand-rolled asterisks). **Accessibility (not color-only):** required
+  inputs carry `aria-required` (and `required` where applicable); the asterisk is
+  `aria-hidden` so screen readers learn required status from the input, not the
+  glyph. Markers reflect ACTUAL validation — audited per form; optional fields are
+  left unmarked. **Marked:** Onboarding (full name, country, timezone, LinkedIn,
+  primary language, primary domain — its local Field/Text/SelectField gained a
+  `required` prop); Request create + edit (topic, interview types, availability —
+  NOT role/domain, level, target company, description, sessions, which are
+  optional); Feedback (rating only — the four written fields are optional); Cancel
+  session (reason — added a real label); Delete account (type-DELETE confirm);
+  Sign-in email (sr-only label, so `required`/`aria-required` only, no visible
+  asterisk); Admin grant-admin email, dispute reason, suspend/remove reason +
+  type-REMOVE. **Discrepancies found (validation unchanged, marked per real
+  status):** the request forms' role/domain + level are optional (not required as
+  one might assume); feedback written fields are optional (only the rating blocks);
+  the report-outcome note is optional (dropped if flagged) so it is NOT marked.
+  **Deliberately not asterisked (selection/choice flows with no labeled required
+  text field; button-gating already enforces):** reschedule + reconfirm (pick a
+  slot/start), the consent screen's conditional Code-of-Conduct checkbox, the
+  privacy participation toggle, and per-window availability sub-pickers (the
+  Availability group label carries the asterisk instead). Single-field inline
+  confirmations show the asterisk without the redundant top note. No logic, data,
+  validation, schema, or env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

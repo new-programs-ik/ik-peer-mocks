@@ -19,6 +19,7 @@ import { moderateRequestDescription } from "../../actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { DOMAINS } from "@/lib/domains";
+import { RequiredMark, RequiredNote } from "@/components/ui/field";
 
 const LEVELS = [
   { value: "junior", label: "Junior" },
@@ -195,9 +196,13 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         </p>
       )}
 
+      <RequiredNote />
+
       <div>
-        <label className="block text-sm font-medium">What do you want to practice?</label>
-        <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} className={`${inputClass} w-full`} />
+        <label className="block text-sm font-medium">
+          What do you want to practice?<RequiredMark />
+        </label>
+        <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} aria-required className={`${inputClass} w-full`} />
         {errors.topic && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.topic}</p>}
       </div>
 
@@ -228,7 +233,9 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
       </div>
 
       <fieldset>
-        <legend className="text-sm font-medium">Interview types (choose at least one)</legend>
+        <legend className="text-sm font-medium">
+          Interview types (choose at least one)<RequiredMark />
+        </legend>
         <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {INTERVIEW_TYPES.map((it) => (
             <label key={it.value} className="flex items-center gap-2 text-sm">
@@ -242,7 +249,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">
-          Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows, each ≥ {MIN_MINUTES} min)
+          Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows, each ≥ {MIN_MINUTES} min)<RequiredMark />
         </label>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Times are in your timezone: <span className="font-medium">{friendlyTz(tz)}</span> ({tz})

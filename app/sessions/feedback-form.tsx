@@ -8,6 +8,7 @@ import { cn } from "@/components/ui/cn";
 import { submitFeedback } from "./actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { RequiredMark, RequiredNote } from "@/components/ui/field";
 
 const FIELD =
   "w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
@@ -63,9 +64,13 @@ export function FeedbackForm({ sessionId, peerName }: { sessionId: string; peerN
         They&apos;ll see your rating and the feedback. Be specific and kind.
       </p>
 
+      <RequiredNote className="mt-3" />
+
       <div className="mt-4">
-        <label className="text-xs font-medium text-subtle">Overall rating</label>
-        <div className="mt-1.5 flex gap-2" role="radiogroup" aria-label="Overall rating">
+        <label className="text-xs font-medium text-subtle">
+          Overall rating<RequiredMark />
+        </label>
+        <div className="mt-1.5 flex gap-2" role="radiogroup" aria-label="Overall rating" aria-required>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
