@@ -925,4 +925,19 @@ This file is the *how we work together* layer on top of it.
   Availability group label carries the asterisk instead). Single-field inline
   confirmations show the asterisk without the redundant top note. No logic, data,
   validation, schema, or env changes.
+- **Availability windows: minimum 1 (was 3), up to 5.** `MIN_WINDOWS` in
+  `app/request/availability.ts` is now **1** (max stays 5). A request is valid
+  with a single window; the create form starts with ONE empty window (was three);
+  the shared `AvailabilityWindows` picker (already prop-driven by
+  `minWindows`/`maxWindows`) shows "+ Add another window" until 5 and allows
+  removing down to 1 (never 0). Both forms' helper labels now read "Availability —
+  add at least one window (up to 5)…" and availability stays a REQUIRED field
+  (asterisk kept; ≥1 enforced). Server-side: the edit path's SECURITY DEFINER
+  `apply_request_slot_changes` count check changed 3→1 via migration
+  `0026_min_one_window.sql` (re-creates the 0018 function verbatim except
+  `v_n < 1 or v_n > 5`); the create path inserts slots client-side under RLS and
+  is gated by the form. **Per-window rules unchanged** (≥90 min, end>start,
+  future, 15-min increments). **Independent of `max_sessions`** (1–3): window
+  count (1–5) and session cap are separate; "one window = one booking" unchanged.
+  Existing 3-window requests are unaffected. (Apply migration 0026 to stage.)
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

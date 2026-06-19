@@ -1,6 +1,6 @@
 // Shared availability helpers used by the create and edit request forms.
 
-export const MIN_WINDOWS = 3;
+export const MIN_WINDOWS = 1; // at least one availability window is required
 export const MAX_WINDOWS = 5;
 export const MIN_MINUTES = 90; // an availability window must fit a 90-min session
 export const SESSION_MINUTES = 90; // a booked session is a fixed 90 minutes

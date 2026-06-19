@@ -249,7 +249,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">
-          Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows, each ≥ {MIN_MINUTES} min)<RequiredMark />
+          Availability — add at least one window (up to {MAX_WINDOWS}), each ≥ {MIN_MINUTES} min<RequiredMark />
         </label>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Times are in your timezone: <span className="font-medium">{friendlyTz(tz)}</span> ({tz})

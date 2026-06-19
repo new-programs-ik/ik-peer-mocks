@@ -56,7 +56,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
   const [maxSessions, setMaxSessions] = useState("1");
   const [types, setTypes] = useState<string[]>([]);
   const [crossCountry, setCrossCountry] = useState(false);
-  const [windows, setWindows] = useState<Window[]>([emptyWindow(), emptyWindow(), emptyWindow()]);
+  const [windows, setWindows] = useState<Window[]>([emptyWindow()]);
 
   const [errors, setErrors] = useState<{
     topic?: string;
@@ -285,7 +285,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">
-          Availability ({MIN_WINDOWS}–{MAX_WINDOWS} windows, each ≥ {MIN_MINUTES} min)<RequiredMark />
+          Availability — add at least one window (up to {MAX_WINDOWS}), each ≥ {MIN_MINUTES} min<RequiredMark />
         </label>
         <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
           Times are in your timezone:{" "}
