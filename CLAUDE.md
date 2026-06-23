@@ -940,4 +940,22 @@ This file is the *how we work together* layer on top of it.
   future, 15-min increments). **Independent of `max_sessions`** (1–3): window
   count (1–5) and session cap are separate; "one window = one booking" unchanged.
   Existing 3-window requests are unaffected. (Apply migration 0026 to stage.)
+- **Production schema cutover script.** `scripts/cutover/production_schema_all.sql`
+  concatenates ALL 26 migrations (0001..0026) in strict numerical order — SQL
+  verbatim, only traceable `-- ===== NNNN_name.sql =====` headers added — for
+  one-shot application to the fresh PRODUCTION Supabase project via the dashboard
+  SQL editor. Verified each migration body appears verbatim and in order.
+  **Prereqs:** run in a Supabase project (tables FK `auth.users`); enable
+  **pg_cron** first (REQUIRED — 0019 calls `cron.schedule`/`unschedule`; the
+  unschedule is wrapped in `do/exception` so it's safe on an empty DB); keep
+  **pg_net** enabled per the brief though no migration references it;
+  `gen_random_uuid()` is core (no extension). Run the whole file once (editor wraps
+  it in a transaction → all-or-nothing). **Data:** the ONLY apply-time write is
+  0024's idempotent REAL bootstrap admin (`new-programs@interviewkickstart.com`);
+  NO dummy seed/removal is included (production gets real data via the importer
+  later). In-function DELETEs (0022/0025) + one-time data-fix UPDATEs are no-ops on
+  an empty DB. Superseded functions (e.g. `apply_request_slot_changes`
+  0014→0018→0026) end on their latest definition — same end state as staging.
+  It's a one-shot cutover (creates tables/columns), not re-runnable on an
+  already-applied DB. No app/env changes; nothing was run.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
