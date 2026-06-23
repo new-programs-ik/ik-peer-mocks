@@ -8,16 +8,18 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-const RELIABILITY_TIERS = ["Excellent", "Good", "Mixed", "Low", "New"] as const;
-export type Tier = (typeof RELIABILITY_TIERS)[number];
+export type Tier = "Excellent" | "Good" | "Mixed" | "Low" | "New";
 
+// True row count via a COUNT query (head: true → no rows fetched, just the
+// count). Uses "*" so it works on every table regardless of its PK column name
+// (e.g. reliability is keyed by learner_id, with no "id" column).
 async function countWhere(
   admin: Admin,
   table: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   build: (q: any) => any,
 ): Promise<number> {
-  const base = admin.from(table).select("id", { count: "exact", head: true });
+  const base = admin.from(table).select("*", { count: "exact", head: true });
   const { count } = await build(base);
   return count ?? 0;
 }
@@ -48,54 +50,74 @@ export type DashboardData = {
 
 export async function getDashboardData(): Promise<DashboardData> {
   const admin = createAdminClient();
+  const now = new Date().toISOString();
 
-  const [{ data: learners }, { data: requests }, { data: rel }] = await Promise.all([
-    admin.from("learner").select("id, participation_mode, deleted_at"),
-    admin.from("request").select("status, expires_at"),
-    admin.from("reliability").select("learner_id, tier"),
+  // Every headline number is a TRUE COUNT query (count: exact, head: true) — not
+  // the length of a row fetch, which PostgREST silently caps at 1000. Derived
+  // buckets (named, open, New tier) are computed from these counts.
+  const [
+    learnerTotal,
+    learnerAnon,
+    learnerNone,
+    reqTotal,
+    reqOpenStatus,
+    reqExpired,
+    relExcellent,
+    relGood,
+    relMixed,
+    relLow,
+    scheduled,
+    completed,
+    cancelled,
+    no_show,
+    invitations,
+    handraises,
+    feedbackTotal,
+    disputes,
+  ] = await Promise.all([
+    countWhere(admin, "learner", (q) => q),
+    countWhere(admin, "learner", (q) => q.eq("participation_mode", "anonymous")),
+    countWhere(admin, "learner", (q) => q.eq("participation_mode", "none")),
+    countWhere(admin, "request", (q) => q),
+    countWhere(admin, "request", (q) => q.eq("status", "open")),
+    countWhere(admin, "request", (q) => q.eq("status", "open").lt("expires_at", now)),
+    countWhere(admin, "reliability", (q) => q.eq("tier", "Excellent")),
+    countWhere(admin, "reliability", (q) => q.eq("tier", "Good")),
+    countWhere(admin, "reliability", (q) => q.eq("tier", "Mixed")),
+    countWhere(admin, "reliability", (q) => q.eq("tier", "Low")),
+    countWhere(admin, "session", (q) => q.eq("status", "scheduled")),
+    countWhere(admin, "session", (q) => q.eq("status", "completed")),
+    countWhere(admin, "session", (q) => q.eq("status", "cancelled")),
+    countWhere(admin, "session", (q) => q.eq("status", "no_show")),
+    countWhere(admin, "invitation", (q) => q.eq("status", "pending").eq("origin", "requester_invite")),
+    countWhere(admin, "invitation", (q) => q.eq("status", "pending").eq("origin", "volunteer_handraise")),
+    countWhere(admin, "feedback", (q) => q),
+    countWhere(admin, "session", (q) => q.eq("outcome_disputed", true)),
   ]);
 
-  const lrows = (learners as Array<{ id: string; participation_mode: string | null; deleted_at: string | null }> | null) ?? [];
-  const learnerCounts = { total: lrows.length, named: 0, anonymous: 0, none: 0 };
-  for (const l of lrows) {
-    if (l.participation_mode === "anonymous") learnerCounts.anonymous++;
-    else if (l.participation_mode === "none") learnerCounts.none++;
-    else learnerCounts.named++;
-  }
+  // named = everyone who isn't anonymous or 'none' (covers 'named' + null).
+  const learnerCounts = {
+    total: learnerTotal,
+    named: learnerTotal - learnerAnon - learnerNone,
+    anonymous: learnerAnon,
+    none: learnerNone,
+  };
 
-  const rrows = (requests as Array<{ status: string | null; expires_at: string | null }> | null) ?? [];
-  const now = Date.now();
-  const reqCounts = { open: 0, closed: 0, expired: 0 };
-  for (const r of rrows) {
-    if (r.status === "open") {
-      if (r.expires_at && new Date(r.expires_at).getTime() < now) reqCounts.expired++;
-      else reqCounts.open++;
-    } else {
-      reqCounts.closed++;
-    }
-  }
+  // open status splits into still-open vs expired by expires_at; closed = the rest.
+  const reqCounts = {
+    open: reqOpenStatus - reqExpired,
+    closed: reqTotal - reqOpenStatus,
+    expired: reqExpired,
+  };
 
-  const tierByLearner = new Map<string, string | null>();
-  for (const r of (rel as Array<{ learner_id: string; tier: string | null }> | null) ?? []) {
-    tierByLearner.set(r.learner_id, r.tier);
-  }
-  const reliability: Record<Tier, number> = { Excellent: 0, Good: 0, Mixed: 0, Low: 0, New: 0 };
-  for (const l of lrows) {
-    const t = (tierByLearner.get(l.id) as Tier | undefined) ?? "New";
-    reliability[RELIABILITY_TIERS.includes(t) ? t : "New"]++;
-  }
-
-  const [scheduled, completed, cancelled, no_show, invitations, handraises, feedbackTotal, disputes] =
-    await Promise.all([
-      countWhere(admin, "session", (q) => q.eq("status", "scheduled")),
-      countWhere(admin, "session", (q) => q.eq("status", "completed")),
-      countWhere(admin, "session", (q) => q.eq("status", "cancelled")),
-      countWhere(admin, "session", (q) => q.eq("status", "no_show")),
-      countWhere(admin, "invitation", (q) => q.eq("status", "pending").eq("origin", "requester_invite")),
-      countWhere(admin, "invitation", (q) => q.eq("status", "pending").eq("origin", "volunteer_handraise")),
-      countWhere(admin, "feedback", (q) => q),
-      countWhere(admin, "session", (q) => q.eq("outcome_disputed", true)),
-    ]);
+  // Learners with no reliability row (or tier null/'New') all fall into "New".
+  const reliability: Record<Tier, number> = {
+    Excellent: relExcellent,
+    Good: relGood,
+    Mixed: relMixed,
+    Low: relLow,
+    New: learnerTotal - (relExcellent + relGood + relMixed + relLow),
+  };
 
   return {
     learners: learnerCounts,
@@ -220,36 +242,78 @@ export type DirectoryRow = {
   sessions: number;
 };
 
-export async function listLearners(q?: string): Promise<DirectoryRow[]> {
+export const DIRECTORY_PAGE_SIZE = 50;
+
+export type DirectoryPage = {
+  rows: DirectoryRow[];
+  total: number; // true count across the FULL (filtered) set
+  page: number; // 1-based
+  pageSize: number;
+  pageCount: number;
+};
+
+// Paginated, server-side-searched learner directory. Search (name/email) and the
+// total count run against the WHOLE table; only one page of rows is fetched, so
+// an admin can reach any learner without loading 3,000+ rows at once.
+export async function listLearners(opts?: {
+  q?: string;
+  page?: number;
+  pageSize?: number;
+}): Promise<DirectoryPage> {
   const admin = createAdminClient();
+  const pageSize = Math.min(Math.max(opts?.pageSize ?? DIRECTORY_PAGE_SIZE, 1), 200);
+  const page = Math.max(opts?.page ?? 1, 1);
+  const from = (page - 1) * pageSize;
+  const to = from + pageSize - 1;
+  const term = (opts?.q ?? "").trim();
+
+  // count: "exact" gives the true filtered total (for page math) even though we
+  // fetch only this page's rows via .range().
   let query = admin
     .from("learner")
     .select(
       "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url",
+      { count: "exact" },
     )
     .order("full_name", { ascending: true })
-    .limit(500);
-  const term = (q ?? "").trim();
+    .range(from, to);
   if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
-  const { data } = await query;
+  const { data, count } = await query;
   const rows = (data as Array<Omit<DirectoryRow, "tier" | "sessions">> | null) ?? [];
+  const total = count ?? 0;
 
+  // Reliability tier + completed-session count ONLY for this page's learners.
   const ids = rows.map((r) => r.id);
-  const [{ data: rel }, { data: sess }] = await Promise.all([
-    admin.from("reliability").select("learner_id, tier").in("learner_id", ids),
-    admin.from("session").select("requester_learner_id, partner_learner_id").eq("status", "completed"),
-  ]);
+  const idList = ids.join(",");
+  const [{ data: rel }, { data: sess }] =
+    ids.length === 0
+      ? [{ data: [] }, { data: [] }]
+      : await Promise.all([
+          admin.from("reliability").select("learner_id, tier").in("learner_id", ids),
+          admin
+            .from("session")
+            .select("requester_learner_id, partner_learner_id")
+            .eq("status", "completed")
+            .or(`requester_learner_id.in.(${idList}),partner_learner_id.in.(${idList})`),
+        ]);
   const tier = new Map((rel as Array<{ learner_id: string; tier: string | null }> | null ?? []).map((r) => [r.learner_id, r.tier]));
   const sessionCount = new Map<string, number>();
   for (const s of (sess as Array<{ requester_learner_id: string; partner_learner_id: string }> | null) ?? []) {
     sessionCount.set(s.requester_learner_id, (sessionCount.get(s.requester_learner_id) ?? 0) + 1);
     sessionCount.set(s.partner_learner_id, (sessionCount.get(s.partner_learner_id) ?? 0) + 1);
   }
-  return rows.map((r) => ({
-    ...r,
-    tier: tier.get(r.id) ?? null,
-    sessions: sessionCount.get(r.id) ?? 0,
-  }));
+
+  return {
+    rows: rows.map((r) => ({
+      ...r,
+      tier: tier.get(r.id) ?? null,
+      sessions: sessionCount.get(r.id) ?? 0,
+    })),
+    total,
+    page,
+    pageSize,
+    pageCount: Math.max(1, Math.ceil(total / pageSize)),
+  };
 }
 
 export type LearnerDetail = {

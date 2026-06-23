@@ -7,13 +7,20 @@ import { domainDisplay } from "@/lib/domains";
 export default async function AdminLearners({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; page?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, page: pageParam } = await searchParams;
   const ctx = await requireAdmin();
-  await logAdmin(ctx.learnerId, "view_directory", { detail: { q: q ?? null } });
+  const page = Math.max(Number.parseInt(pageParam ?? "1", 10) || 1, 1);
+  await logAdmin(ctx.learnerId, "view_directory", { detail: { q: q ?? null, page } });
 
-  const rows = await listLearners(q);
+  const { rows, total, pageSize, pageCount } = await listLearners({ q, page });
+  const safePage = Math.min(page, pageCount);
+  const from = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
+  const to = Math.min(safePage * pageSize, total);
+  const term = (q ?? "").trim();
+  const pageHref = (p: number) =>
+    `/admin/learners?${new URLSearchParams({ ...(term ? { q: term } : {}), page: String(p) }).toString()}`;
 
   return (
     <div className="space-y-5">
@@ -21,11 +28,14 @@ export default async function AdminLearners({
         <div>
           <h1 className="text-xl font-semibold text-foreground">Learner directory</h1>
           <p className="mt-1 text-sm text-muted">
-            {rows.length} learner{rows.length === 1 ? "" : "s"}. Admins see real identities, including
-            anonymous-mode learners.
+            {total.toLocaleString()} learner{total === 1 ? "" : "s"}
+            {term ? " match" : ""}
+            {total > 0 ? ` · showing ${from.toLocaleString()}–${to.toLocaleString()}` : ""}. Admins see
+            real identities, including anonymous-mode learners.
           </p>
         </div>
         <form method="get" className="flex items-center gap-2">
+          {/* New search resets to page 1 (no page field submitted). */}
           <input
             type="search"
             name="q"
@@ -99,6 +109,38 @@ export default async function AdminLearners({
           </tbody>
         </table>
       </div>
+
+      {pageCount > 1 && (
+        <nav className="flex items-center justify-between gap-3" aria-label="Directory pagination">
+          {safePage > 1 ? (
+            <Link
+              href={pageHref(safePage - 1)}
+              className="h-9 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-foreground hover:bg-surface-muted inline-flex items-center"
+            >
+              ← Previous
+            </Link>
+          ) : (
+            <span className="h-9 rounded-lg border border-border bg-surface px-3 text-sm text-subtle inline-flex items-center opacity-50">
+              ← Previous
+            </span>
+          )}
+          <span className="text-sm text-muted">
+            Page {safePage.toLocaleString()} of {pageCount.toLocaleString()}
+          </span>
+          {safePage < pageCount ? (
+            <Link
+              href={pageHref(safePage + 1)}
+              className="h-9 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-foreground hover:bg-surface-muted inline-flex items-center"
+            >
+              Next →
+            </Link>
+          ) : (
+            <span className="h-9 rounded-lg border border-border bg-surface px-3 text-sm text-subtle inline-flex items-center opacity-50">
+              Next →
+            </span>
+          )}
+        </nav>
+      )}
     </div>
   );
 }

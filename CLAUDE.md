@@ -958,4 +958,23 @@ This file is the *how we work together* layer on top of it.
   0014→0018→0026) end on their latest definition — same end state as staging.
   It's a one-shot cutover (creates tables/columns), not re-runnable on an
   already-applied DB. No app/env changes; nothing was run.
+- **Admin dashboard scale fix (1,000-row cap).** The admin views silently capped
+  at PostgREST's default 1,000-row fetch, so the dashboard showed ~1,000 learners
+  for a ~3,415-row DB. Fixed in `lib/admin/data.ts` (admin-only; no data/migration/
+  matching/booking/consent/env changes). **Dashboard headline counts** now come
+  from TRUE `count: 'exact', head: true` queries instead of `rows.length` of a
+  capped fetch: learner total + participation breakdown (anonymous/none counted,
+  named = total − those), request open/closed/expired (open-status split by
+  `expires_at`), and the reliability-tier distribution (per-tier counts; New =
+  total − the four scored tiers). `countWhere` now selects `*` (works on
+  `reliability`, which has no `id` column). Session/invitation/feedback counts
+  already used real counts (unchanged). **Learner directory** (`listLearners` +
+  `/admin/learners`) is now PAGINATED (`DIRECTORY_PAGE_SIZE`=50, `.range()` per
+  page) with a true filtered `count: 'exact'` total and URL-driven Prev/Next
+  (`?q=&page=`); search (name/email ilike) runs server-side across the FULL set
+  (and feeds the count), so any learner is reachable — not just the first 1,000.
+  Per-page reliability tier + completed-session counts are scoped to the page's
+  learner ids (no full-table fetch). Recent-activity (12), moderation log (100),
+  and disputed-sessions lists are intentional recent/rare views, left as-is. Admin
+  gate, audit logging, and Step 1/2 functionality unchanged.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
