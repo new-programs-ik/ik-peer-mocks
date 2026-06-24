@@ -977,4 +977,23 @@ This file is the *how we work together* layer on top of it.
   learner ids (no full-table fetch). Recent-activity (12), moderation log (100),
   and disputed-sessions lists are intentional recent/rare views, left as-is. Admin
   gate, audit logging, and Step 1/2 functionality unchanged.
+- **Repo hygiene pass (safe/additive only).** Added a proper `README.md`
+  (overview, stack, architecture pointer to the brief, prerequisites, the required
+  env vars by NAME with the local/staging/production split + `.env.production.local`
+  convention, run/deploy/migrations, staging-vs-production, admin panel + protected
+  first admin, and a SAFETY section) and `scripts/README.md` documenting every
+  operational script (importer, onboarding-agent runner, dummy removal, legacy
+  one-time fixes, matching harness, cutover SQL) with the dry-run/`--commit`
+  convention and which env file to use. Hardened `.gitignore`: `.env*` with a
+  `!.env.example` negation, `scripts/import/*.csv` + `scripts/seed-data/*.csv`,
+  more OS files, and local credential patterns (`*.key`/`*.p12`/`*.pfx`/
+  `*-credentials.json`); added a values-free `.env.example`. **Secret/PII scan
+  (working tree + full git history): CLEAN** — no env file, real onboarding CSV,
+  report, or key value was ever committed (history only contains the WORD
+  "service_role" in docs/comments + the env-var name); local `.env.local`/
+  `.env.production.local`/onboarding CSV/reports exist on disk but are correctly
+  ignored. Only tracked data file is the fabricated `scripts/seed-data/
+  dummy_learners.csv` (not sensitive; left tracked, reported as optional clutter).
+  No source files moved/renamed/deleted; nothing untracked (no sensitive tracked
+  files existed); app behavior unchanged.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

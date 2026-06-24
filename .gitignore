@@ -20,9 +20,18 @@
 # production
 /build
 
-# misc
+# misc / OS files
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# local credentials / keys (never commit — values live only in env files)
 *.pem
+*.key
+*.p12
+*.pfx
+*-credentials.json
+*.serviceaccount.json
 
 # debug
 npm-debug.log*
@@ -30,12 +39,17 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files — NEVER commit (.env.local, .env.production.local, etc.).
+# .env.example is the ONLY committed env file (names only, no secrets).
 .env*
+!.env.example
 
 # real onboarding import data + generated reports (contains PII incl. sensitive
 # fields — NEVER commit; the importer reads/writes these locally only)
 scripts/import/*.csv
+
+# seed / dummy data CSVs (fabricated, but kept out of the repo as hygiene)
+scripts/seed-data/*.csv
 
 # vercel
 .vercel
