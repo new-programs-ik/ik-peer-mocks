@@ -63,7 +63,11 @@ export function RequestCard({
   const isOpen = r.status === "open";
   const days = expiresDays(r.expires_at);
   const expired = isOpen && days === 0;
-  const anyBooked = slots.some((s) => s.status !== "open");
+  // A window is 'open' (bookable), 'booked' (has a session) or 'closed' (replaced
+  // by a time edit, or left over when the request filled). Show only live windows
+  // (same rule as the edit page) and lock Delete only for a real booking.
+  const liveSlots = slots.filter((s) => s.status === "open" || s.status === "booked");
+  const anyBooked = slots.some((s) => s.status === "booked");
   const max = r.max_sessions ?? 1;
   const secondary = [domainDisplay(r.role_domain), r.level, r.target_company].filter(Boolean).join(" · ");
 
@@ -113,7 +117,7 @@ export function RequestCard({
       {/* Zone 2 — Details (availability, local time) */}
       <div className="mt-4">
         <p className="text-xs font-medium text-subtle">Your availability</p>
-        <AvailabilityChips windows={slots} tz={tz} className="mt-2" />
+        <AvailabilityChips windows={liveSlots} tz={tz} className="mt-2" />
       </div>
 
       {/* Zone 3 — Signal strip (live, scannable; zeros de-emphasized) */}

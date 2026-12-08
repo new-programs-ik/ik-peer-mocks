@@ -1009,4 +1009,15 @@ This file is the *how we work together* layer on top of it.
   prop); (3) the form's submit-time `consent_required` fallback also returns to the
   form. Other `maybeConsentRedirect` callers still go to `/consent` → dashboard
   (button actions, no typed input lost). No DB/migration/env changes.
+- **Fix — time edit left a ghost window + locked Delete.** A time change
+  (`apply_request_slot_changes`) marks the old windows `closed` and inserts new
+  `open` ones. The My Requests card showed ALL slots (so the replaced window still
+  appeared) and treated any non-`open` slot as booked (so Delete became "Delete
+  locked" with nothing booked). Fix: `request-card.tsx` shows only `open`/`booked`
+  windows (same rule as the edit page) and locks Delete only for a `booked` slot;
+  `request-actions.tsx`'s pre-delete re-check blocks only on a `booked` slot OR any
+  `session` row on the request (session.request_id has no ON DELETE action, so the
+  DB refuses the delete anyway — this replaces a raw FK error with a plain message,
+  incl. the needs_reconfirmation case the old over-broad lock used to hide). No
+  DB/migration/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

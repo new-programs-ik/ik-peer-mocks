@@ -28,11 +28,18 @@ export function RequestActions({
     setBusy(true);
 
     // Defensive re-check: don't delete if anything got booked since the page load.
-    const { data: slots } = await supabase.from("slot").select("status").eq("request_id", requestId);
-    if ((slots ?? []).some((s) => (s as { status: string }).status !== "open")) {
+    // A 'booked' window blocks it ('closed' just means replaced by a time edit), and
+    // so does ANY session on the request (upcoming, awaiting reconfirmation, or
+    // past) — the database won't delete a request that sessions point to.
+    const [{ data: slots }, { data: sessions }] = await Promise.all([
+      supabase.from("slot").select("status").eq("request_id", requestId),
+      supabase.from("session").select("id").eq("request_id", requestId).limit(1),
+    ]);
+    const hasBookedSlot = (slots ?? []).some((s) => (s as { status: string }).status === "booked");
+    if (hasBookedSlot || (sessions ?? []).length > 0) {
       setBusy(false);
       alert(
-        "This request now has a booked session and can't be deleted. You'd need to cancel that session first (coming soon).",
+        "This request has a mock session linked to it (upcoming, awaiting reconfirmation, or past), so it can't be deleted. It will close on its own when it expires.",
       );
       router.refresh();
       return;
