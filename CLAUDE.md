@@ -996,4 +996,17 @@ This file is the *how we work together* layer on top of it.
   dummy_learners.csv` (not sensitive; left tracked, reported as optional clutter).
   No source files moved/renamed/deleted; nothing untracked (no sensitive tracked
   files existed); app behavior unchanged.
+- **Fix — request silently lost to the consent gate.** Symptom: a learner who
+  hadn't consented yet filled in `/request/new`, clicked Post, and the request
+  never appeared — the DB trigger `enforce_request_consent` raised
+  `consent_required`, the form quietly pushed them to `/consent` (no "not saved"
+  message, typed input lost), and after agreeing they landed on `/dashboard`, not
+  back on the form. Fix: (1) `/request/new` now runs the existing
+  `requireConsent()` BEFORE rendering the form and redirects un-consented learners
+  to `/consent?next=/request/new`; (2) `/consent` accepts a `?next=` return path —
+  **same-site paths only** (`safeNext`, strict regex; anything else → `/dashboard`)
+  — used both when already consented and after choosing (`ConsentChoices` `next`
+  prop); (3) the form's submit-time `consent_required` fallback also returns to the
+  form. Other `maybeConsentRedirect` callers still go to `/consent` → dashboard
+  (button actions, no typed input lost). No DB/migration/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

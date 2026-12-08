@@ -126,7 +126,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
       setSaving(false);
       const msg = reqErr?.message ?? "";
       if (msg.includes("consent_required")) {
-        router.push("/consent");
+        router.push("/consent?next=/request/new");
         return;
       }
       if (msg.includes("account_suspended")) {

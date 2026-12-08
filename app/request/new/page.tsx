@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { requireConsent } from "@/lib/consent";
 import RequestForm from "./request-form";
 import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
@@ -26,6 +27,14 @@ export default async function NewRequest() {
 
   if (!learner) {
     redirect("/onboarding");
+  }
+
+  // Consent first: the database refuses a new request until the learner has
+  // agreed (trg_request_consent). Check BEFORE showing the form so they never
+  // fill it in only to lose it; the consent screen sends them back here after.
+  const consent = await requireConsent(supabase);
+  if (!consent.ok && consent.reason === "consent_required") {
+    redirect("/consent?next=/request/new");
   }
 
   // Cap: at most 3 OPEN requests at a time (own-row select; the DB trigger is the

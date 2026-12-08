@@ -7,7 +7,14 @@ import { Button } from "@/components/ui/button";
 import { recordConsent, dismissLaunchNotice } from "../settings/actions";
 import { DeleteAccount } from "../settings/delete-account";
 
-export function ConsentChoices({ launchNoticeSeen }: { launchNoticeSeen: boolean }) {
+export function ConsentChoices({
+  launchNoticeSeen,
+  next,
+}: {
+  launchNoticeSeen: boolean;
+  // Same-site path to return to after choosing (already checked by the page).
+  next: string;
+}) {
   const [showNotice, setShowNotice] = useState(!launchNoticeSeen);
   const [accepted, setAccepted] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -23,7 +30,7 @@ export function ConsentChoices({ launchNoticeSeen }: { launchNoticeSeen: boolean
     setStatus("working");
     setMsg(null);
     const res = await recordConsent(mode);
-    if (res.ok) window.location.href = "/dashboard";
+    if (res.ok) window.location.href = next;
     else {
       setStatus("error");
       setMsg(res.message ?? "Couldn't save your choice — please try again.");
