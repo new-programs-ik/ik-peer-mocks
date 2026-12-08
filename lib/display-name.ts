@@ -8,6 +8,18 @@
 
 export const ANON_LABEL = "IK Learner";
 
+// Some imported learner rows carry a name that is still scrambled (encrypted)
+// from the source export, e.g. "v1:3Iawx8ROYC9UKpLokup1rA== v1:3kx7EmFX…==".
+// Treat that as "no name" so it is never shown. The real fix is re-importing
+// those names from a clean export; this is only the safety net.
+const SCRAMBLED_NAME = /^vd+:[A-Za-z0-9+/=_-s:]+$/;
+
+export function readableName(name: string | null | undefined): string | null {
+  const n = (name ?? "").trim();
+  if (!n || SCRAMBLED_NAME.test(n)) return null;
+  return n;
+}
+
 export function displayNameFor(opts: {
   realName: string | null;
   participationMode: string | null | undefined;
@@ -15,5 +27,5 @@ export function displayNameFor(opts: {
 }): string {
   const { realName, participationMode, revealed } = opts;
   if (participationMode === "anonymous" && !revealed) return ANON_LABEL;
-  return realName ?? ANON_LABEL;
+  return readableName(realName) ?? ANON_LABEL;
 }

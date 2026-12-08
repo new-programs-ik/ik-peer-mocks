@@ -11,6 +11,7 @@ import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
 import { domainDisplay } from "@/lib/domains";
+import { levelLabel } from "../request/levels";
 import { StartPicker } from "../request/start-picker";
 import type { PendingInvitation } from "./types";
 
@@ -56,7 +57,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
 
   const details = [
     domainDisplay(invitation.role_domain),
-    invitation.level,
+    levelLabel(invitation.level),
     (invitation.interview_types ?? []).map(interviewTypeLabel).join(", ") || null,
   ]
     .filter(Boolean)

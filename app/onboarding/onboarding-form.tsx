@@ -18,6 +18,7 @@ import {
   canonicalOrOther,
 } from "@/lib/domains";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
+import { readableName } from "@/lib/display-name";
 
 // Canonical primary-domain taxonomy values (labels rendered via domainLabel).
 const DOMAINS = DOMAIN_VALUES as readonly string[];
@@ -65,7 +66,8 @@ export default function OnboardingForm({
   const router = useRouter();
 
   const [form, setForm] = useState({
-    full_name: s(learner.full_name) || (suggestedName ?? ""),
+    // A scrambled imported name is ignored so the sign-in (Google) name is offered.
+    full_name: readableName(learner.full_name) ?? (suggestedName ?? ""),
     country: s(learner.country),
     timezone: s(learner.timezone),
     linkedin_url: s(learner.linkedin_url),

@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { filterEligible } from "./eligibility.ts";
+import { fetchEligiblePool } from "./pool.ts";
 import { scoreCandidate, normalizeScore } from "./score.ts";
 import { aiRankCandidates, type ShortlistEntry } from "./ai-score.ts";
 import { combineScores, confidenceFor, type ConfidenceLabel } from "./confidence.ts";
@@ -16,6 +17,10 @@ const LEARNER_COLUMNS =
 
 // How many deterministic top candidates the AI re-ranks. Tunable.
 export const AI_SHORTLIST_SIZE = 12;
+
+// Reliability is looked up in batches of ids so no single request address gets
+// too long (thousands of ids in one URL can be rejected by the API gateway).
+const RELIABILITY_CHUNK = 200;
 
 const NO_USAGE: Usage = { prompt: 0, completion: 0, total: 0 };
 
@@ -135,26 +140,36 @@ export async function findMatches(
   }
   const requester = requesterRow as unknown as Learner;
 
-  // 2. Candidate pool: everyone except the requester.
-  const { data: poolRows, error: poolErr } = await supabase
-    .from("learner")
-    .select(LEARNER_COLUMNS)
-    .neq("id", request.requester_id);
-  if (poolErr) {
-    throw new Error(`Failed to load candidate pool: ${poolErr.message}`);
-  }
+  // 2. Candidate pool: learners who pass the hard eligibility rules, filtered
+  //    in the database and read across all pages (see pool.ts). poolSize below
+  //    therefore counts this pre-filtered pool, not the whole learner table.
+  const poolRows = await fetchEligiblePool<Learner>(
+    supabase,
+    LEARNER_COLUMNS,
+    { id: request.requester_id, country: requester.country },
+    request,
+  );
   // Drop already-shown candidates (prior tiers) so we return the NEXT ranked set.
-  const pool = ((poolRows as unknown as Learner[]) ?? []).filter((p) => !exclude.has(p.id));
+  const pool = poolRows.filter((p) => !exclude.has(p.id));
 
   // Attach reliability (score/tier/completed) to each candidate.
   const ids = pool.map((p) => p.id);
   if (ids.length > 0) {
-    const { data: relRows } = await supabase
-      .from("reliability")
-      .select("learner_id, score, tier, completed_count")
-      .in("learner_id", ids);
+    const chunks: string[][] = [];
+    for (let i = 0; i < ids.length; i += RELIABILITY_CHUNK) {
+      chunks.push(ids.slice(i, i + RELIABILITY_CHUNK));
+    }
+    const relResults = await Promise.all(
+      chunks.map((chunk) =>
+        supabase
+          .from("reliability")
+          .select("learner_id, score, tier, completed_count")
+          .in("learner_id", chunk),
+      ),
+    );
+    const relRows = relResults.flatMap((r) => r.data ?? []);
     const relMap = new Map(
-      (relRows ?? []).map((r) => [
+      relRows.map((r) => [
         r.learner_id as string,
         r as { score: number | null; tier: string | null; completed_count: number | null },
       ]),

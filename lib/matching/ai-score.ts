@@ -6,7 +6,7 @@ import {
   buildUserMessage,
   type MatchItem,
   type MatchingInput,
-} from "../../prompts/matching-agent.v2.ts";
+} from "../../prompts/matching-agent.v3.ts";
 import {
   type Learner,
   type RequestRow,

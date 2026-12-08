@@ -14,7 +14,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { findMatches, type EnrichedMatch } from "@/lib/matching/index";
 import { MODEL } from "@/lib/ai/client";
-import { PROMPT_VERSION } from "@/prompts/matching-agent.v2";
+import { PROMPT_VERSION } from "@/prompts/matching-agent.v3";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const TIER_SIZE = 5;

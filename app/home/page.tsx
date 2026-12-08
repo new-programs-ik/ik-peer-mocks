@@ -29,7 +29,13 @@ export default async function HomePage() {
   const data = await getHomeData(supabase);
   if (!data) return <SetupPending />;
 
-  const greeting = data.firstName ? `Welcome back, ${data.firstName}` : "Welcome to IK Peer Mocks";
+  // First visit: "Welcome, Name" (not "back"); the getting-started card below
+  // then has its own non-greeting heading so the page doesn't say welcome twice.
+  const greeting = !data.firstName
+    ? "Welcome to IK Peer Mocks"
+    : data.isFirstRun
+      ? `Welcome, ${data.firstName}`
+      : `Welcome back, ${data.firstName}`;
 
   return (
     <PageContainer>
@@ -50,7 +56,7 @@ export default async function HomePage() {
       )}
 
       {data.isFirstRun ? (
-        <GettingStarted data={data} />
+        <GettingStarted />
       ) : (
         <div className="mt-6 space-y-8">
           <Hero action={data.nextAction} tz={data.tz} />
@@ -314,7 +320,7 @@ function Discovery({ openRequests }: { openRequests: number }) {
 
 /* ------------------------------------------------------ Getting started ---- */
 
-function GettingStarted({ data }: { data: HomeData }) {
+function GettingStarted() {
   const steps = [
     {
       n: 1,
@@ -345,7 +351,7 @@ function GettingStarted({ data }: { data: HomeData }) {
     <div className="mt-6 space-y-6">
       <Card className="animate-rise border-primary/30 bg-primary-soft">
         <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-          Welcome{data.firstName ? `, ${data.firstName}` : ""} 👋
+          Get started in three steps 👋
         </h2>
         <p className="mt-2 text-sm text-muted">
           IK Peer Mocks pairs you with peers for realistic practice interviews. Here&apos;s how to

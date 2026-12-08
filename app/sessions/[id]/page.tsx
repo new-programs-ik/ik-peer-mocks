@@ -8,6 +8,7 @@ import { friendlyTz } from "../../request/timezone";
 import { formatRange } from "../../request/availability";
 import { interviewTypeLabel } from "../../request/interview-types";
 import { domainDisplay } from "@/lib/domains";
+import { levelLabel } from "../../request/levels";
 import { CancelSession } from "../cancel-session";
 import { RetryCalendar } from "../retry-calendar";
 import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
@@ -138,7 +139,7 @@ export default async function SessionDetailPage({
               <div>
                 <dt className="text-xs font-medium text-subtle">Focus</dt>
                 <dd className="text-foreground">
-                  {[domainDisplay(d.role_domain), d.level].filter(Boolean).join(" · ") || "—"}
+                  {[domainDisplay(d.role_domain), levelLabel(d.level)].filter(Boolean).join(" · ") || "—"}
                 </dd>
               </div>
             </dl>

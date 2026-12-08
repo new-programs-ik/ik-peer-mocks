@@ -19,14 +19,9 @@ import { moderateRequestDescription } from "../../actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { DOMAINS } from "@/lib/domains";
+import { LEVELS } from "../../levels";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
 
-const LEVELS = [
-  { value: "junior", label: "Junior" },
-  { value: "mid", label: "Mid" },
-  { value: "senior", label: "Senior" },
-  { value: "staff_plus", label: "Staff+" },
-];
 
 type Prefill = {
   requestId: string;

@@ -14,9 +14,9 @@ const OPEN_CAP = 3;
 export default async function RequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ created?: string }>;
+  searchParams: Promise<{ created?: string; updated?: string }>;
 }) {
-  const { created } = await searchParams;
+  const { created, updated } = await searchParams;
 
   const supabase = await createClient();
   const {
@@ -58,9 +58,9 @@ export default async function RequestsPage({
         }
       />
 
-      {created === "1" && (
+      {(created === "1" || updated === "1") && (
         <p className="mt-4 rounded-md border border-conf-high-soft bg-conf-high-soft px-4 py-3 text-sm text-conf-high">
-          Your request has been posted.
+          {created === "1" ? "Your request has been posted." : "Your changes have been saved."}
         </p>
       )}
 

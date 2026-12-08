@@ -10,6 +10,7 @@ import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange } from "../request/availability";
 import { domainDisplay } from "@/lib/domains";
+import { levelLabel } from "../request/levels";
 
 export type IncomingHandraise = {
   invitation_id: string;
@@ -52,7 +53,7 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
 
   const details = [
     domainDisplay(item.role_domain),
-    item.level,
+    levelLabel(item.level),
     (item.interview_types ?? []).map(interviewTypeLabel).join(", ") || null,
   ]
     .filter(Boolean)

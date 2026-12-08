@@ -19,14 +19,9 @@ import {
 } from "../availability";
 
 import { DOMAINS } from "@/lib/domains";
+import { LEVELS } from "../levels";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
 
-const LEVELS = [
-  { value: "junior", label: "Junior" },
-  { value: "mid", label: "Mid" },
-  { value: "senior", label: "Senior" },
-  { value: "staff_plus", label: "Staff+" },
-];
 
 type Prefill = {
   learnerId: string;

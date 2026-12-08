@@ -1020,4 +1020,31 @@ This file is the *how we work together* layer on top of it.
   DB refuses the delete anyway — this replaces a raw FK error with a plain message,
   incl. the needs_reconfirmation case the old over-broad lock used to hide). No
   DB/migration/env changes.
+- **Fix — speed + full learner pool for matching.** Root cause of the 2–4s
+  pages / ~11–15s post, delete and suggestions: Vercel ran the server code in
+  `iad1` (Washington DC, the default) while the Supabase DB is in
+  `ap-northeast-1` (Tokyo), so every DB round trip crossed the Pacific and pages
+  make many in sequence. New `vercel.json` pins functions to `hnd1` (Tokyo).
+  Matching also downloaded the whole learner table on every My Requests load and
+  every suggestions tier, and PostgREST's 1,000-row cap meant it only ever saw
+  the first 1,000 of ~3,400 learners. New `lib/matching/pool.ts` applies the
+  hard eligibility rules IN SQL (mirror of `filterEligible`, which still runs
+  after it — keep both in sync) and reads all pages; `counts.ts` now uses exact
+  SQL counts (at most two: cross-country yes/no) instead of downloading rows;
+  `findMatches` uses the paged eligible pool (`poolSize` = that pre-filtered
+  pool) and looks up reliability in 200-id batches (no giant URL). "Potential
+  matches" numbers and suggestions now reflect the full learner base.
+- **Fix — test-pass polish.** Levels show as labels (`staff_plus` → "Staff+")
+  everywhere via shared `app/request/levels.ts` (both forms reuse it; unknown →
+  hidden). My Requests confirms an edit ("Your changes have been saved." on
+  `?updated=1`). Home no longer says welcome twice on first run (header
+  "Welcome, Name"; card heading "Get started in three steps"). Suggestions stay
+  sorted by score across "Show next 5" batches (each batch is a separate AI pass,
+  so a later card could outscore #1). Matching prompt `matching-agent.v3` (= v2 +
+  rule: rationale must not contradict itself, e.g. "junior … 7 years"; plain-word
+  seniority). Scrambled imported names (`v1:…==`, still encrypted in the source
+  export) are treated as no name by `readableName()` in `lib/display-name.ts`
+  → "IK Learner" in suggestions, and onboarding offers the Google name instead.
+  Real fix for those names is a clean re-export + re-import (data task). No
+  DB/migration/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

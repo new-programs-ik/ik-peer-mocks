@@ -22,8 +22,9 @@ function asOf(iso: string): string {
 
 // Per-request "View suggestions" expander. Tiers load LAZILY: opening computes
 // only the top 5; "Show next 5" computes the next tier (ranks 6–10, then 11–15)
-// on demand. All revealed tiers stay in one scrolling list. No manual refresh —
-// the cache auto-invalidates on edit and recomputes when >24h stale.
+// on demand. All revealed tiers stay in one scrolling list, kept in score order
+// (see `visible`). No manual refresh — the cache auto-invalidates on edit and
+// recomputes when >24h stale.
 export function SuggestionsPanel({ requestId }: { requestId: string }) {
   const [open, setOpen] = useState(false);
   const [result, setResult] = useState<TieredResult | null>(null);
@@ -45,8 +46,11 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
     if (next && !result) void fetchTiers(1, "open");
   }
 
+  // Each "Show next 5" batch is scored by its own AI pass, so a later card can
+  // outscore an earlier one. Keep the whole list sorted by score so #1 is always
+  // the strongest match (stable sort: ties keep their original order).
   const visible =
-    result && result.ok ? result.tiers.flat() : [];
+    result && result.ok ? result.tiers.flat().sort((a, b) => b.finalScore - a.finalScore) : [];
   const tierCount = result && result.ok ? result.tiers.length : 0;
 
   return (
