@@ -36,7 +36,7 @@ export default async function AdminDashboard() {
     <div className="space-y-8">
       <div>
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Platform overview</h1>
-        <p className="mt-1 text-sm text-muted">Read-only monitoring for the pilot.</p>
+        <p className="mt-1 text-sm text-muted">Monitoring and moderation for the pilot.</p>
       </div>
 
       {/* Headline counts */}
