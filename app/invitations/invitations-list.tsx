@@ -103,7 +103,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
             <path d="m5 12 4.5 4.5L19 7" />
           </svg>
         </span>
-        <h3 className="mt-3 text-base font-semibold text-foreground">Booked! 🎉</h3>
+        <h3 className="mt-3 font-display text-xl font-semibold text-foreground">Booked. Rep locked in.</h3>
         <p className="mt-1 text-sm text-muted">
           Your session with {invitation.inviter_name ?? "your peer"} is scheduled.
         </p>
@@ -148,7 +148,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
             {invitation.slots.map((s) => (
               <label
                 key={s.id}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted"
               >
                 <input
                   type="radio"

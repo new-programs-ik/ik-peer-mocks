@@ -66,15 +66,15 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
       </Link>
 
       <div>
-        <h1 className="flex items-center gap-2 text-xl font-semibold text-foreground">
+        <h1 className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-foreground">
           {str(L.full_name)}
           {L.suspended === true && (
-            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning">
+            <span className="rounded-sm bg-warning/15 px-2 py-0.5 text-xs font-semibold text-warning">
               suspended
             </span>
           )}
           {L.deleted_at != null && (
-            <span className="rounded-full bg-surface-muted px-2 py-0.5 text-xs font-semibold text-subtle">
+            <span className="rounded-sm bg-surface-muted px-2 py-0.5 text-xs font-semibold text-subtle">
               removed
             </span>
           )}
@@ -83,7 +83,7 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border border-border bg-surface p-4">
+        <section className="rounded-md border border-border bg-surface p-4">
           <h2 className="text-sm font-semibold text-foreground">Profile</h2>
           <dl className="mt-3 divide-y divide-border text-sm">
             {profileRows.map(([k, v]) => (
@@ -95,7 +95,7 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
           </dl>
         </section>
 
-        <section className="rounded-xl border border-border bg-surface p-4">
+        <section className="rounded-md border border-border bg-surface p-4">
           <h2 className="text-sm font-semibold text-foreground">Reliability</h2>
           {rel ? (
             <dl className="mt-3 divide-y divide-border text-sm">
@@ -183,7 +183,7 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
 function DetailList({ title, children }: { title: string; children: React.ReactNode }) {
   const items = Array.isArray(children) ? children : [children];
   return (
-    <section className="rounded-xl border border-border bg-surface p-4">
+    <section className="rounded-md border border-border bg-surface p-4">
       <h2 className="text-sm font-semibold text-foreground">{title}</h2>
       <ul className="mt-2 divide-y divide-border">
         {items.length === 0 ? <li className="py-2 text-sm text-subtle">None.</li> : children}

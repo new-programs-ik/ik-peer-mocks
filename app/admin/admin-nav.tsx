@@ -15,7 +15,10 @@ const ITEMS = [
 export function AdminNav() {
   const pathname = usePathname() || "/admin";
   return (
-    <nav className="-mb-px flex gap-1 overflow-x-auto" aria-label="Admin sections">
+    <nav
+      className="flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      aria-label="Admin sections"
+    >
       {ITEMS.map((it) => {
         const active = it.exact ? pathname === it.href : pathname.startsWith(it.href);
         return (
@@ -24,10 +27,10 @@ export function AdminNav() {
             href={it.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              "whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
               active
-                ? "border-foreground text-foreground"
-                : "border-transparent text-muted hover:border-border-strong hover:text-foreground",
+                ? "border-[#4da8f7] text-sidebar-fg-active"
+                : "border-transparent text-sidebar-fg hover:text-sidebar-fg-active",
             )}
           >
             {it.label}

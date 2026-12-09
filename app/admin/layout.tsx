@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { AdminNav } from "./admin-nav";
+import { Wordmark } from "@/components/nav/app-shell";
+import { ThemeToggle } from "@/components/nav/theme-toggle";
 
 export const metadata = { title: "Admin — IK Peer Mocks" };
 
@@ -12,22 +14,23 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   return (
     <div className="min-h-dvh bg-background">
-      <header className="border-b border-border bg-surface">
+      <header className="bg-sidebar">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3">
           <div className="flex items-center gap-3">
-            <span className="flex items-center gap-2 font-semibold text-foreground">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-foreground text-background text-sm">
-                IK
-              </span>
+            <Link href="/admin" aria-label="Admin dashboard">
+              <Wordmark />
+            </Link>
+            <span className="rounded-sm bg-white/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white">
               Admin
             </span>
-            <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">
-              Read-only monitoring
-            </span>
           </div>
-          <div className="flex items-center gap-4 text-sm">
-            <span className="hidden text-subtle sm:inline">{ctx.email}</span>
-            <Link href="/home" className="text-muted transition-colors hover:text-foreground">
+          <div className="flex items-center gap-3 text-sm">
+            <span className="hidden text-sidebar-fg sm:inline">{ctx.email}</span>
+            <ThemeToggle />
+            <Link
+              href="/home"
+              className="font-medium text-sidebar-fg transition-colors hover:text-sidebar-fg-active"
+            >
               Exit to app
             </Link>
           </div>

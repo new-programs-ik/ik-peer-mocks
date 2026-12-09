@@ -141,7 +141,7 @@ function ActionHero({ action, openRequests }: { action: NextAction; openRequests
   const big = (n: number, label: string) => (
     <div className="leading-none">
       <CountUp value={n} className="num block text-6xl font-semibold sm:text-7xl" />
-      <div className="mt-2 text-sm font-medium opacity-80">{label}</div>
+      <div className="mt-2 text-sm font-medium text-hero-muted">{label}</div>
     </div>
   );
 
@@ -366,7 +366,7 @@ function FirstRun() {
         aside={
           <div className="leading-none">
             <span className="num block text-6xl font-semibold sm:text-7xl">90</span>
-            <span className="mt-2 block text-sm font-medium opacity-80">minutes per mock</span>
+            <span className="mt-2 block text-sm font-medium text-hero-muted">minutes per mock</span>
           </div>
         }
       />

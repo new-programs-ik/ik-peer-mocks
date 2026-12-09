@@ -128,7 +128,7 @@ export function ReschedulePanel({
             {windows.map((w) => (
               <label
                 key={w.id}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted"
               >
                 <input
                   type="radio"

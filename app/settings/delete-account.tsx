@@ -63,7 +63,7 @@ export function DeleteAccount() {
       </p>
 
       <div className="mt-4 space-y-3">
-        <div className="rounded-lg border border-border p-3">
+        <div className="rounded-md border border-border p-3">
           <p className="text-sm font-medium text-foreground">Anonymize &amp; leave</p>
           <p className="mt-1 text-xs text-muted">
             Erases your name, email, and profile text and removes you from matching. A blank
@@ -85,7 +85,7 @@ export function DeleteAccount() {
           )}
         </div>
 
-        <div className="rounded-lg border border-border p-3">
+        <div className="rounded-md border border-border p-3">
           <p className="text-sm font-medium text-foreground">Full erase</p>
           <p className="mt-1 text-xs text-muted">
             Everything above, plus deletes your personal profile and reliability data and scrubs
@@ -151,7 +151,7 @@ function ConfirmStep({
           type="button"
           onClick={onConfirm}
           disabled={!ready || working}
-          className="inline-flex h-9 items-center justify-center rounded-lg bg-danger px-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none"
+          className="inline-flex h-9 items-center justify-center rounded-md bg-danger px-3 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none"
         >
           {working ? "Working…" : cta}
         </button>

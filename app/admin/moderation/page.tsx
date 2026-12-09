@@ -25,14 +25,14 @@ export default async function AdminModeration() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Moderation log</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Moderation log</h1>
         <p className="mt-1 text-sm text-muted">
           Recent content-safety checks. <span className="font-medium text-conf-fair">failed_open</span> = the
           AI check errored and the text was allowed through (review these).
         </p>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="overflow-x-auto rounded-md border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
             <tr>

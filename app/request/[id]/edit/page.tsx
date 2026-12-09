@@ -39,13 +39,13 @@ export default async function EditRequest({
     return (
       <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
         <section className="w-full max-w-md text-center">
-          <h1 className="text-2xl font-semibold tracking-tight">Editing unavailable</h1>
-          <p className="mt-4 text-gray-600 dark:text-gray-300">
+          <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Editing unavailable</h1>
+          <p className="mt-4 text-muted">
             This request is &ldquo;{request.status}&rdquo; and can&apos;t be edited.
           </p>
           <Link
             href="/requests"
-            className="mt-6 inline-block text-sm text-gray-500 hover:underline dark:text-gray-400"
+            className="mt-6 inline-block text-sm text-subtle hover:underline"
           >
             Back to your requests
           </Link>
@@ -80,8 +80,8 @@ export default async function EditRequest({
   return (
     <main className="flex flex-1 flex-col items-center px-6 py-16">
       <div className="w-full max-w-lg">
-        <h1 className="text-2xl font-semibold tracking-tight">Edit your request</h1>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Edit your request</h1>
+        <p className="mt-2 text-sm text-subtle">
           Update the details or your time windows. Changing any time will ask invited and
           confirmed people to reconfirm; detail-only changes just notify them.
         </p>

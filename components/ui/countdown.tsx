@@ -47,7 +47,7 @@ export function Countdown({
       >
         {parts.big}
       </div>
-      <div className="mt-2 text-sm font-medium opacity-80">{parts.label}</div>
+      <div className="mt-2 text-sm font-medium text-hero-muted">{parts.label}</div>
     </div>
   );
 }

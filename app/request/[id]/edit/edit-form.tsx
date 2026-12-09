@@ -186,7 +186,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
       {errors.form && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+        <p className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
           {errors.form}
         </p>
       )}
@@ -198,7 +198,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
           What do you want to practice?<RequiredMark />
         </label>
         <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} aria-required className={`${inputClass} w-full`} />
-        {errors.topic && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.topic}</p>}
+        {errors.topic && <p className="mt-1 text-xs text-danger">{errors.topic}</p>}
       </div>
 
       <div>
@@ -239,17 +239,17 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
             </label>
           ))}
         </div>
-        {errors.types && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.types}</p>}
+        {errors.types && <p className="mt-1 text-xs text-danger">{errors.types}</p>}
       </fieldset>
 
       <div>
         <label className="block text-sm font-medium">
           Availability — add at least one window (up to {MAX_WINDOWS}), each ≥ {MIN_MINUTES} min<RequiredMark />
         </label>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-1 text-xs text-subtle">
           Times are in your timezone: <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
         </p>
-        <p className="mt-2 rounded-md bg-black/[.03] px-3 py-2 text-xs text-gray-600 dark:bg-white/[.04] dark:text-gray-300">
+        <p className="mt-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-muted">
           Changing any time will cancel pending invitations and ask confirmed people to
           reconfirm. Detail-only changes just notify the people involved.
         </p>
@@ -270,11 +270,11 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:scale-[0.97] disabled:opacity-50"
         >
           {saving ? "Saving…" : "Save changes"}
         </button>
-        <a href="/requests" className="text-sm text-gray-500 hover:underline dark:text-gray-400">
+        <a href="/requests" className="text-sm text-subtle hover:underline">
           Cancel
         </a>
       </div>
@@ -283,7 +283,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 }
 
 const fieldBase =
-  "mt-1 rounded-md border border-black/[.15] px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
-const inputClass = `${fieldBase} bg-transparent`;
-const selectClass = `${fieldBase} bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100`;
-const optionClass = "bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100";
+  "mt-1 rounded-md border border-border-strong px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
+const inputClass = `${fieldBase} bg-surface`;
+const selectClass = `${fieldBase} bg-surface text-foreground`;
+const optionClass = "bg-surface text-foreground";

@@ -23,7 +23,7 @@ export function MatchesResults({
   if (matches.length === 0) {
     return (
       <Card className="mt-5 text-center">
-        <h3 className="text-base font-semibold text-foreground">No matches yet</h3>
+        <h3 className="font-display text-lg font-semibold text-foreground">No matches yet</h3>
         <p className="mt-2 text-sm text-muted">
           No eligible peers turned up for this request. Try broadening it — allow other
           countries, widen the level — or check back as more learners join.
@@ -73,7 +73,7 @@ function LinkedInLink({ url }: { url: string | null }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted transition-colors hover:text-foreground"
+      className="inline-flex items-center gap-1 rounded-sm bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-muted transition-colors hover:text-foreground"
     >
       <svg viewBox="0 0 24 24" fill="currentColor" className="h-3 w-3" aria-hidden="true">
         <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.02-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.42v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.46v6.28zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zM7.12 20.45H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.22.79 24 1.77 24h20.45c.98 0 1.78-.78 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z" />
@@ -87,7 +87,7 @@ function ReliabilityBadge({ tier, completed }: { tier: string | null; completed:
   const label = tier ?? "New";
   const style = RELIABILITY_STYLE[label] ?? RELIABILITY_STYLE.New;
   return (
-    <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium", style)}>
+    <span className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold", style)}>
       {label}
       {completed && completed > 0 ? ` · ${completed} session${completed === 1 ? "" : "s"}` : ""}
     </span>
@@ -147,24 +147,26 @@ function MatchCard({
   return (
     <Card interactive>
       <div className="flex items-start gap-4">
-        <div className="relative">
-          <Avatar name={match.name} size="lg" />
-          <span className="absolute -left-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full border border-border bg-surface text-[11px] font-semibold text-subtle">
-            {rank}
-          </span>
-        </div>
+        <span className="num hidden w-9 shrink-0 pt-1 text-2xl font-semibold text-subtle sm:block" aria-label={`Rank ${rank}`}>
+          {String(rank).padStart(2, "0")}
+        </span>
+        <Avatar name={match.name} size="lg" />
 
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-            <h3 className="truncate text-base font-semibold text-foreground">
-              {match.name ?? "Peer"}
-            </h3>
-            <div className="flex items-center gap-1.5">
-              <Badge level={match.confidence} />
-              <span className="text-xs font-medium text-subtle">· {match.finalScore}</span>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h3 className="truncate font-display text-lg font-semibold text-foreground">
+                {match.name ?? "Peer"}
+              </h3>
+              {secondary && <p className="mt-0.5 text-sm text-muted">{secondary}</p>}
+            </div>
+            <div className="shrink-0 text-right leading-none">
+              <span className="num block text-4xl font-semibold text-primary">{match.finalScore}</span>
+              <span className="mt-1.5 block">
+                <Badge level={match.confidence} />
+              </span>
             </div>
           </div>
-          {secondary && <p className="mt-0.5 text-sm text-muted">{secondary}</p>}
 
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <ReliabilityBadge tier={match.reliabilityTier} completed={match.reliabilityCompleted} />

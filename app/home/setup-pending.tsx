@@ -26,7 +26,7 @@ export function SetupPending() {
     <PageContainer>
       <Card className="mt-10 text-center">
         <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-border-strong border-t-primary" />
-        <h1 className="mt-4 text-lg font-semibold text-foreground">Setting up your profile…</h1>
+        <h1 className="mt-4 font-display text-xl font-semibold text-foreground">Setting up your profile…</h1>
         <p className="mt-2 text-sm text-muted">
           This only takes a moment. {retried ? "Still working — you can retry below." : "Hang tight."}
         </p>

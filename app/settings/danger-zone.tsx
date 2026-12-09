@@ -23,7 +23,7 @@ export function DangerZone() {
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="shrink-0 rounded-lg border border-danger/40 px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/10"
+            className="shrink-0 rounded-md border border-danger/40 px-3 py-2 text-sm font-medium text-danger transition-colors hover:bg-danger/10"
           >
             Show options
           </button>
@@ -33,7 +33,7 @@ export function DangerZone() {
   }
 
   return (
-    <div className="rounded-xl border border-danger/40 p-3">
+    <div className="rounded-md border border-danger/40 p-3">
       <div className="flex items-center justify-between px-1 pb-2">
         <h3 className="text-sm font-semibold text-danger">Danger zone</h3>
         <button

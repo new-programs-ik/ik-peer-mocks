@@ -79,7 +79,7 @@ export function FeedbackForm({ sessionId, peerName }: { sessionId: string; peerN
               aria-checked={rating === n}
               onClick={() => setRating(n)}
               className={cn(
-                "flex h-10 w-10 items-center justify-center rounded-lg border text-sm font-semibold transition-colors",
+                "flex h-10 w-10 items-center justify-center rounded-md border text-sm font-semibold transition-colors",
                 rating >= n
                   ? "border-primary bg-primary text-on-primary"
                   : "border-border-strong bg-surface text-muted hover:bg-surface-muted",

@@ -97,7 +97,7 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
             {item.slots.map((s) => (
               <label
                 key={s.id}
-                className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-surface-muted"
+                className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted"
               >
                 <input
                   type="radio"

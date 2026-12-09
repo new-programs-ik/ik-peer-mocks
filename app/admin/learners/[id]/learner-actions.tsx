@@ -77,7 +77,7 @@ export function LearnerActions({
   return (
     <div className="space-y-4">
       {/* Suspend / Unsuspend */}
-      <section className="rounded-xl border border-border bg-surface p-4">
+      <section className="rounded-md border border-border bg-surface p-4">
         <h3 className="text-sm font-semibold text-foreground">Suspension</h3>
         {suspended ? (
           <div className="mt-2">
@@ -121,7 +121,7 @@ export function LearnerActions({
 
       {/* Admin-cancel scheduled sessions */}
       {scheduledSessions.length > 0 && (
-        <section className="rounded-xl border border-border bg-surface p-4">
+        <section className="rounded-md border border-border bg-surface p-4">
           <h3 className="text-sm font-semibold text-foreground">Cancel a scheduled session</h3>
           <ul className="mt-2 space-y-2">
             {scheduledSessions.map((s) => (
@@ -132,7 +132,7 @@ export function LearnerActions({
       )}
 
       {/* Remove (two destructive options) */}
-      <section className="rounded-xl border border-danger/40 p-4">
+      <section className="rounded-md border border-danger/40 p-4">
         <h3 className="text-sm font-semibold text-danger">Remove learner</h3>
         <p className="mt-1 text-sm text-muted">
           Both options cancel upcoming sessions, notify partners, and remove the learner from
@@ -140,7 +140,7 @@ export function LearnerActions({
         </p>
 
         {open === "anonymize" || open === "erase" ? (
-          <div className="mt-3 rounded-lg bg-surface-muted p-3">
+          <div className="mt-3 rounded-md bg-surface-muted p-3">
             <p className="text-sm font-medium text-foreground">
               {open === "anonymize" ? "Anonymise & leave" : "Full erase"}
             </p>
@@ -165,7 +165,7 @@ export function LearnerActions({
                 onClick={() =>
                   run(open === "anonymize" ? removeUserAnonymize(learnerId, reason) : removeUserErase(learnerId, reason))
                 }
-                className="inline-flex h-9 items-center rounded-lg bg-danger px-3 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+                className="inline-flex h-9 items-center rounded-md bg-danger px-3 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? "Working…" : open === "anonymize" ? "Anonymise & leave" : "Full erase"}
               </button>
@@ -201,7 +201,7 @@ function SessionCancelRow({
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
   return (
-    <li className="rounded-lg border border-border px-3 py-2">
+    <li className="rounded-md border border-border px-3 py-2">
       <div className="flex items-center justify-between gap-3">
         <span className="text-sm text-foreground">
           with {session.other ?? "—"} · {fmt(session.start_time)}
@@ -244,6 +244,6 @@ function SessionCancelRow({
 
 function Note({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-surface-muted p-4 text-sm text-muted">{children}</div>
+    <div className="rounded-md border border-border bg-surface-muted p-4 text-sm text-muted">{children}</div>
   );
 }

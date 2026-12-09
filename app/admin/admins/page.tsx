@@ -14,7 +14,7 @@ export default async function AdminAdmins() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Admins</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Admins</h1>
         <p className="mt-1 text-sm text-muted">
           Grant or revoke admin access. The primary admin is protected, and the last admin can never
           be removed.

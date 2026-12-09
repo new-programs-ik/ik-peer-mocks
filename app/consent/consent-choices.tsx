@@ -63,7 +63,7 @@ export function ConsentChoices({
         </Card>
       )}
 
-      <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+      <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
         How would you like to take part?
       </h1>
       <p className="mt-2 text-sm text-muted">

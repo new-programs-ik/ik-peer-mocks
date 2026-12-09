@@ -206,7 +206,7 @@ export default function OnboardingForm({
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
       {formError && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+        <p className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
           {formError}
         </p>
       )}
@@ -214,8 +214,8 @@ export default function OnboardingForm({
       <RequiredNote />
 
       {/* Read-only, managed by IK */}
-      <div className="rounded-md border border-black/[.08] bg-black/[.02] p-4 text-sm dark:border-white/[.12] dark:bg-white/[.03]">
-        <p className="text-gray-500 dark:text-gray-400">Managed by IK (read-only):</p>
+      <div className="rounded-md border border-border bg-surface-muted p-4 text-sm">
+        <p className="text-subtle">Managed by IK (read-only):</p>
         <p className="mt-1">
           <span className="font-medium">Email:</span> {learner.email ?? "—"}
           <span className="ml-4 font-medium">Cohort:</span> {learner.cohort ?? "—"}
@@ -235,9 +235,9 @@ export default function OnboardingForm({
 
       <Field label="Timezone" error={errors.timezone} required>
         {form.country === "India" ? (
-          <div className="mt-1 rounded-md border border-black/[.15] bg-black/[.02] px-3 py-2 text-sm dark:border-white/[.2] dark:bg-white/[.03]">
+          <div className="mt-1 rounded-md border border-border-strong bg-surface-muted px-3 py-2 text-sm">
             IST — India (Kolkata)
-            <span className="ml-2 text-xs text-gray-500 dark:text-gray-400">set automatically</span>
+            <span className="ml-2 text-xs text-subtle">set automatically</span>
           </div>
         ) : form.country === "United States" ? (
           <select value={form.timezone} onChange={(e) => set("timezone", e.target.value)} aria-required className={selectClass}>
@@ -247,7 +247,7 @@ export default function OnboardingForm({
             ))}
           </select>
         ) : (
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Choose your country first.</p>
+          <p className="mt-1 text-sm text-subtle">Choose your country first.</p>
         )}
       </Field>
 
@@ -337,11 +337,11 @@ export default function OnboardingForm({
         <button
           type="submit"
           disabled={saving}
-          className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:scale-[0.97] disabled:opacity-50"
         >
           {saving ? "Saving…" : mode === "create" ? "Create profile" : "Confirm profile"}
         </button>
-        <a href="/dashboard" className="text-sm text-gray-500 hover:underline dark:text-gray-400">
+        <a href="/dashboard" className="text-sm text-subtle hover:underline">
           Cancel
         </a>
       </div>
@@ -351,12 +351,12 @@ export default function OnboardingForm({
 
 // ---- shared styling ----
 const fieldBase =
-  "mt-1 w-full rounded-md border border-black/[.15] px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
-const inputClass = `${fieldBase} bg-transparent`;
+  "mt-1 w-full rounded-md border border-border-strong px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
+const inputClass = `${fieldBase} bg-surface`;
 // Explicit background + text color so the open dropdown menu and its options are
 // always readable (fixes white-on-white options).
-const selectClass = `${fieldBase} bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100`;
-const optionClass = "bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100";
+const selectClass = `${fieldBase} bg-surface text-foreground`;
+const optionClass = "bg-surface text-foreground";
 
 // ---- small presentational helpers ----
 function Field({
@@ -377,7 +377,7 @@ function Field({
         {required && <RequiredMark />}
       </label>
       {children}
-      {error && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
     </div>
   );
 }

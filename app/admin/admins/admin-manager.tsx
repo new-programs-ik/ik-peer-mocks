@@ -45,7 +45,7 @@ export function AdminManager({
   return (
     <div className="space-y-6">
       {/* Grant */}
-      <section className="rounded-xl border border-border bg-surface p-4">
+      <section className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-foreground">Grant admin</h2>
         <p className="mt-1 text-sm text-muted">
           Enter an email. If they don&apos;t have an account yet, we create a pending admin record so
@@ -60,12 +60,12 @@ export function AdminManager({
             aria-required
             aria-label="Email to grant admin (required)"
             placeholder="person@example.com"
-            className="h-9 w-64 rounded-lg border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
+            className="h-9 w-64 rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
           />
           <button
             type="submit"
             disabled={busy}
-            className="h-9 rounded-lg bg-foreground px-3 text-sm font-medium text-background hover:opacity-90 disabled:opacity-50"
+            className="h-9 rounded-md bg-foreground px-3 text-sm font-medium text-background hover:opacity-90 disabled:opacity-50"
           >
             {busy ? "Working…" : "Grant admin"}
           </button>
@@ -77,7 +77,7 @@ export function AdminManager({
       )}
 
       {/* Current admins */}
-      <section className="overflow-hidden rounded-xl border border-border bg-surface">
+      <section className="overflow-hidden rounded-md border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
             <tr>
@@ -99,7 +99,7 @@ export function AdminManager({
                   <td className="px-4 py-2.5 text-muted">
                     {a.email ?? "—"}
                     {isProtected && (
-                      <span className="ml-2 rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
+                      <span className="ml-2 rounded-sm bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
                         protected
                       </span>
                     )}

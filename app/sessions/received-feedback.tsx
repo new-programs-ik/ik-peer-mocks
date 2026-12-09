@@ -14,7 +14,7 @@ export type ReceivedFeedback = {
 
 function Stars({ rating }: { rating: number }) {
   return (
-    <span className="text-conf-fair" aria-label={`${rating} out of 5`}>
+    <span className="text-primary" aria-label={`${rating} out of 5`}>
       {"★".repeat(rating)}
       <span className="text-subtle">{"☆".repeat(5 - rating)}</span>
     </span>
@@ -32,7 +32,7 @@ function RawFeedback({ fb }: { fb: ReceivedFeedback }) {
   ];
   const any = rows.some(([, v]) => v && v.trim());
   return (
-    <div className="mt-4 rounded-lg border border-border bg-surface-muted px-4 py-3">
+    <div className="mt-4 rounded-md border border-border bg-surface-muted px-4 py-3">
       <p className="text-xs font-semibold uppercase tracking-wide text-subtle">As written</p>
       {any ? (
         <dl className="mt-2 space-y-2 text-sm">

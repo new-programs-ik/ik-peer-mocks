@@ -47,7 +47,7 @@ export function DisputeResolver({
         ? `Assign no-show to ${choice.who.name ?? "this participant"}`
         : "Confirm no-fault (no penalty)";
     return (
-      <div className="rounded-lg bg-surface-muted p-3">
+      <div className="rounded-md bg-surface-muted p-3">
         <p className="text-sm font-medium text-foreground">{label}</p>
         <p className="mt-1 text-xs text-muted">
           {choice.kind === "no_show"

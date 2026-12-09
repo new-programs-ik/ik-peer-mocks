@@ -41,7 +41,7 @@
   /* the hero "next mock" block + the navy sidebar (identical in both themes) */
   --hero: #1a6fd1;
   --on-hero: #ffffff;
-  --hero-muted: #cfe4fa;
+  --hero-muted: #f1f7fe; /* 4.6:1 on the hero blue */
   --sidebar: #0b1a2b;
   --sidebar-fg: #8fa3b8;
   --sidebar-fg-active: #ffffff;

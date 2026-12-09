@@ -1120,6 +1120,24 @@ This file is the *how we work together* layer on top of it.
   (`sessionEndIso`) not the whole window; "How did this go?" collapses to "Report
   a different outcome" once an outcome is recorded; feedback note no longer
   claims an email was sent; date-picker accent uses the theme blue; admin
-  dashboard activity cards `min-w-0` (no phone overflow). Batch 2 (Requests,
-  Browse, forms, Settings, admin fonts) still to do. No DB/env changes.
+  dashboard activity cards `min-w-0` (no phone overflow). No DB/env changes.
+- **UI — "Training" redesign, Batch 2 (rest of the app; NO logic changes).**
+  Request create/edit, onboarding and their pages moved off hard-coded
+  gray/neutral/black/white/red classes onto tokens (fields `bg-surface` +
+  `border-border-strong` + primary focus ring; errors `text-danger`; the old
+  black pill submit is now the blue primary). Availability calendar popover is
+  in-flow on phones (`relative … sm:absolute`) so its last row can't hide under
+  the bottom tab bar. All page titles on `font-display`. My Requests card:
+  display title, square status chip, signal strip as three scoreboard mini-stats
+  (potential matches / want to practice / booked n/max). Suggestion cards: big
+  rank "01", match score as a big blue number over the confidence badge. Shape
+  sweep across app/ + components/: rounded-lg/xl/2xl → rounded-md, pills
+  (rounded-full + px-) → rounded-sm, resting card shadows dropped (avatars, dots,
+  progress tracks, toggles stay round). Admin chrome: navy header with the
+  wordmark, Admin chip (the stale "Read-only monitoring" pill removed — admins
+  can intervene since Step 2), theme toggle, scrollbar-less tab row; dashboard
+  numbers on `.num`. Hero small text `--hero-muted` lifted to `#f1f7fe` (4.6:1 on
+  the blue). Booking celebration copy "Booked. Rep locked in." (no emoji).
+  Received-feedback stars in primary. Fixed the old `prefer-const` lint error in
+  `app/onboarding/page.tsx`. No DB/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

@@ -49,7 +49,7 @@ export default async function NewRequest() {
     return (
       <main className="mx-auto w-full max-w-lg px-6 py-16">
         <Card className="text-center">
-          <h1 className="text-xl font-semibold tracking-tight text-foreground">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
             You&apos;ve reached the limit of {MAX_OPEN_REQUESTS} open requests
           </h1>
           <p className="mt-3 text-sm text-muted">
@@ -81,8 +81,8 @@ export default async function NewRequest() {
   return (
     <main className="flex flex-1 flex-col items-center px-6 py-16">
       <div className="w-full max-w-lg">
-        <h1 className="text-2xl font-semibold tracking-tight">Request a mock interview</h1>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Request a mock interview</h1>
+        <p className="mt-2 text-sm text-subtle">
           Tell us what you want to practice and when you&apos;re available. We&apos;ve
           pre-filled a few things from your profile — adjust anything.
         </p>

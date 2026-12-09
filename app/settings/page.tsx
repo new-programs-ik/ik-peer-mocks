@@ -29,7 +29,7 @@ export default async function SettingsPage() {
       <div className="flex items-center gap-2">
         <PageHeader title="Settings" />
         {me.is_admin === true && (
-          <span className="mt-1 inline-flex items-center rounded-full bg-foreground/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
+          <span className="mt-1 inline-flex items-center rounded-sm bg-foreground/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-foreground">
             Admin
           </span>
         )}

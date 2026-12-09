@@ -31,22 +31,23 @@ function expiresDays(iso: string | null): number | null {
   return Math.ceil(ms / 86_400_000);
 }
 
-function SignalPill({
-  children,
-  tone = "neutral",
+// Scoreboard mini-stat for the signal strip: 2px rule, big number, short label.
+function MiniStat({
+  value,
+  label,
+  highlight = false,
 }: {
-  children: React.ReactNode;
-  tone?: "neutral" | "accent" | "primary";
+  value: React.ReactNode;
+  label: string;
+  highlight?: boolean;
 }) {
-  const styles = {
-    neutral: "bg-surface-muted text-muted",
-    accent: "bg-accent-soft text-accent-strong",
-    primary: "bg-primary-soft text-primary",
-  }[tone];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ${styles}`}>
-      {children}
-    </span>
+    <div className="border-t-2 border-foreground pt-2">
+      <span className={`num block text-3xl font-semibold ${highlight ? "text-primary" : "text-foreground"}`}>
+        {value}
+      </span>
+      <span className="mt-1.5 block text-xs font-medium text-muted">{label}</span>
+    </div>
   );
 }
 
@@ -77,20 +78,17 @@ export function RequestCard({
       {/* Zone 1 — Header */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="truncate text-base font-semibold text-foreground sm:text-lg">
+          <h2 className="truncate font-display text-xl font-semibold tracking-tight text-foreground">
             {r.topic ?? "(untitled request)"}
           </h2>
           {secondary && <p className="mt-0.5 text-sm text-muted">{secondary}</p>}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-              isOpen && !expired
-                ? "bg-conf-high-soft text-conf-high"
-                : "bg-surface-muted text-subtle"
+            className={`inline-flex items-center gap-1.5 rounded-sm px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+              isOpen && !expired ? "bg-primary-soft text-primary" : "bg-surface-muted text-subtle"
             }`}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
             {expired ? "Expired" : isOpen ? "Open" : "Closed"}
           </span>
           {isOpen && !expired && days !== null && (
@@ -117,39 +115,31 @@ export function RequestCard({
 
       {/* Zone 2 — Details (availability, local time) */}
       <div className="mt-4">
-        <p className="text-xs font-medium text-subtle">Your availability</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Your availability</p>
         <AvailabilityChips windows={liveSlots} tz={tz} className="mt-2" />
       </div>
 
       {/* Zone 3 — Signal strip (live, scannable; zeros de-emphasized) */}
       {isOpen && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {signal.potential > 0 && (
-            <SignalPill tone="primary">
-              <DotIcon /> {signal.potential} potential match{signal.potential === 1 ? "" : "es"}
-            </SignalPill>
-          )}
-          {signal.raisedHands > 0 && (
-            <SignalPill tone="accent">
-              <HandIcon /> {signal.raisedHands} want to practice
-            </SignalPill>
-          )}
-          <SignalPill tone="neutral">
-            <span className="flex items-center gap-1.5">
-              <span className="font-semibold text-foreground">
-                {signal.filled} of {max}
-              </span>
-              booked
-            </span>
-            <span className="ml-1 inline-flex h-1.5 w-10 overflow-hidden rounded-full bg-border-strong" aria-hidden="true">
-              <span
-                className="h-full rounded-full bg-primary"
-                style={{ width: `${Math.min(100, (signal.filled / max) * 100)}%` }}
-              />
-            </span>
-          </SignalPill>
+        <div className="mt-5">
+          <div className="grid grid-cols-3 gap-4 sm:gap-6">
+            <MiniStat
+              value={signal.potential}
+              label={signal.potential === 1 ? "potential match" : "potential matches"}
+            />
+            <MiniStat value={signal.raisedHands} label="want to practice" highlight={signal.raisedHands > 0} />
+            <MiniStat
+              value={
+                <>
+                  {signal.filled}
+                  <span className="text-subtle">/{max}</span>
+                </>
+              }
+              label="booked"
+            />
+          </div>
           {signal.pendingSent > 0 && (
-            <span className="text-xs text-subtle">{signal.pendingSent} invited</span>
+            <p className="mt-2 text-xs text-subtle">{signal.pendingSent} invited, waiting for a reply</p>
           )}
         </div>
       )}
@@ -171,16 +161,3 @@ export function RequestCard({
   );
 }
 
-function DotIcon() {
-  return <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />;
-}
-function HandIcon() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="h-3.5 w-3.5" aria-hidden="true">
-      <path d="M7 11V6.5a1.5 1.5 0 0 1 3 0V11" />
-      <path d="M10 10.5V5a1.5 1.5 0 0 1 3 0v5.5" />
-      <path d="M13 10.5V6.5a1.5 1.5 0 0 1 3 0V13" />
-      <path d="M16 8.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1-6 6h-1.5a5 5 0 0 1-3.6-1.5l-3-3a1.5 1.5 0 0 1 2.2-2L7 11.5" />
-    </svg>
-  );
-}

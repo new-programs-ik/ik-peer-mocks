@@ -18,8 +18,8 @@ function fmt(iso: string): string {
 
 function Stat({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3">
-      <p className="text-2xl font-semibold text-foreground">{value}</p>
+    <div className="rounded-md border border-border bg-surface px-4 py-3">
+      <p className="num text-4xl font-semibold text-foreground">{value}</p>
       <p className="mt-0.5 text-xs font-medium text-subtle">{label}</p>
       {sub && <p className="mt-1 text-xs text-muted">{sub}</p>}
     </div>
@@ -35,7 +35,7 @@ export default async function AdminDashboard() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-xl font-semibold text-foreground">Platform overview</h1>
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Platform overview</h1>
         <p className="mt-1 text-sm text-muted">Read-only monitoring for the pilot.</p>
       </div>
 
@@ -57,11 +57,11 @@ export default async function AdminDashboard() {
 
       {/* Reliability distribution */}
       <section>
-        <h2 className="text-sm font-semibold text-foreground">Reliability distribution</h2>
+        <h2 className="font-display text-lg font-semibold text-foreground">Reliability distribution</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {(["Excellent", "Good", "Mixed", "Low", "New"] as const).map((t) => (
-            <div key={t} className="rounded-xl border border-border bg-surface px-4 py-3 text-center">
-              <p className="text-lg font-semibold text-foreground">{d.reliability[t]}</p>
+            <div key={t} className="rounded-md border border-border bg-surface px-4 py-3 text-center">
+              <p className="num text-2xl font-semibold text-foreground">{d.reliability[t]}</p>
               <p className="mt-0.5 text-xs text-subtle">{t}</p>
             </div>
           ))}
@@ -122,8 +122,8 @@ export default async function AdminDashboard() {
 function ActivityCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     // min-w-0: lets long names truncate instead of widening the page on phones.
-    <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
-      <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+    <div className="min-w-0 rounded-md border border-border bg-surface p-4">
+      <h3 className="font-display text-base font-semibold text-foreground">{title}</h3>
       <ul className="mt-3 space-y-2 text-sm">{children}</ul>
     </div>
   );

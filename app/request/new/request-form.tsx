@@ -166,7 +166,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
   return (
     <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
       {errors.form && (
-        <p className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-950 dark:text-red-300">
+        <p className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
           {errors.form}
         </p>
       )}
@@ -185,14 +185,14 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           placeholder="e.g. Graph problems, distributed systems design…"
           className={`${inputClass} w-full`}
         />
-        {errors.topic && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.topic}</p>}
+        {errors.topic && <p className="mt-1 text-xs text-danger">{errors.topic}</p>}
       </div>
 
       <div>
         <label className="block text-sm font-medium">
           What do you want to focus on? (optional)
         </label>
-        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-0.5 text-xs text-subtle">
           Topics, target role/company, specific areas to practice.
         </p>
         <textarea
@@ -237,7 +237,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
         <label className="block text-sm font-medium">
           How many sessions are you open to? (1–3)
         </label>
-        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-0.5 text-xs text-subtle">
           Each time slot can be booked by one person; this caps how many separate mock
           sessions you&apos;ll do from this request.
         </p>
@@ -265,7 +265,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
             </label>
           ))}
         </div>
-        {errors.types && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors.types}</p>}
+        {errors.types && <p className="mt-1 text-xs text-danger">{errors.types}</p>}
       </fieldset>
 
       <label className="flex items-center gap-2 text-sm">
@@ -282,11 +282,11 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
         <label className="block text-sm font-medium">
           Availability — add at least one window (up to {MAX_WINDOWS}), each ≥ {MIN_MINUTES} min<RequiredMark />
         </label>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        <p className="mt-1 text-xs text-subtle">
           Times are in your timezone:{" "}
           <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
         </p>
-        <p className="mt-2 rounded-md bg-black/[.03] px-3 py-2 text-xs text-gray-600 dark:bg-white/[.04] dark:text-gray-300">
+        <p className="mt-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-muted">
           Sessions are designed as 90 minutes — about 45 minutes each, so you both
           interview one another. You and your match can agree to run shorter or longer.
         </p>
@@ -307,11 +307,11 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
         <button
           type="submit"
           disabled={saving}
-          className="rounded-full bg-foreground px-6 py-3 text-sm font-medium text-background transition-opacity hover:opacity-90 disabled:opacity-50"
+          className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:scale-[0.97] disabled:opacity-50"
         >
           {saving ? "Posting…" : "Post request"}
         </button>
-        <a href="/requests" className="text-sm text-gray-500 hover:underline dark:text-gray-400">
+        <a href="/requests" className="text-sm text-subtle hover:underline">
           Cancel
         </a>
       </div>
@@ -320,7 +320,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
 }
 
 const fieldBase =
-  "mt-1 rounded-md border border-black/[.15] px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
-const inputClass = `${fieldBase} bg-transparent`;
-const selectClass = `${fieldBase} bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100`;
-const optionClass = "bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100";
+  "mt-1 rounded-md border border-border-strong px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
+const inputClass = `${fieldBase} bg-surface`;
+const selectClass = `${fieldBase} bg-surface text-foreground`;
+const optionClass = "bg-surface text-foreground";

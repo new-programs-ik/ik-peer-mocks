@@ -29,7 +29,7 @@ export default function CodeOfConductPage() {
         Back to dashboard
       </Link>
 
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+      <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
         Code of Conduct &amp; Terms
       </h1>
       <p className="mt-2 text-sm text-muted">

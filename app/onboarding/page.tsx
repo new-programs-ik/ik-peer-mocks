@@ -20,7 +20,7 @@ export default async function Onboarding() {
   }
 
   // Own-row SELECT policy returns only this account's learner row (if any).
-  let { data: learners } = await supabase.from("learner").select(COLUMNS);
+  const { data: learners } = await supabase.from("learner").select(COLUMNS);
   let learner = (learners?.[0] as Learner | undefined) ?? null;
 
   // Safety net for a direct visit with no row yet -> resolve-or-create (Home's
@@ -63,12 +63,12 @@ export default async function Onboarding() {
   return (
     <main className="flex flex-1 flex-col items-center px-6 py-16">
       <div className="w-full max-w-lg">
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
           {mode === "create"
             ? "Create your profile"
             : "Review & confirm your profile"}
         </h1>
-        <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        <p className="mt-2 text-sm text-subtle">
           {mode === "create"
             ? "Tell us about yourself so peers can match with you. You can update this anytime."
             : "We pre-filled this from your onboarding details. Check it over, fix anything that's off, and confirm."}

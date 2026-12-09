@@ -47,11 +47,11 @@ export function AvailabilityWindows({
     <div>
       <div className="space-y-3">
         {windows.map((w, i) => (
-          <div key={i} className="rounded-md border border-black/[.1] p-3 dark:border-white/[.15]">
+          <div key={i} className="rounded-md border border-border p-3">
             <div className="flex flex-wrap items-end gap-3">
               {/* Date */}
               <div className="relative">
-                <label className="block text-xs text-gray-500 dark:text-gray-400">Date</label>
+                <label className="block text-xs text-subtle">Date</label>
                 <button
                   type="button"
                   onClick={() => setOpenCal(openCal === i ? null : i)}
@@ -60,7 +60,7 @@ export function AvailabilityWindows({
                   {w.date ? dateLabel(w.date) : "Pick a date"}
                 </button>
                 {openCal === i && (
-                  <div className="absolute left-0 z-20 mt-1 rounded-md border border-black/[.15] bg-white p-2 text-gray-900 shadow-lg dark:border-white/[.2] dark:bg-neutral-900 dark:text-gray-100">
+                  <div className="relative z-20 mt-1 w-max max-w-full rounded-md border border-border-strong bg-surface p-2 text-foreground shadow-pop sm:absolute sm:left-0">
                     <DayPicker
                       mode="single"
                       selected={
@@ -94,7 +94,7 @@ export function AvailabilityWindows({
 
               {/* Start */}
               <div>
-                <label className="block text-xs text-gray-500 dark:text-gray-400">Start</label>
+                <label className="block text-xs text-subtle">Start</label>
                 <div className="flex items-center gap-1">
                   <select value={w.startH} onChange={(e) => update(i, "startH", e.target.value)} className={`${selectClass} w-auto`}>
                     <option className={optionClass} value="">hh</option>
@@ -110,7 +110,7 @@ export function AvailabilityWindows({
 
               {/* End */}
               <div>
-                <label className="block text-xs text-gray-500 dark:text-gray-400">End</label>
+                <label className="block text-xs text-subtle">End</label>
                 <div className="flex items-center gap-1">
                   <select value={w.endH} onChange={(e) => update(i, "endH", e.target.value)} className={`${selectClass} w-auto`}>
                     <option className={optionClass} value="">hh</option>
@@ -128,13 +128,13 @@ export function AvailabilityWindows({
                 <button
                   type="button"
                   onClick={() => remove(i)}
-                  className="text-xs text-gray-500 hover:underline dark:text-gray-400"
+                  className="text-xs text-subtle hover:underline"
                 >
                   Remove
                 </button>
               )}
             </div>
-            {errors[i] && <p className="mt-1 text-xs text-red-600 dark:text-red-400">{errors[i]}</p>}
+            {errors[i] && <p className="mt-1 text-xs text-danger">{errors[i]}</p>}
           </div>
         ))}
       </div>
@@ -143,7 +143,7 @@ export function AvailabilityWindows({
         <button
           type="button"
           onClick={add}
-          className="mt-3 text-sm text-gray-600 hover:underline dark:text-gray-300"
+          className="mt-3 text-sm text-muted hover:underline"
         >
           + Add another window
         </button>
@@ -153,7 +153,7 @@ export function AvailabilityWindows({
 }
 
 const fieldBase =
-  "mt-1 rounded-md border border-black/[.15] px-3 py-2 text-sm outline-none focus:border-black/[.4] dark:border-white/[.2] dark:focus:border-white/[.5]";
-const inputClass = `${fieldBase} bg-transparent`;
-const selectClass = `${fieldBase} bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100`;
-const optionClass = "bg-white text-gray-900 dark:bg-neutral-900 dark:text-gray-100";
+  "mt-1 rounded-md border border-border-strong px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
+const inputClass = `${fieldBase} bg-surface`;
+const selectClass = `${fieldBase} bg-surface text-foreground`;
+const optionClass = "bg-surface text-foreground";

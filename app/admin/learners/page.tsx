@@ -26,7 +26,7 @@ export default async function AdminLearners({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-foreground">Learner directory</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Learner directory</h1>
           <p className="mt-1 text-sm text-muted">
             {total.toLocaleString()} learner{total === 1 ? "" : "s"}
             {term ? " match" : ""}
@@ -41,18 +41,18 @@ export default async function AdminLearners({
             name="q"
             defaultValue={q ?? ""}
             placeholder="Search name or email…"
-            className="h-9 w-56 rounded-lg border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
+            className="h-9 w-56 rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
           />
           <button
             type="submit"
-            className="h-9 rounded-lg bg-foreground px-3 text-sm font-medium text-background hover:opacity-90"
+            className="h-9 rounded-md bg-foreground px-3 text-sm font-medium text-background hover:opacity-90"
           >
             Search
           </button>
         </form>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-surface">
+      <div className="overflow-x-auto rounded-md border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
             <tr>
@@ -80,12 +80,12 @@ export default async function AdminLearners({
                       {r.full_name ?? "—"}
                     </Link>
                     {r.is_admin && (
-                      <span className="ml-2 rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
+                      <span className="ml-2 rounded-sm bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold text-foreground">
                         admin
                       </span>
                     )}
                     {r.suspended && (
-                      <span className="ml-2 rounded-full bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
+                      <span className="ml-2 rounded-sm bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
                         suspended
                       </span>
                     )}
@@ -115,12 +115,12 @@ export default async function AdminLearners({
           {safePage > 1 ? (
             <Link
               href={pageHref(safePage - 1)}
-              className="h-9 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-foreground hover:bg-surface-muted inline-flex items-center"
+              className="h-9 rounded-md border border-border-strong bg-surface px-3 text-sm font-medium text-foreground hover:bg-surface-muted inline-flex items-center"
             >
               ← Previous
             </Link>
           ) : (
-            <span className="h-9 rounded-lg border border-border bg-surface px-3 text-sm text-subtle inline-flex items-center opacity-50">
+            <span className="h-9 rounded-md border border-border bg-surface px-3 text-sm text-subtle inline-flex items-center opacity-50">
               ← Previous
             </span>
           )}
@@ -130,12 +130,12 @@ export default async function AdminLearners({
           {safePage < pageCount ? (
             <Link
               href={pageHref(safePage + 1)}
-              className="h-9 rounded-lg border border-border-strong bg-surface px-3 text-sm font-medium text-foreground hover:bg-surface-muted inline-flex items-center"
+              className="h-9 rounded-md border border-border-strong bg-surface px-3 text-sm font-medium text-foreground hover:bg-surface-muted inline-flex items-center"
             >
               Next →
             </Link>
           ) : (
-            <span className="h-9 rounded-lg border border-border bg-surface px-3 text-sm text-subtle inline-flex items-center opacity-50">
+            <span className="h-9 rounded-md border border-border bg-surface px-3 text-sm text-subtle inline-flex items-center opacity-50">
               Next →
             </span>
           )}
