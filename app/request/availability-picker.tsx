@@ -60,7 +60,7 @@ export function AvailabilityWindows({
                   {w.date ? dateLabel(w.date) : "Pick a date"}
                 </button>
                 {openCal === i && (
-                  <div className="relative z-20 mt-1 w-max max-w-full rounded-md border border-border-strong bg-surface p-2 text-foreground shadow-pop sm:absolute sm:left-0">
+                  <div className="relative z-20 mt-1 w-max rounded-md border border-border-strong bg-surface p-2 text-foreground shadow-pop sm:absolute sm:left-0">
                     <DayPicker
                       mode="single"
                       selected={

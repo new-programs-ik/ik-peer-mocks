@@ -1169,4 +1169,8 @@ This file is the *how we work together* layer on top of it.
   ("Other" needs a note); request "How many people can book this request?";
   stale "once reliability scoring is live" copy removed. Deferred: manager track
   for request level (touches matching seniority).
+- **Fix — squeezed availability calendar on desktop.** Batch 2's popover had
+  `w-max max-w-full`; on `sm+` it's absolutely positioned inside the ~144px
+  date-field wrapper, so `max-width:100%` clamped the box to 144px while the
+  294px calendar spilled out. Dropped `max-w-full` (phones stay in-flow and fit).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
