@@ -51,7 +51,7 @@ export default function SignInButton() {
   if (status === "sent") {
     return (
       <div className="mt-8 w-full max-w-sm text-center">
-        <div className="rounded-2xl border border-border bg-surface p-6 shadow-card">
+        <div className="rounded-md border border-border bg-surface p-6">
           <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6" aria-hidden="true">
               <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -119,7 +119,7 @@ export default function SignInButton() {
               setMsg(null);
             }
           }}
-          className="h-11 w-full rounded-lg border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
+          className="h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-sm text-foreground outline-none focus:border-ring"
         />
         <Button type="submit" variant="primary" className="w-full" disabled={status === "sending"}>
           {status === "sending" ? "Sending…" : "Send me a sign-in link"}

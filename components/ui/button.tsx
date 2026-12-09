@@ -1,15 +1,16 @@
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "./cn";
 
-// Presentational button. Variants: primary (brand CTA), secondary (bordered
-// surface), subtle (quiet/ghost). Token-driven; accessible focus ring; disabled
-// state dims + blocks pointer. No business logic.
+// Presentational button. Variants: primary (IK-blue CTA), secondary (bordered
+// surface), subtle (quiet/ghost), accent (hero blue), inverse (white, for use on
+// the blue hero block). Token-driven; accessible focus ring; disabled state
+// dims + blocks pointer. No business logic.
 
-export type ButtonVariant = "primary" | "secondary" | "subtle" | "accent";
+export type ButtonVariant = "primary" | "secondary" | "subtle" | "accent" | "inverse";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-lg font-medium cursor-pointer " +
+  "inline-flex items-center justify-center gap-2 rounded-md font-semibold cursor-pointer " +
   "transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.97] " +
   "focus-visible:outline-none focus-visible:ring-2 " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
@@ -22,10 +23,11 @@ const SIZES: Record<ButtonSize, string> = {
 };
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-on-primary shadow-card hover:bg-primary-hover hover:shadow-card-hover",
-  secondary: "bg-surface text-foreground border border-border-strong hover:bg-surface-muted",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover",
+  secondary: "bg-surface text-foreground border border-border-strong hover:border-foreground/40 hover:bg-surface-muted",
   subtle: "text-muted hover:bg-surface-muted hover:text-foreground",
-  accent: "bg-accent text-white shadow-card hover:opacity-90 hover:shadow-card-hover",
+  accent: "bg-hero text-on-hero hover:brightness-110",
+  inverse: "bg-white text-[#0b1a2b] hover:bg-white/90",
 };
 
 // Reusable class string — also handy for styling a Link as a button.

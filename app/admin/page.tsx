@@ -121,7 +121,8 @@ export default async function AdminDashboard() {
 
 function ActivityCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
+    // min-w-0: lets long names truncate instead of widening the page on phones.
+    <div className="min-w-0 rounded-xl border border-border bg-surface p-4">
       <h3 className="text-sm font-semibold text-foreground">{title}</h3>
       <ul className="mt-3 space-y-2 text-sm">{children}</ul>
     </div>

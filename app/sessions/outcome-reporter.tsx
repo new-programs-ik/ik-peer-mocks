@@ -8,10 +8,13 @@ import { reportSessionOutcome } from "./actions";
 import { NOTE_REMOVED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 
-// "How did this go?" prompt for a session whose time has passed.
-export function OutcomeReporter({ sessionId }: { sessionId: string }) {
+// "How did this go?" prompt for a session whose time has passed. Once an
+// outcome is on record (`reported`) it collapses to a quiet "Report a
+// different outcome" link — the other person can still report, and
+// conflicting no-show reports cancel out.
+export function OutcomeReporter({ sessionId, reported = false }: { sessionId: string; reported?: boolean }) {
   const router = useRouter();
-  const [mode, setMode] = useState<"idle" | "other">("idle");
+  const [mode, setMode] = useState<"idle" | "other" | "collapsed">(reported ? "collapsed" : "idle");
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
@@ -27,6 +30,8 @@ export function OutcomeReporter({ sessionId }: { sessionId: string }) {
       // router.refresh() keeps this client component mounted, so the soft notice
       // survives the server re-render.
       if (res.noteRemoved) setNotice(NOTE_REMOVED_MESSAGE);
+      setStatus("idle");
+      setMode("collapsed");
       router.refresh();
     } else {
       setStatus("error");
@@ -34,9 +39,24 @@ export function OutcomeReporter({ sessionId }: { sessionId: string }) {
     }
   }
 
+  if (mode === "collapsed") {
+    return (
+      <div className="px-1">
+        <button
+          type="button"
+          onClick={() => setMode("idle")}
+          className="text-sm font-medium text-subtle underline decoration-border-strong underline-offset-4 hover:text-foreground"
+        >
+          Something not right? Report a different outcome
+        </button>
+        {notice && <p className="mt-2 text-sm text-muted">{notice}</p>}
+      </div>
+    );
+  }
+
   return (
     <Card>
-      <p className="text-sm font-medium text-foreground">How did this go?</p>
+      <p className="font-display text-lg font-semibold text-foreground">How did this go?</p>
       <p className="mt-1 text-xs text-muted">
         Your answer keeps reliability fair. Conflicting no-show reports cancel out — neither
         person is penalized.

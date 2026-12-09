@@ -1,4 +1,5 @@
 import type { createClient } from "@/utils/supabase/server";
+import { average, weekStreak, weeklyCounts } from "./training-stats";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -35,6 +36,11 @@ export type HomeData = {
   consentNeeded: boolean;
   isFirstRun: boolean;
   tz: string;
+  // Server time when this was read — seeds the client countdown so the first
+  // paint matches the server render.
+  serverNow: number;
+  // The very next booked mock (any time ahead), for the hero countdown.
+  nextSession: UpcomingSession | null;
   nextAction: NextAction;
   attention: {
     invitations: number;
@@ -47,7 +53,11 @@ export type HomeData = {
     completedTotal: number;
     completedThisMonth: number;
     recentRating: number | null;
+    avgRating: number | null; // mean of ratings received, one decimal
+    ratingCount: number;
     reliabilityTier: string | null;
+    weekStreak: number; // consecutive weeks with ≥1 completed mock
+    weeklyCounts: number[]; // completed mocks per week, last 7 weeks, oldest first
   };
   discovery: { openRequests: number };
 };
@@ -98,7 +108,7 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       .select("rating, created_at")
       .eq("recipient_learner_id", me.id)
       .order("created_at", { ascending: false })
-      .limit(1),
+      .limit(200),
     supabase.from("request").select("id", { count: "exact", head: true }),
     supabase.rpc("get_open_board"),
   ]);
@@ -123,8 +133,13 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
   }).length;
   const rel = relRes.data as { tier: string | null; completed_count: number | null } | null;
   const completedTotal = rel?.completed_count ?? completedDone.length;
-  const recentRating =
-    Array.isArray(fbRes.data) && fbRes.data[0] ? (fbRes.data[0].rating as number) : null;
+  const ratings = (Array.isArray(fbRes.data) ? fbRes.data : [])
+    .map((r) => r.rating as number | null)
+    .filter((r): r is number => typeof r === "number");
+  const recentRating = ratings[0] ?? null;
+  const tz = me.timezone || "UTC";
+  const nowMs = Date.now();
+  const doneEnds = completedDone.map((c) => c.end_time);
 
   // Next action priority.
   const imminent = upcomingAll.find((s) => {
@@ -164,7 +179,9 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       (me.participation_mode === "named" || me.participation_mode === "anonymous")
     ),
     isFirstRun,
-    tz: me.timezone || "UTC",
+    tz,
+    serverNow: nowMs,
+    nextSession: upcomingAll[0] ?? null,
     nextAction,
     attention: {
       invitations: invitations.length,
@@ -177,7 +194,11 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       completedTotal,
       completedThisMonth,
       recentRating,
+      avgRating: average(ratings),
+      ratingCount: ratings.length,
       reliabilityTier: rel?.tier ?? null,
+      weekStreak: weekStreak(doneEnds, nowMs, tz),
+      weeklyCounts: weeklyCounts(doneEnds, nowMs, tz, 7),
     },
     discovery: { openRequests: board.length },
   };

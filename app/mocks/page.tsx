@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
-import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
+import { DateBlock } from "@/components/ui/date-block";
 import { PageContainer, PageHeader, TabRow, EmptyState, type TabItem } from "@/components/ui/page";
 import { friendlyTz } from "../request/timezone";
 import { formatRange } from "../request/availability";
@@ -107,8 +107,8 @@ export default async function MocksPage({
             <div className="space-y-8">
               {handraises.length > 0 && (
                 <div>
-                  <h2 className="text-sm font-semibold text-conf-high">Raised a hand on your request</h2>
-                  <p className="mt-1 text-xs text-muted">
+                  <h2 className="font-display text-lg font-semibold text-foreground">Raised a hand on your request</h2>
+                  <p className="mt-1 text-sm text-muted">
                     Peers who volunteered for one of your requests — confirm their proposed time or decline.
                   </p>
                   <HandraisesList items={handraises} tz={tz} />
@@ -116,7 +116,7 @@ export default async function MocksPage({
               )}
               {invitations.length > 0 && (
                 <div>
-                  <h2 className="text-sm font-semibold text-foreground">You were invited</h2>
+                  <h2 className="font-display text-lg font-semibold text-foreground">You were invited</h2>
                   <InvitationsList invitations={invitations} tz={tz} />
                 </div>
               )}
@@ -129,8 +129,8 @@ export default async function MocksPage({
         <section className="mt-6">
           {reconfirm.length > 0 && (
             <div className="mb-8">
-              <h2 className="text-sm font-semibold text-conf-fair">Action needed: reconfirm</h2>
-              <p className="mt-1 text-xs text-muted">
+              <h2 className="font-display text-lg font-semibold text-foreground">Action needed: reconfirm</h2>
+              <p className="mt-1 text-sm text-muted">
                 The requester changed the times — pick a new slot to keep your session, or decline.
               </p>
               <ReconfirmList items={reconfirm} tz={tz} />
@@ -148,37 +148,39 @@ export default async function MocksPage({
               }
             />
           ) : (
-            <ul className="space-y-4">
-              {sessions.map((s) => (
-                <li key={s.session_id}>
-                  <Card>
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="text-base font-semibold text-foreground">
-                        With {s.other_name ?? "your peer"}
-                      </h3>
+            <ul className="stagger divide-y divide-border border-y border-border">
+              {sessions.map((s, idx) => (
+                <li key={s.session_id} style={{ "--i": idx } as React.CSSProperties} className="py-4">
+                  <div className="flex items-start gap-5 px-1">
+                    <DateBlock iso={s.start_time} tz={tz} />
+                    <div className="min-w-0 flex-1">
                       <Link
                         href={`/sessions/${s.session_id}`}
-                        className="shrink-0 text-sm text-primary hover:underline"
+                        className="block truncate font-semibold text-foreground hover:text-primary"
                       >
-                        Details →
+                        {s.topic ?? "Mock interview"}
                       </Link>
+                      <p className="mt-0.5 text-sm text-muted">
+                        with {s.other_name ?? "your peer"} · {formatRange(s.start_time, s.end_time, tz)}
+                      </p>
+                      <div className="mt-3 flex flex-wrap items-center gap-3">
+                        {s.meet_link && (
+                          <a
+                            href={s.meet_link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={buttonClasses("primary", "sm")}
+                          >
+                            Join Meet
+                          </a>
+                        )}
+                        <Link href={`/sessions/${s.session_id}`} className={buttonClasses("secondary", "sm")}>
+                          Details
+                        </Link>
+                        <CancelSession sessionId={s.session_id} />
+                      </div>
                     </div>
-                    <p className="mt-1 text-sm text-muted">{formatRange(s.start_time, s.end_time, tz)}</p>
-                    {s.topic && <p className="mt-2 text-sm text-foreground">Topic: {s.topic}</p>}
-                    <div className="mt-3 flex items-center gap-4">
-                      {s.meet_link && (
-                        <a
-                          href={s.meet_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-sm font-medium text-primary hover:underline"
-                        >
-                          Join Meet
-                        </a>
-                      )}
-                      <CancelSession sessionId={s.session_id} />
-                    </div>
-                  </Card>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -197,42 +199,42 @@ export default async function MocksPage({
             <div className="space-y-10">
               {completed.length > 0 && (
                 <div>
-                  <h2 className="text-sm font-semibold text-subtle">Completed sessions</h2>
-                  <ul className="mt-3 space-y-3">
+                  <h2 className="font-display text-lg font-semibold text-foreground">Completed</h2>
+                  <ul className="mt-3 divide-y divide-border border-y border-border">
                     {completed.map((c) => {
                       const awaiting = c.status === "completed" && !c.i_left_feedback;
                       return (
                         <li key={c.session_id}>
-                          <div className="rounded-lg border border-border bg-surface px-4 py-3">
-                            <div className="flex items-start justify-between gap-3">
-                              <p className="text-sm text-foreground">
-                                With {c.other_name ?? "your peer"} ·{" "}
-                                <span className="text-muted">{formatRange(c.start_time, c.end_time, tz)}</span>
-                              </p>
-                              <Link
-                                href={`/sessions/${c.session_id}`}
-                                className="shrink-0 text-sm text-primary hover:underline"
-                              >
-                                {awaiting ? "Leave feedback →" : "Details →"}
-                              </Link>
-                            </div>
-                            <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
-                              {c.status === "no_show" && (
-                                <span className="rounded-full bg-surface-muted px-2 py-0.5 font-medium text-subtle">
-                                  No-show
-                                </span>
-                              )}
-                              {awaiting && (
-                                <span className="rounded-full bg-conf-fair-soft px-2 py-0.5 font-medium text-conf-fair">
-                                  Awaiting your feedback
-                                </span>
-                              )}
-                              {c.i_left_feedback && <span className="text-subtle">You left feedback</span>}
-                              {c.feedback_for_me_exists && (
-                                <span className="text-subtle">· Feedback received for you</span>
-                              )}
-                            </div>
-                          </div>
+                          <Link
+                            href={`/sessions/${c.session_id}`}
+                            className="group flex items-center gap-5 px-1 py-4 transition-colors hover:bg-surface-muted"
+                          >
+                            <DateBlock iso={c.start_time} tz={tz} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate font-semibold text-foreground">
+                                {c.topic ?? "Mock interview"}
+                              </span>
+                              <span className="block truncate text-sm text-muted">
+                                with {c.other_name ?? "your peer"}
+                                {c.i_left_feedback ? " · you left feedback" : ""}
+                                {c.feedback_for_me_exists ? " · feedback for you" : ""}
+                              </span>
+                            </span>
+                            {c.status === "no_show" && (
+                              <span className="rounded-sm bg-surface-muted px-2 py-0.5 text-xs font-semibold text-muted">
+                                No-show
+                              </span>
+                            )}
+                            {awaiting ? (
+                              <span className="rounded-sm bg-hero px-2 py-0.5 text-xs font-semibold text-on-hero">
+                                Leave feedback
+                              </span>
+                            ) : (
+                              <span className="text-subtle transition-transform group-hover:translate-x-1" aria-hidden="true">
+                                →
+                              </span>
+                            )}
+                          </Link>
                         </li>
                       );
                     })}
@@ -242,19 +244,21 @@ export default async function MocksPage({
 
               {cancelled.length > 0 && (
                 <div>
-                  <h2 className="text-sm font-semibold text-subtle">Recently cancelled</h2>
-                  <ul className="mt-3 space-y-3">
+                  <h2 className="font-display text-lg font-semibold text-foreground">Recently cancelled</h2>
+                  <ul className="mt-3 divide-y divide-border border-y border-border">
                     {cancelled.map((c) => (
                       <li key={c.session_id}>
-                        <div className="rounded-lg border border-border bg-surface-muted px-4 py-3">
-                          <p className="text-sm text-foreground">
-                            With {c.other_name ?? "your peer"} ·{" "}
-                            <span className="text-muted">{formatRange(c.start_time, c.end_time, tz)}</span>
+                        <div className="flex items-center gap-5 px-1 py-4">
+                          <DateBlock iso={c.start_time} tz={tz} muted />
+                          <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm text-muted line-through decoration-border-strong">
+                            {c.topic ?? "Mock interview"} · with {c.other_name ?? "your peer"}
                           </p>
-                          <p className="mt-1 text-xs text-subtle">
+                          <p className="mt-0.5 text-xs text-subtle">
                             {c.cancelled_by_me ? "You cancelled" : `${c.other_name ?? "Your peer"} cancelled`}
                             {c.cancel_reason ? ` — “${c.cancel_reason}”` : ""}
                           </p>
+                          </div>
                         </div>
                       </li>
                     ))}

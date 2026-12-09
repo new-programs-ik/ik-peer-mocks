@@ -4,6 +4,10 @@ import { createClient } from "@/utils/supabase/server";
 import { Card } from "@/components/ui/card";
 import { Tag } from "@/components/ui/tag";
 import { buttonClasses } from "@/components/ui/button";
+import { Avatar } from "@/components/ui/avatar";
+import { HeroBlock } from "@/components/ui/hero";
+import { Countdown } from "@/components/ui/countdown";
+import { serverClock } from "@/lib/training-stats";
 import { friendlyTz } from "../../request/timezone";
 import { formatRange } from "../../request/availability";
 import { interviewTypeLabel } from "../../request/interview-types";
@@ -83,9 +87,10 @@ export default async function SessionDetailPage({
 
   const { data: fbData } = await supabase.rpc("get_session_feedback", { p_session_id: id });
   const fb = (fbData as SessionFeedback | null) ?? null;
+  const serverNow = serverClock();
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
+    <main className="animate-page mx-auto w-full max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
       <Link
         href="/mocks?tab=upcoming"
         className="inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
@@ -109,25 +114,55 @@ export default async function SessionDetailPage({
         </Card>
       ) : (
         <>
-          <div className="mt-4 flex items-center justify-between gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              {d.topic ?? "Mock interview"}
-            </h1>
-            <span className="shrink-0 rounded-full bg-surface-muted px-3 py-1 text-xs font-semibold text-muted">
-              {STATUS_LABEL[d.status] ?? d.status}
-            </span>
-          </div>
+          {d.status === "scheduled" ? (
+            <HeroBlock
+              className="mt-5"
+              eyebrow={new Date(d.start_time).getTime() <= serverNow ? "Live now" : "Scheduled"}
+              title={d.topic ?? "Mock interview"}
+              sub={
+                <>
+                  with <span className="font-semibold text-on-hero">{d.other_name ?? "your peer"}</span> ·{" "}
+                  {formatRange(d.start_time, d.end_time, d.viewer_timezone || "UTC")}
+                </>
+              }
+              actions={
+                d.meet_link ? (
+                  <a href={d.meet_link} target="_blank" rel="noopener noreferrer" className={buttonClasses("inverse", "md")}>
+                    Join Google Meet
+                  </a>
+                ) : (
+                  <span className="text-sm font-medium text-hero-muted">Meet link isn&apos;t ready yet (see below).</span>
+                )
+              }
+              aside={<Countdown startIso={d.start_time} endIso={d.end_time} serverNow={serverNow} />}
+            />
+          ) : (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+                {d.topic ?? "Mock interview"}
+              </h1>
+              <span className="shrink-0 rounded-sm bg-surface-muted px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-muted">
+                {STATUS_LABEL[d.status] ?? d.status}
+              </span>
+            </div>
+          )}
 
           <Card className="mt-6">
-            <h2 className="text-base font-semibold text-foreground">
-              With {d.other_name ?? "your peer"}
-            </h2>
-            {d.other_summary && <p className="mt-1 text-sm text-muted">{d.other_summary}</p>}
+            <div className="flex items-start gap-4">
+              <Avatar name={d.other_name} size="lg" />
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Your partner</p>
+                <h2 className="mt-0.5 font-display text-xl font-semibold text-foreground">
+                  {d.other_name ?? "your peer"}
+                </h2>
+                {d.other_summary && <p className="mt-1 text-sm text-muted">{d.other_summary}</p>}
+              </div>
+            </div>
 
-            <dl className="mt-4 space-y-2 text-sm">
+            <dl className="mt-5 grid gap-4 border-t border-border pt-4 text-sm sm:grid-cols-2">
               <div>
-                <dt className="text-xs font-medium text-subtle">When (your time)</dt>
-                <dd className="text-foreground">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-subtle">When (your time)</dt>
+                <dd className="mt-1 text-foreground">
                   {formatRange(d.start_time, d.end_time, d.viewer_timezone || "UTC")}
                 </dd>
                 {d.other_timezone && d.other_timezone !== d.viewer_timezone && (
@@ -137,8 +172,8 @@ export default async function SessionDetailPage({
                 )}
               </div>
               <div>
-                <dt className="text-xs font-medium text-subtle">Focus</dt>
-                <dd className="text-foreground">
+                <dt className="text-xs font-semibold uppercase tracking-wide text-subtle">Focus</dt>
+                <dd className="mt-1 text-foreground">
                   {[domainDisplay(d.role_domain), levelLabel(d.level)].filter(Boolean).join(" · ") || "—"}
                 </dd>
               </div>
@@ -156,28 +191,15 @@ export default async function SessionDetailPage({
             )}
           </Card>
 
-          {/* Join link / calendar state (scheduled only) */}
-          {d.status === "scheduled" && (
+          {/* Calendar state (scheduled, no Meet link yet) — Join lives in the hero */}
+          {d.status === "scheduled" && !d.meet_link && (
             <Card className="mt-4">
-              {d.meet_link ? (
-                <a
-                  href={d.meet_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonClasses("primary", "md")}
-                >
-                  Join Google Meet
-                </a>
-              ) : (
-                <div>
-                  <p className="text-sm text-muted">
-                    Calendar invite pending — the Meet link hasn&apos;t been generated yet.
-                  </p>
-                  <div className="mt-3">
-                    <RetryCalendar sessionId={d.session_id} />
-                  </div>
-                </div>
-              )}
+              <p className="text-sm text-muted">
+                Calendar invite pending — the Meet link hasn&apos;t been generated yet.
+              </p>
+              <div className="mt-3">
+                <RetryCalendar sessionId={d.session_id} />
+              </div>
             </Card>
           )}
 
@@ -253,7 +275,10 @@ export default async function SessionDetailPage({
                     </p>
                   </Card>
                 )}
-                <OutcomeReporter sessionId={d.session_id} />
+                <OutcomeReporter
+                  sessionId={d.session_id}
+                  reported={d.outcome_reported || d.status === "no_show"}
+                />
               </div>
             )}
 
@@ -275,7 +300,8 @@ export default async function SessionDetailPage({
           {fb && !fb.can_leave && fb.i_left_feedback && (
             <Card className="mt-4">
               <p className="text-sm text-muted">
-                You left feedback for {d.other_name ?? "your peer"}. Thanks — it&apos;s been sent.
+                You left feedback for {d.other_name ?? "your peer"}. Thanks — they can read it on this
+                session&apos;s page.
               </p>
             </Card>
           )}

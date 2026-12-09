@@ -12,7 +12,7 @@ export function PageContainer({
   className?: string;
 }) {
   return (
-    <main className={cn("animate-page mx-auto w-full max-w-3xl px-5 py-8 sm:py-10", className)}>
+    <main className={cn("animate-page mx-auto w-full max-w-4xl px-5 py-8 sm:px-8 sm:py-10", className)}>
       {children}
     </main>
   );
@@ -30,7 +30,7 @@ export function PageHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-[28px]">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
           {title}
         </h1>
         {description && <p className="mt-1 text-sm text-muted">{description}</p>}
@@ -64,9 +64,9 @@ export function TabRow({
               href={`${baseHref}?tab=${t.key}`}
               aria-current={on ? "page" : undefined}
               className={cn(
-                "flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+                "flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",
                 on
-                  ? "border-primary text-primary"
+                  ? "border-foreground text-foreground"
                   : "border-transparent text-muted hover:border-border-strong hover:text-foreground",
               )}
             >
@@ -74,8 +74,8 @@ export function TabRow({
               {t.count ? (
                 <span
                   className={cn(
-                    "inline-flex min-w-[18px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold leading-[18px]",
-                    on ? "bg-primary text-on-primary" : "bg-surface-muted text-subtle",
+                    "num inline-flex min-w-[20px] items-center justify-center rounded-sm px-1.5 text-[12px] font-semibold leading-[20px]",
+                    on ? "bg-hero text-on-hero" : "bg-surface-muted text-muted",
                   )}
                 >
                   {t.count}
@@ -100,8 +100,8 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="mt-6 rounded-xl border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
-      <h3 className="text-base font-semibold text-foreground">{title}</h3>
+    <div className="mt-6 rounded-md border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
+      <h3 className="font-display text-lg font-semibold text-foreground">{title}</h3>
       {description && <p className="mx-auto mt-2 max-w-sm text-sm text-muted">{description}</p>}
       {action && <div className="mt-6 flex justify-center">{action}</div>}
     </div>

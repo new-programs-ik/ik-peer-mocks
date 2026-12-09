@@ -1,17 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Inter_Tight } from "next/font/google";
+import { cookies } from "next/headers";
 import "./globals.css";
 import { createClient } from "@/utils/supabase/server";
 import { getNavCounts, type NavCounts } from "@/lib/nav-counts";
 import { AppShell } from "@/components/nav/app-shell";
+import { THEME_BOOT_SCRIPT, THEME_COOKIE, parseTheme } from "@/lib/theme";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// UI text.
+const interTight = Inter_Tight({
+  variable: "--font-inter-tight",
   subsets: ["latin"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+// Display: page titles, hero headings and the big scoreboard numbers.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
 });
 
@@ -25,6 +29,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Saved theme choice (if any). Without one, the boot script in <head> applies
+  // the device setting before first paint.
+  const savedTheme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+
   // Resolve the signed-in user (if any) + nav badge counts for the app shell.
   // On the public landing/auth pages the shell renders nothing.
   const supabase = await createClient();
@@ -47,8 +55,14 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-theme={savedTheme ?? undefined}
+      // The boot script may set data-theme before React hydrates.
+      suppressHydrationWarning
+      className={`${interTight.variable} ${bricolage.variable} h-full antialiased`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">
         <AppShell
           authed={!!user}

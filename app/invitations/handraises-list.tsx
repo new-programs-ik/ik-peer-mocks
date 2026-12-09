@@ -8,7 +8,7 @@ import { confirmHandraise, declineHandraise } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
-import { formatRange } from "../request/availability";
+import { formatRange, sessionEndIso } from "../request/availability";
 import { domainDisplay } from "@/lib/domains";
 import { levelLabel } from "../request/levels";
 
@@ -98,9 +98,9 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
 
       <p className="mt-3 text-sm">
         <span className="text-xs font-medium text-subtle">Proposed ({friendlyTz(tz)}): </span>
-        {item.proposed_start && item.proposed_end
-          ? formatRange(item.proposed_start, item.proposed_end, tz)
-          : "—"}
+        {/* The proposal is a 90-min session starting at proposed_start (proposed_end is the
+            end of the whole availability window, not the session). */}
+        {item.proposed_start ? formatRange(item.proposed_start, sessionEndIso(item.proposed_start), tz) : "—"}
       </p>
 
       {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}

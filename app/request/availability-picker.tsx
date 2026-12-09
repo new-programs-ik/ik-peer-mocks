@@ -79,6 +79,14 @@ export function AvailabilityWindows({
                       disabled={{ before: today, after: maxDate }}
                       startMonth={today}
                       endMonth={maxDate}
+                      // Use the app's teal (light + dark) instead of the
+                      // library's default blue, which is unreadable in dark mode.
+                      style={
+                        {
+                          "--rdp-accent-color": "var(--primary)",
+                          "--rdp-accent-background-color": "var(--primary-soft)",
+                        } as React.CSSProperties
+                      }
                     />
                   </div>
                 )}

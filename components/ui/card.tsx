@@ -1,8 +1,8 @@
 import type { HTMLAttributes } from "react";
 import { cn } from "./cn";
 
-// Padded surface with a hairline border + soft warm depth. Presentational only.
-// `interactive` adds a gentle hover lift (for clickable cards).
+// Flat padded surface with a hairline border. Presentational only.
+// `interactive` adds a hover border + soft lift (for clickable cards).
 export function Card({
   className,
   interactive,
@@ -11,9 +11,9 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-2xl border border-border bg-surface p-5 shadow-card",
+        "rounded-md border border-border bg-surface p-5",
         interactive &&
-          "transition-all duration-200 hover:-translate-y-0.5 hover:shadow-card-hover",
+          "transition-all duration-200 hover:border-border-strong hover:shadow-card-hover",
         className,
       )}
       {...props}

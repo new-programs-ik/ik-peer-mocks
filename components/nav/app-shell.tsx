@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/components/ui/cn";
 import { SignOutIcon, AdminIcon } from "./icons";
 import { NAV_ITEMS, showShell, isActive, type NavItem } from "./nav-config";
+import { ThemeToggle } from "./theme-toggle";
 import type { NavCounts } from "@/lib/nav-counts";
 
 type ShellProps = {
@@ -17,12 +18,12 @@ type ShellProps = {
   children: React.ReactNode;
 };
 
-// Small, subtle "Admin" badge for the nav user area (admins only).
+// Small "Admin" badge for the nav user area (admins only). Sits on the navy bar.
 function AdminBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full bg-foreground/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-foreground",
+        "inline-flex items-center rounded-sm bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white",
         className,
       )}
     >
@@ -40,7 +41,7 @@ function CountBadge({ n, className }: { n: number; className?: string }) {
   return (
     <span
       className={cn(
-        "inline-flex min-w-[18px] items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-[18px] text-on-primary",
+        "num inline-flex min-w-[20px] items-center justify-center rounded-sm bg-hero px-1.5 text-[12px] font-semibold leading-[20px] text-on-hero",
         className,
       )}
       aria-label={`${n} need your attention`}
@@ -50,13 +51,11 @@ function CountBadge({ n, className }: { n: number; className?: string }) {
   );
 }
 
-function Wordmark() {
+// "{ik} peer mocks" — the braces are the only place IK's brace motif appears.
+export function Wordmark({ className }: { className?: string }) {
   return (
-    <span className="flex items-center gap-2 font-semibold text-foreground">
-      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary text-on-primary text-sm">
-        IK
-      </span>
-      <span className="text-[15px]">Peer Mocks</span>
+    <span className={cn("font-display text-[17px] font-semibold tracking-tight text-white", className)}>
+      <span className="text-[#4da8f7]">{"{ik}"}</span> peer mocks
     </span>
   );
 }
@@ -67,15 +66,41 @@ function SignOutButton({ compact = false }: { compact?: boolean }) {
       <button
         type="submit"
         className={cn(
-          "inline-flex items-center gap-2 rounded-lg text-sm text-muted transition-colors hover:bg-surface-muted hover:text-foreground",
-          compact ? "h-10 w-10 justify-center" : "w-full px-3 py-2",
+          "inline-flex items-center gap-2 rounded-md text-sm text-sidebar-fg transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg-active",
+          compact ? "h-9 w-9 justify-center" : "h-9 px-2.5",
         )}
         aria-label="Sign out"
+        title="Sign out"
       >
         <SignOutIcon className="h-5 w-5" />
         {!compact && <span>Sign out</span>}
       </button>
     </form>
+  );
+}
+
+function SidebarLink({
+  href,
+  active,
+  children,
+}: {
+  href: string;
+  active: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+        active
+          ? "bg-sidebar-hover text-sidebar-fg-active before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-full before:bg-[#4da8f7]"
+          : "text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-active",
+      )}
+    >
+      {children}
+    </Link>
   );
 }
 
@@ -88,92 +113,75 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
 
   return (
     <div className="min-h-dvh">
-      {/* ---- Desktop: persistent left sidebar ---- */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-border bg-surface md:flex">
-        <div className="px-5 py-5">
+      {/* ---- Desktop: persistent navy sidebar ---- */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-sidebar md:flex">
+        <div className="px-5 pb-6 pt-6">
           <Link href="/home" aria-label="IK Peer Mocks home">
             <Wordmark />
           </Link>
         </div>
-        <nav className="flex-1 space-y-1 px-3" aria-label="Primary">
+        <nav className="flex-1 space-y-0.5 px-3" aria-label="Primary">
           {NAV_ITEMS.map((item) => {
             const active = isActive(item, pathname);
             const n = badgeFor(item, counts);
             return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  active
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted hover:bg-surface-muted hover:text-foreground",
-                )}
-              >
+              <SidebarLink key={item.href} href={item.href} active={active}>
                 <item.Icon className="h-5 w-5 shrink-0" />
                 <span className="flex-1">{item.label}</span>
                 <CountBadge n={n} />
-              </Link>
+              </SidebarLink>
             );
           })}
 
           {/* Admin entry point — admins only (server-resolved; no access here). */}
           {isAdmin && (
-            <div className="mt-2 border-t border-border pt-2">
-              <Link
-                href="/admin"
-                aria-current={adminActive ? "page" : undefined}
-                className={cn(
-                  "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                  adminActive
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted hover:bg-surface-muted hover:text-foreground",
-                )}
-              >
+            <div className="mt-3 border-t border-sidebar-border pt-3">
+              <SidebarLink href="/admin" active={adminActive}>
                 <AdminIcon className="h-5 w-5 shrink-0" />
                 <span className="flex-1">Admin</span>
-              </Link>
+              </SidebarLink>
             </div>
           )}
         </nav>
-        <div className="border-t border-border p-3">
+        <div className="border-t border-sidebar-border p-3">
           <div className="flex items-center gap-3 px-2 py-2">
             <Avatar name={userName || userEmail || "?"} size="sm" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <p className="truncate text-sm font-medium text-foreground">{userName || "You"}</p>
+                <p className="truncate text-sm font-medium text-sidebar-fg-active">{userName || "You"}</p>
                 {isAdmin && <AdminBadge />}
               </div>
-              {userEmail && <p className="truncate text-xs text-subtle">{userEmail}</p>}
+              {userEmail && <p className="truncate text-xs text-sidebar-fg">{userEmail}</p>}
             </div>
           </div>
-          <div className="mt-1">
+          <div className="mt-1 flex items-center justify-between">
             <SignOutButton />
+            <ThemeToggle />
           </div>
         </div>
       </aside>
 
-      {/* ---- Mobile: top bar (wordmark + admin entry + sign out) ---- */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-surface px-4 md:hidden">
+      {/* ---- Mobile: navy top bar (wordmark + admin + theme + sign out) ---- */}
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between bg-sidebar px-4 md:hidden">
         <Link href="/home" aria-label="IK Peer Mocks home">
-          <Wordmark />
+          <Wordmark className="text-[16px]" />
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           {isAdmin && (
             <Link
               href="/admin"
               aria-current={adminActive ? "page" : undefined}
               aria-label="Admin"
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition-colors",
-                adminActive ? "text-primary" : "text-muted hover:bg-surface-muted hover:text-foreground",
+                "inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm font-medium transition-colors",
+                adminActive ? "text-sidebar-fg-active" : "text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-active",
               )}
             >
               <AdminIcon className="h-5 w-5" />
               <AdminBadge />
             </Link>
           )}
+          <ThemeToggle />
           <SignOutButton compact />
         </div>
       </header>
@@ -198,7 +206,9 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
-                active ? "text-primary" : "text-muted",
+                active
+                  ? "text-primary before:absolute before:inset-x-5 before:top-0 before:h-[2px] before:bg-primary"
+                  : "text-muted",
               )}
             >
               <span className="relative">

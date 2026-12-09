@@ -1,97 +1,117 @@
 @import "tailwindcss";
 
+/* Tailwind's `dark:` follows the app theme (data-theme on <html>), which is set
+   from the user's saved choice or, with none, their device setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /* =============================================================================
    Design tokens — single source of truth for color, elevation & motion.
-   Direction: "warm-professional with momentum" — credible teal primary, warm
-   stone neutrals (less clinical than pure slate), a warm accent for progress &
-   celebration, soft depth, WCAG AA text contrast. Raw values in :root (light) +
-   the dark media query; @theme inline maps them to Tailwind utilities.
+   Direction: "Training" — mock interviews as practice reps. IK blue for the
+   hero block + primary actions, a dark navy sidebar, neutral ink + greys
+   everywhere else; display numbers in Bricolage Grotesque. WCAG AA text.
+   Light values in :root, dark values under [data-theme="dark"] (set before
+   paint by the script in app/layout.tsx); @theme inline maps them to Tailwind.
    ============================================================================= */
 
 :root {
-  /* surfaces & text (warm paper + stone neutrals) */
-  --background: #faf9f7; /* warm canvas */
-  --surface: #ffffff; /* cards */
-  --surface-muted: #f4f2ee; /* subtle warm fills */
-  --foreground: #1c1917; /* primary text (stone-900) */
-  --muted: #57534e; /* secondary text (stone-600) — AA on white */
-  --subtle: #78716c; /* captions (stone-500) */
-  --border: #e9e5df; /* warm hairlines */
-  --border-strong: #d7d1c7; /* control borders */
+  color-scheme: light;
 
-  /* brand — confident teal */
-  --primary: #0e7490; /* teal-700 — AA on white */
-  --primary-hover: #0b5e74;
-  --primary-soft: #e6f3f6; /* tinted surface */
+  /* surfaces & text */
+  --background: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f3f5f8;
+  --foreground: #0b0f14;
+  --muted: #4a5565; /* secondary text — AA on white */
+  --subtle: #66717f; /* captions — AA on white */
+  --border: #e3e7ed;
+  --border-strong: #cbd2dc;
+
+  /* brand — IK blue */
+  --primary: #1a6fd1; /* AA with white */
+  --primary-hover: #155db0;
+  --primary-soft: #eaf3fd;
   --on-primary: #ffffff;
-  --ring: #0891b2;
+  --ring: #1a6fd1;
 
-  /* accent — warm momentum / celebration */
-  --accent: #c2410c; /* orange-700 — AA as text on white */
-  --accent-soft: #fff2e9;
-  --accent-strong: #9a3412; /* AA on accent-soft */
+  /* accent — same blue family (the old warm accent is retired) */
+  --accent: #1a6fd1;
+  --accent-soft: #eaf3fd;
+  --accent-strong: #0e4c94;
+
+  /* the hero "next mock" block + the navy sidebar (identical in both themes) */
+  --hero: #1a6fd1;
+  --on-hero: #ffffff;
+  --hero-muted: #cfe4fa;
+  --sidebar: #0b1a2b;
+  --sidebar-fg: #8fa3b8;
+  --sidebar-fg-active: #ffffff;
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-border: rgba(255, 255, 255, 0.08);
 
   /* semantic */
-  --success: #047857;
-  --success-soft: #ecfdf5;
-  --warning: #b45309;
-  --danger: #dc2626;
+  --success: #0f7a4e;
+  --success-soft: #e7f6ee;
+  --warning: #a15c07;
+  --danger: #d0302f;
 
   /* confidence (soft tint bg + accessible fg): High green / Med blue / Fair amber / Low gray */
-  --conf-high: #065f46;
-  --conf-high-soft: #ecfdf5;
-  --conf-med: #1e40af;
-  --conf-med-soft: #eff6ff;
-  --conf-fair: #92400e;
-  --conf-fair-soft: #fffbeb;
-  --conf-low: #57534e;
-  --conf-low-soft: #f4f2ee;
+  --conf-high: #0f6b45;
+  --conf-high-soft: #e7f6ee;
+  --conf-med: #1a5fb4;
+  --conf-med-soft: #eaf3fd;
+  --conf-fair: #8a4b06;
+  --conf-fair-soft: #fdf3e3;
+  --conf-low: #4a5565;
+  --conf-low-soft: #f3f5f8;
 
-  /* elevation — soft, warm-tinted depth */
-  --elev-card: 0 1px 2px rgba(28, 25, 23, 0.04), 0 1px 3px rgba(28, 25, 23, 0.06);
-  --elev-card-hover: 0 4px 10px rgba(28, 25, 23, 0.06), 0 2px 4px rgba(28, 25, 23, 0.05);
-  --elev-pop: 0 10px 30px rgba(28, 25, 23, 0.12), 0 4px 8px rgba(28, 25, 23, 0.08);
+  /* elevation — flat by default (hairlines do the work), lift on hover/pop */
+  --elev-card: 0 0 0 0 transparent;
+  --elev-card-hover: 0 2px 10px rgba(11, 15, 20, 0.07);
+  --elev-pop: 0 12px 32px rgba(11, 15, 20, 0.14), 0 2px 6px rgba(11, 15, 20, 0.08);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0c0f17;
-    --surface: #151a24;
-    --surface-muted: #1f2530;
-    --foreground: #ece9e4;
-    --muted: #a8a29e;
-    --subtle: #a8a29e;
-    --border: #232a36;
-    --border-strong: #38414f;
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-    --primary: #22d3ee;
-    --primary-hover: #67e8f9;
-    --primary-soft: rgba(34, 211, 238, 0.14);
-    --on-primary: #06222b;
-    --ring: #22d3ee;
+  --background: #0b1220;
+  --surface: #111a2b;
+  --surface-muted: #182337;
+  --foreground: #e8eef6;
+  --muted: #a9b6c6;
+  --subtle: #8a9bb0;
+  --border: #1e2a3d;
+  --border-strong: #2c3b52;
 
-    --accent: #fb923c;
-    --accent-soft: rgba(251, 146, 60, 0.16);
-    --accent-strong: #fdba74;
+  --primary: #4da8f7;
+  --primary-hover: #79bef9;
+  --primary-soft: rgba(77, 168, 247, 0.14);
+  --on-primary: #04182e;
+  --ring: #4da8f7;
 
-    --success: #34d399;
-    --success-soft: rgba(16, 185, 129, 0.16);
-    --warning: #fbbf24;
-    --danger: #f87171;
+  --accent: #4da8f7;
+  --accent-soft: rgba(77, 168, 247, 0.14);
+  --accent-strong: #9bd0fb;
 
-    --conf-high: #6ee7b7;
-    --conf-high-soft: rgba(16, 185, 129, 0.16);
-    --conf-med: #93c5fd;
-    --conf-med-soft: rgba(37, 99, 235, 0.18);
-    --conf-fair: #fcd34d;
-    --conf-fair-soft: rgba(217, 119, 6, 0.18);
-    --conf-low: #cbd5e1;
-    --conf-low-soft: #1f2530;
+  --sidebar: #060c17;
+  --sidebar-fg: #7f91a6;
 
-    --elev-card: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --elev-card-hover: 0 6px 16px rgba(0, 0, 0, 0.5);
-    --elev-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
-  }
+  --success: #3dd68c;
+  --success-soft: rgba(61, 214, 140, 0.14);
+  --warning: #f2b544;
+  --danger: #f87171;
+
+  --conf-high: #6ee7b7;
+  --conf-high-soft: rgba(16, 185, 129, 0.16);
+  --conf-med: #93c5fd;
+  --conf-med-soft: rgba(77, 168, 247, 0.16);
+  --conf-fair: #fcd34d;
+  --conf-fair-soft: rgba(217, 119, 6, 0.18);
+  --conf-low: #cbd5e1;
+  --conf-low-soft: #182337;
+
+  --elev-card: 0 0 0 0 transparent;
+  --elev-card-hover: 0 4px 14px rgba(0, 0, 0, 0.45);
+  --elev-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 @theme inline {
@@ -128,18 +148,36 @@
   --color-conf-low: var(--conf-low);
   --color-conf-low-soft: var(--conf-low-soft);
 
+  --color-hero: var(--hero);
+  --color-on-hero: var(--on-hero);
+  --color-hero-muted: var(--hero-muted);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-fg: var(--sidebar-fg);
+  --color-sidebar-fg-active: var(--sidebar-fg-active);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-border: var(--sidebar-border);
+
   --shadow-card: var(--elev-card);
   --shadow-card-hover: var(--elev-card-hover);
   --shadow-pop: var(--elev-pop);
 
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-inter-tight), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-sans);
+}
+
+/* Big scoreboard numbers: tabular figures so counting/ticking doesn't jitter. */
+.num {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
 }
 
 /* =============================================================================
@@ -160,6 +198,12 @@ body {
   60% { opacity: 1; transform: scale(1.06); }
   100% { transform: scale(1); }
 }
+
+@keyframes bar-grow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.animate-bar { transform-origin: bottom; animation: bar-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 50ms); }
 
 .animate-page { animation: rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .animate-rise { animation: rise-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both; }

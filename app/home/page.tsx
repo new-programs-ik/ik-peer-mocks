@@ -3,9 +3,14 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { refreshProfileSummary, summaryNeedsRefresh } from "@/lib/profile-summary";
-import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
-import { PageContainer, PageHeader } from "@/components/ui/page";
+import { PageContainer } from "@/components/ui/page";
+import { HeroBlock, heroLinkClass } from "@/components/ui/hero";
+import { Countdown } from "@/components/ui/countdown";
+import { CountUp } from "@/components/ui/count-up";
+import { Stat } from "@/components/ui/stat";
+import { WeekBars } from "@/components/ui/week-bars";
+import { DateBlock } from "@/components/ui/date-block";
 import { formatRange } from "../request/availability";
 import { getHomeData, type HomeData, type NextAction, type UpcomingSession } from "@/lib/home-data";
 import { ensureLearner, needsOnboarding } from "@/lib/account-setup";
@@ -39,40 +44,42 @@ export default async function HomePage() {
   const data = await getHomeData(supabase);
   if (!data) return <SetupPending />;
 
-  // First visit: "Welcome, Name" (not "back"); the getting-started card below
-  // then has its own non-greeting heading so the page doesn't say welcome twice.
+  const today = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: data.tz,
+  }).format(new Date(data.serverNow));
   const greeting = !data.firstName
     ? "Welcome to IK Peer Mocks"
     : data.isFirstRun
       ? `Welcome, ${data.firstName}`
-      : `Welcome back, ${data.firstName}`;
+      : `Good to see you, ${data.firstName}`;
 
   return (
     <PageContainer>
-      <PageHeader title={greeting} description="Your launchpad for peer mock interviews." />
+      <p className="text-sm font-medium text-subtle">{today}</p>
+      <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+        {greeting}
+      </h1>
 
-      {data.consentNeeded && (
-        <Card className="mt-6 border-primary/30 bg-primary-soft">
-          <h2 className="text-base font-semibold text-foreground">
-            Choose how you&apos;d like to take part
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            A quick one-time choice before you book or accept sessions.
-          </p>
-          <Link href="/consent" className={`${buttonClasses("primary", "sm")} mt-4`}>
-            Review &amp; choose
-          </Link>
-        </Card>
-      )}
+      {data.consentNeeded && <ConsentBar />}
 
       {data.isFirstRun ? (
-        <GettingStarted />
+        <FirstRun />
       ) : (
-        <div className="mt-6 space-y-8">
-          <Hero action={data.nextAction} tz={data.tz} />
-          <Attention data={data} />
-          <Upcoming sessions={data.upcoming} tz={data.tz} />
-          <Progress data={data} />
+        <div className="mt-8 space-y-12">
+          {data.nextSession ? (
+            <NextMockHero s={data.nextSession} tz={data.tz} serverNow={data.serverNow} />
+          ) : (
+            <ActionHero action={data.nextAction} openRequests={data.discovery.openRequests} />
+          )}
+          <Scoreboard data={data} />
+          <NeedsYou data={data} />
+          <Upcoming
+            sessions={data.nextSession ? data.upcoming.slice(1) : data.upcoming}
+            tz={data.tz}
+          />
           <Discovery openRequests={data.discovery.openRequests} />
         </div>
       )}
@@ -80,143 +87,183 @@ export default async function HomePage() {
   );
 }
 
-/* ---------------------------------------------------------------- Hero ---- */
+/* ------------------------------------------------------------ Consent ---- */
 
-function Hero({ action, tz }: { action: NextAction; tz: string }) {
-  if (action.kind === "join") {
-    const s = action.session;
-    const when = action.minutesUntil <= 0 ? "in progress now" : `starts in ${action.minutesUntil} min`;
-    return (
-      <HeroShell tone="accent" eyebrow="Up next" title={`Your mock with ${s.other_name ?? "your peer"} ${when}`} sub={formatRange(s.start_time, s.end_time, tz)}>
-        {s.meet_link ? (
-          <a href={s.meet_link} target="_blank" rel="noopener noreferrer" className={buttonClasses("accent", "md")}>
-            Join Google Meet
-          </a>
-        ) : (
-          <Link href={`/sessions/${s.session_id}`} className={buttonClasses("accent", "md")}>
-            Open session
+function ConsentBar() {
+  return (
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border border-l-4 border-l-primary bg-surface px-5 py-4">
+      <div>
+        <p className="font-semibold text-foreground">Choose how you&apos;d like to take part</p>
+        <p className="mt-0.5 text-sm text-muted">A one-time choice before you book or accept sessions.</p>
+      </div>
+      <Link href="/consent" className={buttonClasses("primary", "sm")}>
+        Review and choose
+      </Link>
+    </div>
+  );
+}
+
+/* --------------------------------------------------------------- Heroes ---- */
+
+function NextMockHero({ s, tz, serverNow }: { s: UpcomingSession; tz: string; serverNow: number }) {
+  return (
+    <HeroBlock
+      eyebrow="Next mock"
+      title={s.topic ?? "Mock interview"}
+      sub={
+        <>
+          with <span className="font-semibold text-on-hero">{s.other_name ?? "your peer"}</span> ·{" "}
+          {formatRange(s.start_time, s.end_time, tz)}
+        </>
+      }
+      actions={
+        <>
+          {s.meet_link ? (
+            <a href={s.meet_link} target="_blank" rel="noopener noreferrer" className={buttonClasses("inverse", "md")}>
+              Join Google Meet
+            </a>
+          ) : (
+            <Link href={`/sessions/${s.session_id}`} className={buttonClasses("inverse", "md")}>
+              Open session
+            </Link>
+          )}
+          <Link href={`/sessions/${s.session_id}`} className={heroLinkClass}>
+            Details
           </Link>
-        )}
-        <Link href={`/sessions/${s.session_id}`} className={buttonClasses("subtle", "md")}>
-          Details
-        </Link>
-      </HeroShell>
-    );
-  }
+        </>
+      }
+      aside={<Countdown startIso={s.start_time} endIso={s.end_time} serverNow={serverNow} />}
+    />
+  );
+}
+
+function ActionHero({ action, openRequests }: { action: NextAction; openRequests: number }) {
+  const big = (n: number, label: string) => (
+    <div className="leading-none">
+      <CountUp value={n} className="num block text-6xl font-semibold sm:text-7xl" />
+      <div className="mt-2 text-sm font-medium opacity-80">{label}</div>
+    </div>
+  );
+
   if (action.kind === "invitation") {
     return (
-      <HeroShell
-        tone="primary"
+      <HeroBlock
         eyebrow="Waiting for you"
-        title={action.count === 1 ? action.label : `You have ${action.count} invitations`}
-        sub={action.count === 1 ? "Pick a time to lock it in." : "Review them and pick times that work."}
-      >
-        <Link href="/mocks?tab=invitations" className={buttonClasses("primary", "md")}>
-          Review invitations
-        </Link>
-      </HeroShell>
+        title={action.count === 1 ? action.label : `${action.count} people want to practice with you`}
+        sub="Pick a time to lock in your next rep."
+        actions={
+          <Link href="/mocks?tab=invitations" className={buttonClasses("inverse", "md")}>
+            Review invitations
+          </Link>
+        }
+        aside={big(action.count, action.count === 1 ? "invitation" : "invitations")}
+      />
     );
   }
   if (action.kind === "reconfirm") {
     return (
-      <HeroShell
-        tone="primary"
+      <HeroBlock
         eyebrow="Action needed"
-        title={`${action.count} session${action.count === 1 ? "" : "s"} need reconfirming`}
-        sub="A time changed — pick a new slot to keep your mock."
-      >
-        <Link href="/mocks?tab=upcoming" className={buttonClasses("primary", "md")}>
-          Reconfirm now
-        </Link>
-      </HeroShell>
+        title="A time changed. Reconfirm to keep your mock."
+        sub="Pick a new slot from the updated times."
+        actions={
+          <Link href="/mocks?tab=upcoming" className={buttonClasses("inverse", "md")}>
+            Reconfirm now
+          </Link>
+        }
+        aside={big(action.count, "to reconfirm")}
+      />
     );
   }
   if (action.kind === "feedback") {
     return (
-      <HeroShell
-        tone="primary"
-        eyebrow="Help your peer grow"
-        title={`Share feedback from ${action.count === 1 ? "your last mock" : `${action.count} mocks`}`}
-        sub="A few honest notes make a big difference — and it only takes a minute."
-      >
-        <Link href={`/sessions/${action.sessionId}`} className={buttonClasses("primary", "md")}>
-          Leave feedback
-        </Link>
-      </HeroShell>
+      <HeroBlock
+        eyebrow="Close out the rep"
+        title="Leave feedback for your partner"
+        sub="A few specific notes make the next mock better for both of you."
+        actions={
+          <Link href={`/sessions/${action.sessionId}`} className={buttonClasses("inverse", "md")}>
+            Leave feedback
+          </Link>
+        }
+        aside={big(action.count, action.count === 1 ? "feedback owed" : "feedbacks owed")}
+      />
     );
   }
   return (
-    <HeroShell
-      tone="primary"
-      eyebrow="Ready when you are"
+    <HeroBlock
+      eyebrow="Ready for the next rep"
       title="Line up your next mock"
-      sub="Post a request with your availability, or browse peers looking to practice."
-    >
-      <Link href="/request/new" className={buttonClasses("primary", "md")}>
-        Request a mock
-      </Link>
-      <Link href="/browse" className={buttonClasses("secondary", "md")}>
-        Browse partners
-      </Link>
-    </HeroShell>
+      sub="Post a request with your times, or join someone who's already looking."
+      actions={
+        <>
+          <Link href="/request/new" className={buttonClasses("inverse", "md")}>
+            Post a request
+          </Link>
+          <Link href="/browse" className={heroLinkClass}>
+            Browse open requests
+          </Link>
+        </>
+      }
+      aside={openRequests > 0 ? big(openRequests, openRequests === 1 ? "open request" : "open requests") : undefined}
+    />
   );
 }
 
-function HeroShell({
-  tone,
-  eyebrow,
-  title,
-  sub,
-  children,
-}: {
-  tone: "primary" | "accent";
-  eyebrow: string;
-  title: string;
-  sub: string;
-  children: React.ReactNode;
-}) {
-  const ring = tone === "accent" ? "border-accent/30 bg-accent-soft" : "border-primary/30 bg-primary-soft";
-  const eyebrowColor = tone === "accent" ? "text-accent-strong" : "text-primary";
+/* ----------------------------------------------------------- Scoreboard ---- */
+
+function Scoreboard({ data }: { data: HomeData }) {
+  const p = data.progress;
+  // Real numbers only: the scoreboard appears once there's a first signal.
+  if (p.completedTotal === 0 && p.ratingCount === 0) return null;
   return (
-    <Card className={`animate-rise ${ring}`}>
-      <p className={`text-xs font-semibold uppercase tracking-wide ${eyebrowColor}`}>{eyebrow}</p>
-      <h2 className="mt-1.5 text-xl font-semibold tracking-tight text-foreground sm:text-2xl">{title}</h2>
-      <p className="mt-1.5 text-sm text-muted">{sub}</p>
-      <div className="mt-5 flex flex-wrap items-center gap-3">{children}</div>
-    </Card>
+    <section aria-labelledby="scoreboard-h">
+      <SectionTitle id="scoreboard-h">Your training</SectionTitle>
+      <div className="mt-4 grid grid-cols-3 gap-4 sm:gap-8">
+        <Stat value={p.completedTotal} pad={2} label={p.completedTotal === 1 ? "mock done" : "mocks done"} />
+        <Stat value={p.avgRating} decimals={1} label={p.ratingCount > 0 ? "avg rating" : "no ratings yet"} />
+        <Stat value={p.weekStreak} pad={2} label={p.weekStreak === 1 ? "week in a row" : "weeks in a row"} />
+      </div>
+      <div className="mt-8 grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <WeekBars counts={p.weeklyCounts} />
+        {p.reliabilityTier && p.reliabilityTier !== "New" && (
+          <p className="text-sm text-muted sm:text-right">
+            Reliability <span className="ml-1 font-semibold text-foreground">{p.reliabilityTier}</span>
+          </p>
+        )}
+      </div>
+    </section>
   );
 }
 
-/* ----------------------------------------------------------- Attention ---- */
+/* ------------------------------------------------------------ Needs you ---- */
 
-function Attention({ data }: { data: HomeData }) {
+function NeedsYou({ data }: { data: HomeData }) {
   const a = data.attention;
   const items: { label: string; href: string; n: number }[] = [
     { label: "Invitations to respond to", href: "/mocks?tab=invitations", n: a.invitations },
     { label: "Hands raised on your requests", href: "/mocks?tab=invitations", n: a.handraises },
     { label: "Sessions to reconfirm", href: "/mocks?tab=upcoming", n: a.reconfirms },
-    { label: "Feedback to share", href: "/mocks?tab=past", n: a.feedbackOwed.length },
+    { label: "Feedback to write", href: "/mocks?tab=past", n: a.feedbackOwed.length },
   ].filter((i) => i.n > 0);
 
   if (items.length === 0) return null;
 
   return (
-    <section>
-      <h3 className="text-sm font-semibold text-foreground">Needs your attention</h3>
-      <ul className="stagger mt-3 space-y-2">
+    <section aria-labelledby="needs-h">
+      <SectionTitle id="needs-h">Needs you</SectionTitle>
+      <ul className="stagger mt-3 divide-y divide-border border-y border-border">
         {items.map((i, idx) => (
           <li key={i.label} style={{ "--i": idx } as React.CSSProperties}>
             <Link
               href={i.href}
-              className="flex items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 shadow-card transition-all hover:-translate-y-0.5 hover:shadow-card-hover"
+              className="group flex items-center gap-5 px-1 py-4 transition-colors hover:bg-surface-muted"
             >
-              <span className="flex items-center gap-3">
-                <span className="inline-flex min-w-[24px] items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-on-primary">
-                  {i.n}
-                </span>
-                <span className="text-sm font-medium text-foreground">{i.label}</span>
+              <span className="num w-10 text-3xl font-semibold text-primary">{i.n}</span>
+              <span className="flex-1 font-medium text-foreground">{i.label}</span>
+              <span className="text-subtle transition-transform group-hover:translate-x-1" aria-hidden="true">
+                →
               </span>
-              <span className="text-subtle" aria-hidden="true">→</span>
             </Link>
           </li>
         ))}
@@ -225,172 +272,126 @@ function Attention({ data }: { data: HomeData }) {
   );
 }
 
-/* ------------------------------------------------------------ Upcoming ---- */
+/* ------------------------------------------------------------- Upcoming ---- */
 
 function Upcoming({ sessions, tz }: { sessions: UpcomingSession[]; tz: string }) {
   if (sessions.length === 0) return null;
   const shown = sessions.slice(0, 4);
   return (
-    <section>
-      <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-foreground">Your upcoming mocks</h3>
+    <section aria-labelledby="upcoming-h">
+      <div className="flex items-end justify-between">
+        <SectionTitle id="upcoming-h">Also coming up</SectionTitle>
         {sessions.length > shown.length && (
-          <Link href="/mocks?tab=upcoming" className="text-sm text-primary hover:underline">
+          <Link href="/mocks?tab=upcoming" className="text-sm font-semibold text-primary hover:underline">
             View all
           </Link>
         )}
       </div>
-      <ul className="stagger mt-3 space-y-3">
-        {shown.map((s, idx) => {
-          const soon = (new Date(s.start_time).getTime() - Date.now()) / 60000 <= 30;
-          return (
-            <li key={s.session_id} style={{ "--i": idx } as React.CSSProperties}>
-              <Card interactive className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">
-                    With {s.other_name ?? "your peer"}
-                  </p>
-                  <p className="mt-0.5 text-sm text-muted">{formatRange(s.start_time, s.end_time, tz)}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-3">
-                  {soon && s.meet_link && (
-                    <a
-                      href={s.meet_link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={buttonClasses("accent", "sm")}
-                    >
-                      Join
-                    </a>
-                  )}
-                  <Link href={`/sessions/${s.session_id}`} className="text-sm text-primary hover:underline">
-                    Details
-                  </Link>
-                </div>
-              </Card>
-            </li>
-          );
-        })}
+      <ul className="stagger mt-3 divide-y divide-border border-y border-border">
+        {shown.map((s, idx) => (
+          <li key={s.session_id} style={{ "--i": idx } as React.CSSProperties}>
+            <Link
+              href={`/sessions/${s.session_id}`}
+              className="group flex items-center gap-5 px-1 py-4 transition-colors hover:bg-surface-muted"
+            >
+              <DateBlock iso={s.start_time} tz={tz} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-semibold text-foreground">
+                  {s.topic ?? "Mock interview"}
+                </span>
+                <span className="block truncate text-sm text-muted">
+                  with {s.other_name ?? "your peer"} · {formatRange(s.start_time, s.end_time, tz)}
+                </span>
+              </span>
+              <span className="text-subtle transition-transform group-hover:translate-x-1" aria-hidden="true">
+                →
+              </span>
+            </Link>
+          </li>
+        ))}
       </ul>
     </section>
   );
 }
 
-/* ------------------------------------------------------------ Progress ---- */
+/* ------------------------------------------------------------ Discovery ---- */
 
-function Progress({ data }: { data: HomeData }) {
-  const p = data.progress;
-  // Only show once there's a real signal (keeps it encouraging, not empty).
-  if (p.completedTotal === 0 && p.completedThisMonth === 0 && p.recentRating === null) return null;
-  const tiles: { label: string; value: string }[] = [
-    { label: "Mocks completed", value: String(p.completedTotal) },
-    { label: "This month", value: String(p.completedThisMonth) },
-  ];
-  if (p.recentRating !== null) {
-    tiles.push({ label: "Recent rating", value: `${"★".repeat(p.recentRating)}${"☆".repeat(5 - p.recentRating)}` });
-  }
-  if (p.reliabilityTier && p.reliabilityTier !== "New") {
-    tiles.push({ label: "Reliability", value: p.reliabilityTier });
-  }
+function Discovery({ openRequests }: { openRequests: number }) {
   return (
-    <section>
-      <h3 className="text-sm font-semibold text-foreground">Your progress</h3>
-      <p className="mt-1 text-sm text-muted">Nice momentum — every mock builds your interview muscle.</p>
-      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {tiles.map((t) => (
-          <div key={t.label} className="rounded-xl border border-border bg-surface px-4 py-3 shadow-card">
-            <p className="text-lg font-semibold text-foreground">{t.value}</p>
-            <p className="mt-0.5 text-xs text-subtle">{t.label}</p>
-          </div>
-        ))}
+    <section className="flex flex-wrap items-center justify-between gap-4 border-t-2 border-foreground pt-5">
+      <div>
+        <p className="font-display text-xl font-semibold text-foreground">
+          {openRequests > 0 ? (
+            <>
+              <span className="num text-primary">{openRequests}</span> open request
+              {openRequests === 1 ? "" : "s"} you could join
+            </>
+          ) : (
+            "Find a practice partner"
+          )}
+        </p>
+        <p className="mt-1 text-sm text-muted">Helping a peer practice is the fastest way to a mock of your own.</p>
       </div>
+      <Link href="/browse" className={buttonClasses("secondary", "md")}>
+        Browse open requests
+      </Link>
     </section>
   );
 }
 
-/* ----------------------------------------------------------- Discovery ---- */
+/* ------------------------------------------------------------ First run ---- */
 
-function Discovery({ openRequests }: { openRequests: number }) {
-  return (
-    <Card className="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h3 className="text-sm font-semibold text-foreground">
-          {openRequests > 0
-            ? `${openRequests} open request${openRequests === 1 ? "" : "s"} you could practice with`
-            : "Find a practice partner"}
-        </h3>
-        <p className="mt-0.5 text-sm text-muted">Helping a peer is the fastest way to a mock of your own.</p>
-      </div>
-      <Link href="/browse" className={buttonClasses("secondary", "sm")}>
-        Browse open requests
-      </Link>
-    </Card>
-  );
-}
-
-/* ------------------------------------------------------ Getting started ---- */
-
-function GettingStarted() {
+function FirstRun() {
   const steps = [
-    {
-      n: 1,
-      title: "Complete your profile",
-      body: "Tell us your role, skills, and experience so we can match you well.",
-      href: "/onboarding",
-      cta: "Review profile",
-      done: false,
-    },
-    {
-      n: 2,
-      title: "Post your first request",
-      body: "Share what you want to practice and a few times that work for you.",
-      href: "/request/new",
-      cta: "Request a mock",
-      done: false,
-    },
-    {
-      n: 3,
-      title: "Or browse partners",
-      body: "See who's looking to practice and raise a hand to set up a mock.",
-      href: "/browse",
-      cta: "Browse requests",
-      done: false,
-    },
+    { n: "01", title: "Check your profile", body: "Your role, level and skills decide who you're matched with.", href: "/onboarding", cta: "Review profile" },
+    { n: "02", title: "Post a request", body: "Say what you want to practice and when you're free.", href: "/request/new", cta: "Post a request" },
+    { n: "03", title: "Or join someone", body: "Raise a hand on a peer's open request and propose a time.", href: "/browse", cta: "Browse requests" },
   ];
   return (
-    <div className="mt-6 space-y-6">
-      <Card className="animate-rise border-primary/30 bg-primary-soft">
-        <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
-          Get started in three steps 👋
-        </h2>
-        <p className="mt-2 text-sm text-muted">
-          IK Peer Mocks pairs you with peers for realistic practice interviews. Here&apos;s how to
-          get going — it takes about five minutes.
-        </p>
-      </Card>
-
-      <ol className="stagger space-y-3">
+    <div className="mt-8 space-y-12">
+      <HeroBlock
+        eyebrow="Rep one"
+        title="Your first mock is one request away"
+        sub="Peers matched to your role and level. 90-minute sessions. Real feedback after every rep."
+        actions={
+          <>
+            <Link href="/request/new" className={buttonClasses("inverse", "md")}>
+              Post your first request
+            </Link>
+            <Link href="/browse" className={heroLinkClass}>
+              Browse open requests
+            </Link>
+          </>
+        }
+        aside={
+          <div className="leading-none">
+            <span className="num block text-6xl font-semibold sm:text-7xl">90</span>
+            <span className="mt-2 block text-sm font-medium opacity-80">minutes per mock</span>
+          </div>
+        }
+      />
+      <ol className="stagger grid gap-8 sm:grid-cols-3">
         {steps.map((s, idx) => (
-          <li key={s.n} style={{ "--i": idx } as React.CSSProperties}>
-            <Card className="flex items-start gap-4">
-              <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-on-primary">
-                {s.n}
-              </span>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-base font-semibold text-foreground">{s.title}</h3>
-                <p className="mt-1 text-sm text-muted">{s.body}</p>
-                <Link href={s.href} className={`${buttonClasses("secondary", "sm")} mt-3`}>
-                  {s.cta}
-                </Link>
-              </div>
-            </Card>
+          <li key={s.n} style={{ "--i": idx } as React.CSSProperties} className="border-t-2 border-foreground pt-3">
+            <span className="num block text-4xl font-semibold text-primary">{s.n}</span>
+            <h3 className="mt-3 font-display text-lg font-semibold text-foreground">{s.title}</h3>
+            <p className="mt-1 text-sm text-muted">{s.body}</p>
+            <Link href={s.href} className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
+              {s.cta} →
+            </Link>
           </li>
         ))}
       </ol>
-
-      <p className="text-center text-sm text-muted">
-        No pressure — practice at your own pace. You&apos;ve got this. 💪
-      </p>
     </div>
+  );
+}
+
+/* --------------------------------------------------------------- Shared ---- */
+
+function SectionTitle({ id, children }: { id: string; children: React.ReactNode }) {
+  return (
+    <h2 id={id} className="font-display text-xl font-semibold tracking-tight text-foreground">
+      {children}
+    </h2>
   );
 }

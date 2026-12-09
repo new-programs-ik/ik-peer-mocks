@@ -1092,4 +1092,34 @@ This file is the *how we work together* layer on top of it.
   member. `logAdmin` accepts a null admin for such automatic actions. Needs
   `OPENAI_API_KEY` + `SUPABASE_SERVICE_ROLE_KEY` on Vercel (already there for
   matching). No DB/migration changes.
+- **UI — "Training" redesign, Batch 1 (look + Home/My Mocks/session/sign-in;
+  NO logic changes).** Spec `docs/superpowers/specs/2026-12-09-training-redesign-design.md`,
+  plan `docs/superpowers/plans/2026-12-09-training-redesign-batch1.md`. Replaces the
+  warm teal look: IK blue `#1A6FD1` hero block + primary (dark theme primary
+  `#4DA8F7`), navy sidebar `#0B1A2B` (both themes), neutral ink/greys; fonts via
+  `next/font` — Bricolage Grotesque (`font-display`, `.num` tabular scoreboard
+  numbers) + Inter Tight (UI); 6px radius, hairlines instead of shadows, 2px
+  top-rules on stats; `{ik}` braces only in the wordmark. **Themes:** light +
+  dark tokens in `app/globals.css` (`:root` / `:root[data-theme="dark"]`); Tailwind
+  `dark:` remapped to `[data-theme=dark]`; `lib/theme.ts` boot script in `<head>`
+  applies the saved `theme` cookie or the device setting before paint; sun/moon
+  `components/nav/theme-toggle.tsx` in the sidebar, mobile top bar and landing.
+  New primitives `components/ui/`: `HeroBlock` (+`heroLinkClass`), `Countdown`
+  (15s shared clock via useSyncExternalStore, seeded with server time),
+  `CountUp`, `Stat`, `WeekBars`, `DateBlock`; Button gains `inverse` (white on
+  the blue block). Pure stats in `lib/training-stats.ts` (Monday weeks in the
+  learner's tz, `weeklyCounts`, `weekStreak`, `average`, `countdownParts`,
+  `serverClock`); `getHomeData` adds `serverNow`, `nextSession`, `avgRating`,
+  `ratingCount`, `weekStreak`, `weeklyCounts` (all from existing reads). Home:
+  blue hero = next booked mock with live countdown + Join (else the next action,
+  or a first-run "Rep one" hero), scoreboard (mocks done / avg rating / weeks in
+  a row — shown only once there's data) + 7-week bars, "Needs you" and "Also
+  coming up" rows. My Mocks lists are rows with date blocks; session page gets
+  the blue hero with countdown + Join. Landing = navy statement panel + sign-in.
+  **Fixes bundled:** hand-raise card shows the proposed 90-min slot
+  (`sessionEndIso`) not the whole window; "How did this go?" collapses to "Report
+  a different outcome" once an outcome is recorded; feedback note no longer
+  claims an email was sent; date-picker accent uses the theme blue; admin
+  dashboard activity cards `min-w-0` (no phone overflow). Batch 2 (Requests,
+  Browse, forms, Settings, admin fonts) still to do. No DB/env changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
