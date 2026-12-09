@@ -6,6 +6,7 @@ import { levelLabel } from "../request/levels";
 import { AvailabilityChips } from "../request/availability-chips";
 import { RequestActions } from "../request/request-actions";
 import { SuggestionsPanel } from "./suggestions-panel";
+import { DateBlock } from "@/components/ui/date-block";
 import type { RequestSignal } from "@/lib/request-signals";
 
 export type RequestRow = {
@@ -29,6 +30,42 @@ function expiresDays(iso: string | null): number | null {
   const ms = new Date(iso).getTime() - Date.now();
   if (ms <= 0) return 0;
   return Math.ceil(ms / 86_400_000);
+}
+
+// Closed / past request as one compact row (date, topic, focus, outcome) —
+// the full card is only for requests that are still open.
+export function PastRequestRow({
+  request: r,
+  slots,
+  tz,
+}: {
+  request: RequestRow;
+  slots: SlotRow[];
+  tz: string;
+}) {
+  const booked = slots.find((s) => s.status === "booked");
+  const first = booked ?? slots.find((s) => s.status === "open") ?? slots[0];
+  const expired = r.status === "open" && expiresDays(r.expires_at) === 0;
+  const outcome = booked ? "Booked" : expired ? "Expired" : r.status === "closed" ? "Closed" : (r.status ?? "Closed");
+  const focus = [domainDisplay(r.role_domain), levelLabel(r.level), ...(r.interview_types ?? []).map(interviewTypeLabel)]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <div className="flex items-center gap-5 px-1 py-3">
+      {first ? <DateBlock iso={first.start_time} tz={tz} muted /> : <span className="w-10 shrink-0" />}
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold text-foreground">{r.topic ?? "(untitled request)"}</p>
+        {focus && <p className="truncate text-sm text-muted">{focus}</p>}
+      </div>
+      <span
+        className={`shrink-0 rounded-sm px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${
+          booked ? "bg-primary-soft text-primary" : "bg-surface-muted text-subtle"
+        }`}
+      >
+        {outcome}
+      </span>
+    </div>
+  );
 }
 
 // Scoreboard mini-stat for the signal strip: 2px rule, big number, short label.

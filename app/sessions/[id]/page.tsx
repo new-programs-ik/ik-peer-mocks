@@ -220,8 +220,8 @@ export default async function SessionDetailPage({
             </Card>
           )}
 
-          {/* Reschedule (scheduled only) */}
-          {d.status === "scheduled" && (
+          {/* A pending reschedule needs a decision — its own card */}
+          {d.status === "scheduled" && d.reschedule_status === "proposed" && (
             <div className="mt-4">
               <ReschedulePanel
                 sessionId={d.session_id}
@@ -235,11 +235,26 @@ export default async function SessionDetailPage({
             </div>
           )}
 
-          {/* Status-appropriate actions */}
+          {/* Change of plans: propose a new time + cancel, together in one box */}
           {d.status === "scheduled" && (
             <Card className="mt-4">
-              <p className="text-sm font-medium text-foreground">Need to cancel?</p>
-              <div className="mt-2">
+              <p className="font-display text-lg font-semibold text-foreground">Change of plans?</p>
+              <p className="mt-0.5 text-xs text-subtle">
+                Doing either within 24 hours of the session counts against your reliability.
+              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
+                {d.reschedule_status !== "proposed" && (
+                  <ReschedulePanel
+                    bare
+                    sessionId={d.session_id}
+                    viewerTz={d.viewer_timezone || "UTC"}
+                    rescheduleStatus={d.reschedule_status}
+                    proposedStart={d.reschedule_proposed_start}
+                    proposedByMe={d.reschedule_proposed_by_me}
+                    otherName={d.other_name}
+                    windows={[d.current_slot, ...d.slots].filter((s): s is Slot => s !== null)}
+                  />
+                )}
                 <CancelSession sessionId={d.session_id} />
               </div>
             </Card>

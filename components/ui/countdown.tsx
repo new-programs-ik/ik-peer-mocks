@@ -41,7 +41,7 @@ export function Countdown({
       <div
         className={cn(
           "num font-semibold",
-          size === "lg" ? "text-6xl sm:text-7xl" : "text-5xl",
+          size === "lg" ? "text-4xl sm:text-6xl" : "text-4xl",
           parts.live && "animate-pulse",
         )}
       >

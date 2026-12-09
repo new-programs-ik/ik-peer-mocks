@@ -31,6 +31,7 @@ export function ReschedulePanel({
   proposedByMe,
   otherName,
   windows,
+  bare = false,
 }: {
   sessionId: string;
   viewerTz: string;
@@ -39,6 +40,8 @@ export function ReschedulePanel({
   proposedByMe: boolean;
   otherName: string | null;
   windows: Window[];
+  // Render without its own card (the session page groups it with Cancel).
+  bare?: boolean;
 }) {
   const router = useRouter();
   const tz = viewerTz || "UTC";
@@ -110,9 +113,7 @@ export function ReschedulePanel({
     );
   }
 
-  return (
-    <Card>
-      {!open ? (
+  const body = !open ? (
         <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
           Propose new time
         </Button>
@@ -121,7 +122,7 @@ export function ReschedulePanel({
           <p className="text-sm font-medium text-foreground">Propose a new time</p>
           <p className="mt-1 text-xs text-muted">
             The other person must confirm — the session stays at its current time until then.
-            Proposing within 24 hours of the session may affect your reliability (once live).
+            Proposing within 24 hours of the session counts against your reliability.
           </p>
 
           <div className="mt-3 space-y-2">
@@ -180,7 +181,7 @@ export function ReschedulePanel({
             </Button>
           </div>
         </>
-      )}
-    </Card>
-  );
+      );
+  if (bare) return open ? <div className="w-full">{body}</div> : body;
+  return <Card>{body}</Card>;
 }

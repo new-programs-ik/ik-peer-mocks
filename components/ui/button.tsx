@@ -6,7 +6,7 @@ import { cn } from "./cn";
 // the blue hero block). Token-driven; accessible focus ring; disabled state
 // dims + blocks pointer. No business logic.
 
-export type ButtonVariant = "primary" | "secondary" | "subtle" | "accent" | "inverse";
+export type ButtonVariant = "primary" | "secondary" | "subtle" | "accent" | "inverse" | "inverseOutline";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
@@ -28,6 +28,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   subtle: "text-muted hover:bg-surface-muted hover:text-foreground",
   accent: "bg-hero text-on-hero hover:brightness-110",
   inverse: "bg-white text-[#0b1a2b] hover:bg-white/90",
+  inverseOutline: "border border-white/70 text-white hover:bg-white/10",
 };
 
 // Reusable class string — also handy for styling a Link as a button.

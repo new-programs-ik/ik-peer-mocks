@@ -19,15 +19,15 @@ export function HeroBlock({
   className?: string;
 }) {
   return (
-    <section className={cn("animate-rise rounded-md bg-hero p-6 text-on-hero sm:p-8", className)}>
-      <div className="grid gap-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+    <section className={cn("animate-rise rounded-md bg-hero p-5 text-on-hero sm:px-7 sm:py-6", className)}>
+      <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-hero-muted">{eyebrow}</p>
-          <h2 className="mt-2 font-display text-2xl font-semibold leading-tight tracking-tight sm:text-[30px]">
+          <h2 className="mt-1.5 font-display text-xl font-semibold leading-tight tracking-tight sm:text-2xl">
             {title}
           </h2>
-          {sub && <p className="mt-2 text-[15px] text-hero-muted">{sub}</p>}
-          {actions && <div className="mt-6 flex flex-wrap items-center gap-3">{actions}</div>}
+          {sub && <p className="mt-1.5 text-sm text-hero-muted">{sub}</p>}
+          {actions && <div className="mt-4 flex flex-wrap items-center gap-3">{actions}</div>}
         </div>
         {aside && <div className="sm:text-right">{aside}</div>}
       </div>

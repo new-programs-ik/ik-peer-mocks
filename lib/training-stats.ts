@@ -90,3 +90,20 @@ export function countdownParts(startMs: number, endMs: number | null, nowMs: num
   const days = Math.floor(minutes / (24 * 60));
   return { big: String(days), label: "days to go", live: false };
 }
+
+// Short labels for the last `weeks` Monday-based weeks, oldest first: "Nov 2",
+// …, and "This wk" for the current one (dates of each week's Monday, in tz).
+export function weekLabels(nowMs: number, tz: string, weeks = 7): string[] {
+  const thisWeek = weekIndex(nowMs, tz);
+  const fmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  const out: string[] = [];
+  for (let ago = weeks - 1; ago >= 0; ago--) {
+    if (ago === 0) {
+      out.push("This wk");
+      continue;
+    }
+    const mondayDay = (thisWeek - ago) * 7 - 3; // day number of that week's Monday
+    out.push(fmt.format(new Date(mondayDay * DAY_MS)));
+  }
+  return out;
+}

@@ -1,5 +1,5 @@
 import type { createClient } from "@/utils/supabase/server";
-import { average, weekStreak, weeklyCounts } from "./training-stats";
+import { average, weekLabels, weekStreak, weeklyCounts } from "./training-stats";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -58,6 +58,7 @@ export type HomeData = {
     reliabilityTier: string | null;
     weekStreak: number; // consecutive weeks with ≥1 completed mock
     weeklyCounts: number[]; // completed mocks per week, last 7 weeks, oldest first
+    weekLabels: string[]; // matching labels ("Nov 2" … "This wk")
   };
   discovery: { openRequests: number };
 };
@@ -199,6 +200,7 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       reliabilityTier: rel?.tier ?? null,
       weekStreak: weekStreak(doneEnds, nowMs, tz),
       weeklyCounts: weeklyCounts(doneEnds, nowMs, tz, 7),
+      weekLabels: weekLabels(nowMs, tz, 7),
     },
     discovery: { openRequests: board.length },
   };

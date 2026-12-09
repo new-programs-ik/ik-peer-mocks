@@ -1173,4 +1173,21 @@ This file is the *how we work together* layer on top of it.
   `w-max max-w-full`; on `sm+` it's absolutely positioned inside the ~144px
   date-field wrapper, so `max-width:100%` clamped the box to 144px while the
   294px calendar spilled out. Dropped `max-w-full` (phones stay in-flow and fit).
+- **Home declutter + clear actions + AI interview types.** Home sections moved
+  to `app/home/sections.tsx` (page composes them). Hero smaller (`HeroBlock`
+  p-5/sm:px-7 py-6, title xl/2xl; countdown 4xl→6xl). Order: hero → Needs you →
+  `QuickActions` (two big tiles: Post a request / Browse N open requests; hidden
+  when the hero is the "Line up your next mock" one, which now carries both as
+  real buttons incl. new Button `inverseOutline`) → `Scoreboard` (4 stats: mocks
+  done, average rating, weeks in a row, reliability as `StatText` with a
+  one-line meaning) + "Last 7 weeks" `WeekStrip` (dated tiles, count inside;
+  replaces the lopsided `WeekBars`, deleted) → Also coming up. The bottom
+  Discovery card is gone. `weekLabels` in `lib/training-stats.ts` + HomeData.
+  Session page: propose-new-time + cancel grouped in one "Change of plans?"
+  card (`ReschedulePanel bare`); a pending reschedule keeps its own card. My
+  Requests: closed/past requests are compact `PastRequestRow`s. AI interview
+  types: GenAI / LLM system design, Agentic AI & AI agents, Applied AI coding
+  (LLM APIs, RAG), AI product sense — offered to ML, data science/eng,
+  backend, full stack, cloud, PM, EM; rubric skills mapped. Stale "(once
+  live)" reliability copy removed from reschedule.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

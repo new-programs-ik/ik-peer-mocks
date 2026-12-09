@@ -24,6 +24,10 @@ export const INTERVIEW_TYPES: InterviewType[] = [
   { value: "sql_data_modelling", label: "SQL & data modelling" },
   { value: "stats_analytics_case", label: "Statistics & product analytics case" },
   { value: "data_pipeline_design", label: "Data pipeline design" },
+  { value: "genai_system_design", label: "GenAI / LLM system design" },
+  { value: "agentic_ai_design", label: "Agentic AI & AI agents" },
+  { value: "applied_ai_coding", label: "Applied AI coding (LLM APIs, RAG)" },
+  { value: "ai_product_sense", label: "AI product sense" },
   { value: "product_sense", label: "Product sense / design" },
   { value: "product_analytics", label: "Analytical & metrics" },
   { value: "product_execution", label: "Execution & strategy" },
@@ -42,24 +46,24 @@ const LEGACY_TYPES: InterviewType[] = [{ value: "domain_specific", label: "Domai
 // What each role is offered, in order. "behavioral" and "other" are appended
 // for every role by typesForDomain.
 export const TYPES_BY_DOMAIN: Record<Exclude<DomainValue, "other">, string[]> = {
-  backend_engineering: ["dsa", "system_design", "low_level_design"],
-  full_stack_engineering: ["dsa", "system_design", "low_level_design", "frontend_coding"],
+  backend_engineering: ["dsa", "system_design", "low_level_design", "applied_ai_coding", "agentic_ai_design"],
+  full_stack_engineering: ["dsa", "system_design", "low_level_design", "frontend_coding", "applied_ai_coding"],
   frontend_engineering: ["dsa", "frontend_coding", "frontend_system_design"],
   android_engineering: ["dsa", "mobile_system_design", "low_level_design"],
   ios_engineering: ["dsa", "mobile_system_design", "low_level_design"],
   test_qa_engineering: ["dsa", "test_strategy", "system_design"],
   devops_engineering: ["dsa", "system_design", "infra_scenarios"],
   site_reliability_engineering: ["dsa", "system_design", "infra_scenarios"],
-  cloud_solution_architecture: ["dsa", "system_design", "infra_scenarios"],
+  cloud_solution_architecture: ["dsa", "system_design", "infra_scenarios", "genai_system_design"],
   cyber_security: ["dsa", "security_scenarios", "system_design"],
   embedded_software_engineering: ["dsa", "embedded_concepts", "low_level_design"],
-  ml_engineering: ["dsa", "ml_system_design", "ml_concepts"],
-  data_science: ["ml_concepts", "sql_data_modelling", "stats_analytics_case", "dsa"],
-  data_engineering: ["dsa", "sql_data_modelling", "data_pipeline_design", "system_design"],
+  ml_engineering: ["dsa", "ml_system_design", "ml_concepts", "genai_system_design", "agentic_ai_design", "applied_ai_coding"],
+  data_science: ["ml_concepts", "sql_data_modelling", "stats_analytics_case", "dsa", "genai_system_design", "applied_ai_coding"],
+  data_engineering: ["dsa", "sql_data_modelling", "data_pipeline_design", "system_design", "genai_system_design"],
   data_analysis_business_analysis: ["sql_data_modelling", "stats_analytics_case"],
-  product_management: ["product_sense", "product_analytics", "product_execution", "technical_for_pm"],
+  product_management: ["product_sense", "product_analytics", "product_execution", "technical_for_pm", "ai_product_sense"],
   technical_program_project_management: ["program_execution", "system_design", "stakeholder_scenarios"],
-  engineering_management: ["people_management", "leadership_execution", "system_design", "dsa"],
+  engineering_management: ["people_management", "leadership_execution", "system_design", "dsa", "agentic_ai_design"],
 };
 
 const ALWAYS = ["behavioral", "other"];

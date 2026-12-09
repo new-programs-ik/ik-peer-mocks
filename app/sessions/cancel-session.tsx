@@ -62,7 +62,7 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
   }
 
   return (
-    <div className="mt-3 rounded-md border border-border bg-surface-muted p-3">
+    <div className="w-full rounded-md border border-border bg-surface-muted p-3">
       <p className="text-sm font-medium text-foreground">Cancel this session?</p>
       <p className="mt-1 text-xs text-muted">
         Cancelling within 24 hours of the session counts against your reliability. The other person

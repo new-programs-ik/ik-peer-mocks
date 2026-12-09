@@ -3,7 +3,7 @@ import { createClient } from "@/utils/supabase/server";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page";
 import { getRequestSignals } from "@/lib/request-signals";
-import { RequestCard, type RequestRow, type SlotRow } from "./request-card";
+import { PastRequestRow, RequestCard, type RequestRow, type SlotRow } from "./request-card";
 
 // Async server component (streamed under Suspense): loads the owner's requests +
 // their cheap live signals, orders active first, and renders the cards.
@@ -66,13 +66,11 @@ export async function RequestsList({ learnerId, tz }: { learnerId: string; tz: s
 
       {past.length > 0 && (
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">
-            Closed &amp; past
-          </h2>
-          <ul className="mt-3 space-y-5">
+          <h2 className="font-display text-lg font-semibold text-foreground">Closed &amp; past</h2>
+          <ul className="mt-3 divide-y divide-border border-y border-border">
             {past.map((r) => (
               <li key={r.id}>
-                <RequestCard request={r} slots={slotsByReq[r.id] ?? []} signal={signals[r.id]} tz={tz} />
+                <PastRequestRow request={r} slots={slotsByReq[r.id] ?? []} tz={tz} />
               </li>
             ))}
           </ul>
