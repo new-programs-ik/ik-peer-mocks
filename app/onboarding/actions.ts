@@ -7,6 +7,7 @@ import { retireDuplicateProfiles } from "@/lib/duplicate-profiles";
 import { PILOT_COUNTRIES, isTimezoneConsistent } from "../request/timezone";
 import { normalizeLinkedIn } from "./linkedin";
 import { isValidDomain, canonicalOrOther, toCanonicalDomain } from "@/lib/domains";
+import { needsCodingLanguage } from "./options";
 
 export type SaveProfileInput = {
   full_name: string;
@@ -71,9 +72,6 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
     };
   }
 
-  if (!(input.primary_language ?? "").trim()) {
-    return { ok: false, field: "primary_language", message: "Primary language is required." };
-  }
   if (!input.primary_domain) {
     return { ok: false, field: "primary_domain", message: "Please choose a primary domain." };
   }
@@ -82,6 +80,12 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
   const primaryDomain = isValidDomain(input.primary_domain)
     ? input.primary_domain
     : canonicalOrOther(input.primary_domain);
+  // A coding language is required except for roles whose interviews usually
+  // don't involve coding (PM, TPM, EM, data/business analysis).
+  const language = (input.primary_language ?? "").trim();
+  if (!language && needsCodingLanguage(primaryDomain)) {
+    return { ok: false, field: "primary_language", message: "Please choose your primary coding language." };
+  }
   const secondaryDomain = toCanonicalDomain(input.secondary_domain);
   const roleDomain = toCanonicalDomain(input.role_domain);
   const targetDomain = toCanonicalDomain(input.target_domain);
@@ -91,7 +95,7 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
     country: input.country,
     timezone: input.timezone,
     linkedin_url: li.value,
-    primary_language: input.primary_language.trim(),
+    primary_language: language || null,
     language_skill: input.language_skill,
     total_experience_years: input.total_experience_years,
     primary_domain: primaryDomain,

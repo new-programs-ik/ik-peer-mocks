@@ -232,16 +232,16 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">
-          How many sessions are you open to? (1–3)
+          How many people can book this request?
         </label>
         <p className="mt-0.5 text-xs text-subtle">
-          Each time slot can be booked by one person; this caps how many separate mock
-          sessions you&apos;ll do from this request.
+          Each booking is a separate 90-minute mock with a different partner, in one of your time
+          windows. Most people pick 1.
         </p>
         <select value={maxSessions} onChange={(e) => setMaxSessions(e.target.value)} className={`${selectClass} w-auto`}>
-          <option className={optionClass} value="1">1</option>
-          <option className={optionClass} value="2">2</option>
-          <option className={optionClass} value="3">3</option>
+          <option className={optionClass} value="1">1 person</option>
+          <option className={optionClass} value="2">2 people</option>
+          <option className={optionClass} value="3">3 people</option>
         </select>
       </div>
 

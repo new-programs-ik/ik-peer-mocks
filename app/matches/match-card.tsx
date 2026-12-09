@@ -127,7 +127,7 @@ function MatchCard({
   async function onWithdraw() {
     if (!invitationId) return;
     const ok = window.confirm(
-      "Withdraw this invitation?\n\nWithdrawing within 24 hours of your proposed times may affect your reliability (once reliability scoring is live).",
+      "Withdraw this invitation?\n\nWithdrawing within 24 hours of your proposed times counts against your reliability.",
     );
     if (!ok) return;
     setState("withdrawing");

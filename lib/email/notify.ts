@@ -329,8 +329,8 @@ function rawFeedbackBody(f: {
   raw_overall: string | null;
 }): string {
   const parts: string[] = [];
-  if (f.raw_strengths) parts.push(`Strengths: ${f.raw_strengths}`);
-  if (f.raw_improvements) parts.push(`Areas to improve: ${f.raw_improvements}`);
+  if (f.raw_strengths) parts.push(`What went well: ${f.raw_strengths}`);
+  if (f.raw_improvements) parts.push(`What to work on next: ${f.raw_improvements}`);
   if (f.raw_advice) parts.push(`Advice: ${f.raw_advice}`);
   if (f.raw_overall) parts.push(`Overall: ${f.raw_overall}`);
   return parts.length > 0 ? parts.join("\n\n") : "Your reviewer didn't leave written comments this time.";

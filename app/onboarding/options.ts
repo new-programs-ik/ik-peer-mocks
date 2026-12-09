@@ -225,3 +225,51 @@ export const COUNTRIES = [
   "Zambia",
   "Zimbabwe",
 ];
+
+// Roles whose interviews usually don't include coding — for them the coding
+// language is optional on the profile (client + server both use this).
+export const NON_CODING_DOMAINS: readonly string[] = [
+  "product_management",
+  "technical_program_project_management",
+  "engineering_management",
+  "data_analysis_business_analysis",
+];
+export function needsCodingLanguage(primaryDomain: string | null | undefined): boolean {
+  return !NON_CODING_DOMAINS.includes(primaryDomain ?? "");
+}
+
+// "Level of this role" — the shapes found in the imported data (company L-levels
+// plus management titles). Stored as the label; any other stored value is kept.
+export const RECENT_LEVELS = [
+  "L1",
+  "L2",
+  "L3",
+  "L4",
+  "L5",
+  "L6",
+  "L7",
+  "L8+",
+  "Manager",
+  "Senior Manager",
+  "Director",
+  "VP / Head",
+  "Other",
+];
+
+// Education choices (same wording as the onboarding export). Several can apply;
+// stored as a comma-separated string, e.g. "CS Bachelors, CS Masters".
+export const EDUCATION_OPTIONS = [
+  "CS Bachelors",
+  "CS Masters",
+  "Non-CS degree",
+  "PhD",
+  "Bootcamp",
+  "No degree of any kind",
+  "Rather not say",
+];
+export function parseEducation(value: string | null | undefined): string[] {
+  return (value ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}

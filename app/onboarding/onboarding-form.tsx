@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { LANGUAGES } from "./options";
+import {
+  LANGUAGES,
+  RECENT_LEVELS,
+  EDUCATION_OPTIONS,
+  needsCodingLanguage,
+  parseEducation,
+} from "./options";
 import {
   PILOT_COUNTRIES,
   INDIA_TIMEZONE,
@@ -142,7 +148,9 @@ export default function OnboardingForm({
     if (!normalizeLinkedIn(form.linkedin_url).ok) {
       errs.linkedin_url = "Please add your LinkedIn profile URL to continue.";
     }
-    if (!form.primary_language.trim()) errs.primary_language = "Primary language is required.";
+    if (needsCodingLanguage(form.primary_domain) && !form.primary_language.trim()) {
+      errs.primary_language = "Please choose your primary coding language.";
+    }
     if (!form.primary_domain) errs.primary_domain = "Please choose a primary domain.";
 
     const totalExp = numberOrError(
@@ -261,16 +269,21 @@ export default function OnboardingForm({
       />
 
       <SelectField
-        label="Primary coding language"
+        label={
+          needsCodingLanguage(form.primary_domain)
+            ? "Primary coding language"
+            : "Primary coding language (optional for your role)"
+        }
         field="primary_language"
         value={form.primary_language}
         set={set}
         options={LANGUAGES}
         error={errors.primary_language}
-        required
+        required={needsCodingLanguage(form.primary_domain)}
+        allowBlank={!needsCodingLanguage(form.primary_domain)}
       />
 
-      <Field label="Experience with primary language (1–4: beginner → expert)">
+      <Field label="How strong are you in that language?">
         <select
           value={form.language_skill}
           onChange={(e) => set("language_skill", e.target.value)}
@@ -278,14 +291,14 @@ export default function OnboardingForm({
         >
           <option className={optionClass} value="">—</option>
           <option className={optionClass} value="1">1 — Beginner</option>
-          <option className={optionClass} value="2">2</option>
-          <option className={optionClass} value="3">3</option>
+          <option className={optionClass} value="2">2 — Comfortable</option>
+          <option className={optionClass} value="3">3 — Strong</option>
           <option className={optionClass} value="4">4 — Expert</option>
         </select>
       </Field>
 
       <NumberField
-        label="Total engineering experience (years)"
+        label="Total work experience (years)"
         field="total_experience_years"
         value={form.total_experience_years}
         set={set}
@@ -327,11 +340,20 @@ export default function OnboardingForm({
 
       <Text label="Most recent company" field="recent_company" value={form.recent_company} set={set} />
       <Text label="Title at this company" field="recent_title" value={form.recent_title} set={set} />
-      <Text label="Level of this role" field="recent_level" value={form.recent_level} set={set} />
+      <SelectField
+        label="Level of this role"
+        field="recent_level"
+        value={form.recent_level}
+        set={set}
+        options={RECENT_LEVELS}
+        allowBlank
+      />
 
       <Text label="Target companies (comma-separated)" field="target_companies" value={form.target_companies} set={set} />
       <Text label="Tech stack (comma-separated)" field="tech_stack" value={form.tech_stack} set={set} />
-      <Text label="Formal training / education" field="education" value={form.education} set={set} />
+      <Field label="Formal training / education (pick all that apply)">
+        <EducationPicker value={form.education} onChange={(v) => set("education", v)} />
+      </Field>
 
       <div className="flex items-center gap-4 pt-2">
         <button
@@ -357,6 +379,39 @@ const inputClass = `${fieldBase} bg-surface`;
 // always readable (fixes white-on-white options).
 const selectClass = `${fieldBase} bg-surface text-foreground`;
 const optionClass = "bg-surface text-foreground";
+
+// Multi-select chips for education. Stored as a comma-separated string (the
+// export's format); stored parts that aren't in the list stay selectable.
+function EducationPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const selected = parseEducation(value);
+  const options = [...EDUCATION_OPTIONS, ...selected.filter((s) => !EDUCATION_OPTIONS.includes(s))];
+  function toggle(opt: string) {
+    const next = selected.includes(opt) ? selected.filter((s) => s !== opt) : [...selected, opt];
+    onChange(next.join(", "));
+  }
+  return (
+    <div className="mt-1 flex flex-wrap gap-2">
+      {options.map((opt) => {
+        const on = selected.includes(opt);
+        return (
+          <button
+            key={opt}
+            type="button"
+            aria-pressed={on}
+            onClick={() => toggle(opt)}
+            className={
+              on
+                ? "rounded-md border border-primary bg-primary px-3 py-1.5 text-sm font-medium text-on-primary transition-colors"
+                : "rounded-md border border-border-strong bg-surface px-3 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-surface-muted"
+            }
+          >
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // ---- small presentational helpers ----
 function Field({

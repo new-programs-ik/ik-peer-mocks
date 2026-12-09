@@ -1151,4 +1151,22 @@ This file is the *how we work together* layer on top of it.
   matcher (`lib/matching/ai-score.ts`) and feedback polish (`app/sessions/actions.ts`)
   get readable labels. `interview-types.ts` imports `lib/domains` by relative
   `.ts` path so node scripts (via lib/matching) still run. Not a matching factor.
+- **Feedback scorecard + profile form + small form fixes.** Spec
+  `docs/superpowers/specs/2026-12-10-forms-scorecard-profile-design.md`.
+  Migration `0027_feedback_scorecard.sql` (applied to production): nullable
+  `feedback.skill_ratings` jsonb + `feedback.hire_signal` (CHECK strong_no|no|yes|
+  strong_yes). `lib/feedback-rubric.ts` (`rubricFor(interviewTypes)` → ≤3 skills +
+  Communication; `cleanScorecard` server validation; `HIRE_SIGNALS`). Feedback form
+  = overall 1–5 + per-skill 1–5 (required) + optional hire signal + "What went
+  well"/"What to work on next" (raw_strengths/raw_improvements; advice/overall no
+  longer asked). `submitFeedback` stores the scorecard via the admin client after
+  `submit_feedback` (no RPC change); session page reads it from `feedback` under
+  `feedback_select_party`; `ReceivedFeedbackCard` shows n/5 + skill bars + hire chip.
+  Profile: "Total work experience"; coding language optional for PM/TPM/EM/
+  data-analysis (`needsCodingLanguage`, client + server; empty → null); language
+  skill words; "Level of this role" dropdown (`RECENT_LEVELS`); education chips
+  (`EDUCATION_OPTIONS`, comma-separated). Cancel reason quick-picks + optional note
+  ("Other" needs a note); request "How many people can book this request?";
+  stale "once reliability scoring is live" copy removed. Deferred: manager track
+  for request level (touches matching seniority).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

@@ -19,7 +19,7 @@ import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
 import { ReschedulePanel } from "../reschedule";
 import { OutcomeReporter } from "../outcome-reporter";
 import { FeedbackForm } from "../feedback-form";
-import { ReceivedFeedbackCard, type ReceivedFeedback } from "../received-feedback";
+import { ReceivedFeedbackCard, type ReceivedFeedback, type ReceivedScorecard } from "../received-feedback";
 
 type Slot = { id: string; start_time: string; end_time: string };
 type SessionDetail = {
@@ -88,6 +88,23 @@ export default async function SessionDetailPage({
   const { data: fbData } = await supabase.rpc("get_session_feedback", { p_session_id: id });
   const fb = (fbData as SessionFeedback | null) ?? null;
   const serverNow = serverClock();
+
+  // Scorecard for the feedback addressed to me (own-row read under the
+  // feedback_select_party policy; null for feedback from before 0027).
+  let scorecard: ReceivedScorecard | null = null;
+  if (fb?.received) {
+    const { data: meRows } = await supabase.from("learner").select("id").limit(1);
+    const myId = meRows?.[0]?.id as string | undefined;
+    if (myId) {
+      const { data: sc } = await supabase
+        .from("feedback")
+        .select("skill_ratings, hire_signal")
+        .eq("session_id", id)
+        .eq("recipient_learner_id", myId)
+        .maybeSingle();
+      scorecard = (sc as ReceivedScorecard | null) ?? null;
+    }
+  }
 
   return (
     <main className="animate-page mx-auto w-full max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
@@ -285,14 +302,14 @@ export default async function SessionDetailPage({
           {/* Feedback addressed to you */}
           {fb?.received && (
             <div className="mt-4">
-              <ReceivedFeedbackCard fb={fb.received} />
+              <ReceivedFeedbackCard fb={fb.received} scorecard={scorecard} />
             </div>
           )}
 
           {/* Leave feedback (completed session, not yet reviewed) */}
           {fb?.can_leave && (
             <div className="mt-4">
-              <FeedbackForm sessionId={d.session_id} peerName={d.other_name} />
+              <FeedbackForm sessionId={d.session_id} peerName={d.other_name} interviewTypes={d.interview_types} />
             </div>
           )}
 

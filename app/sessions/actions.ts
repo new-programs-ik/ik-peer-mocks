@@ -4,6 +4,7 @@ import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { polishFeedback } from "@/lib/agents/feedback";
 import { interviewTypeLabel } from "@/app/request/interview-types";
+import { cleanScorecard, type HireSignal, type SkillKey } from "@/lib/feedback-rubric";
 import { moderateText } from "@/lib/agents/moderation";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { requireConsent } from "@/lib/consent";
@@ -158,6 +159,9 @@ export type FeedbackFields = {
   improvements: string;
   advice: string;
   overall: string;
+  // Scorecard (lib/feedback-rubric.ts): skill -> 1..5, optional hire signal.
+  skillRatings?: Partial<Record<SkillKey, number>>;
+  hireSignal?: HireSignal | null;
 };
 
 // Leave feedback for the other participant of a completed session. The raw
@@ -170,6 +174,14 @@ export async function submitFeedback(
   const supabase = await createClient();
   const consent = await requireConsent(supabase);
   if (!consent.ok) return { ok: false, reason: consent.reason };
+
+  // Scorecard shape check (known skills, whole numbers 1–5, valid hire signal)
+  // before anything is saved.
+  const scorecard =
+    fields.skillRatings !== undefined ? cleanScorecard(fields.skillRatings, fields.hireSignal ?? null) : null;
+  if (fields.skillRatings !== undefined && !scorecard) {
+    return { ok: false, reason: "invalid_scorecard", message: "Please rate each skill from 1 to 5." };
+  }
 
   // Moderate the written feedback BEFORE saving or polishing — we never store or
   // polish text we'd block. (Combine the four fields into one check.) Blunt,
@@ -204,6 +216,16 @@ export async function submitFeedback(
     interview_types?: string[] | null;
   };
   if (!r.ok) return { ok: false, reason: r.reason };
+
+  // Store the scorecard on the just-saved row via the admin client (no write
+  // policy on feedback; same pattern as the polish update below).
+  if (r.feedback_id && scorecard) {
+    const { error: scErr } = await createAdminClient()
+      .from("feedback")
+      .update({ skill_ratings: scorecard.skill_ratings, hire_signal: scorecard.hire_signal })
+      .eq("id", r.feedback_id);
+    if (scErr) console.error("[feedback] scorecard store failed:", scErr.message);
+  }
 
   // Best-effort: polish the written feedback, then store the polished version +
   // metadata via the admin client (RLS hides other learners; no write policy).
