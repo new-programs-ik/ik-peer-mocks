@@ -16,6 +16,7 @@ import {
   candidateRoleDomain,
 } from "./types.ts";
 import { domainDisplay } from "../domains/index.ts";
+import { interviewTypeLabel } from "../../app/request/interview-types.ts";
 
 // One scored candidate from the deterministic baseline (the AI's shortlist input).
 export type ShortlistEntry = { learner: Learner; score: number; reasons: string[] };
@@ -32,7 +33,8 @@ export async function aiRankCandidates(
     requester: {
       topic: request.topic,
       role_domain: domainDisplay(request.role_domain) || null,
-      interview_types: request.interview_types,
+      // Readable names ("Coding (DSA)"), not stored codes, so the AI understands them.
+      interview_types: (request.interview_types ?? []).map(interviewTypeLabel),
       level: request.level,
       target_company: request.target_company,
       tech_stack: requester.tech_stack,

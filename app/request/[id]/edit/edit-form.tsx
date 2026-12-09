@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
-import { INTERVIEW_TYPES } from "../../interview-types";
+import { InterviewTypePicker } from "../../interview-type-picker";
 import { friendlyTz } from "../../timezone";
 import { AvailabilityWindows } from "../../availability-picker";
 import {
@@ -70,10 +70,6 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     windows: {},
   });
   const [saving, setSaving] = useState(false);
-
-  function toggleType(v: string) {
-    setTypes((t) => (t.includes(v) ? t.filter((x) => x !== v) : [...t, v]));
-  }
 
   function detailsChanged(): boolean {
     return (
@@ -231,14 +227,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         <legend className="text-sm font-medium">
           Interview types (choose at least one)<RequiredMark />
         </legend>
-        <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {INTERVIEW_TYPES.map((it) => (
-            <label key={it.value} className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={types.includes(it.value)} onChange={() => toggleType(it.value)} className="h-4 w-4" />
-              {it.label}
-            </label>
-          ))}
-        </div>
+        <InterviewTypePicker roleDomain={roleDomain} value={types} onChange={setTypes} />
         {errors.types && <p className="mt-1 text-xs text-danger">{errors.types}</p>}
       </fieldset>
 

@@ -1140,4 +1140,15 @@ This file is the *how we work together* layer on top of it.
   the blue). Booking celebration copy "Booked. Rep locked in." (no emoji).
   Received-feedback stars in primary. Fixed the old `prefer-const` lint error in
   `app/onboarding/page.tsx`. No DB/env changes.
+- **Interview types by role (request forms; no DB change).** Spec
+  `docs/superpowers/specs/2026-12-10-interview-types-by-role-design.md`. The 6
+  SWE-only types became a master list of 25 in `app/request/interview-types.ts`
+  with `TYPES_BY_DOMAIN` (each canonical role → 3–5 types; Behavioral & leadership
+  + Other always added) and `typesForDomain` (blank/unknown/other → all). New
+  `InterviewTypePicker` chip component (selected types stay visible when the role
+  changes; "Show all types") used by create + edit forms. Old codes kept with
+  clearer labels; `domain_specific` no longer offered but still labelled. The AI
+  matcher (`lib/matching/ai-score.ts`) and feedback polish (`app/sessions/actions.ts`)
+  get readable labels. `interview-types.ts` imports `lib/domains` by relative
+  `.ts` path so node scripts (via lib/matching) still run. Not a matching factor.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

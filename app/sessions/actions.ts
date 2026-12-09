@@ -3,6 +3,7 @@
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { polishFeedback } from "@/lib/agents/feedback";
+import { interviewTypeLabel } from "@/app/request/interview-types";
 import { moderateText } from "@/lib/agents/moderation";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { requireConsent } from "@/lib/consent";
@@ -215,7 +216,7 @@ export async function submitFeedback(
           advice: fields.advice || null,
           overall: fields.overall || null,
         },
-        { topic: r.topic ?? null, interview_types: r.interview_types ?? null },
+        { topic: r.topic ?? null, interview_types: r.interview_types ? r.interview_types.map(interviewTypeLabel) : null },
       );
       const admin = createAdminClient();
       await admin
