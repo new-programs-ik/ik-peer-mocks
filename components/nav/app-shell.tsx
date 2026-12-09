@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/components/ui/cn";
-import { SignOutIcon, AdminIcon } from "./icons";
+import { SignOutIcon, AdminIcon, HelpIcon } from "./icons";
 import { NAV_ITEMS, showShell, isActive, type NavItem } from "./nav-config";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavCounts } from "@/lib/nav-counts";
@@ -107,6 +107,7 @@ function SidebarLink({
 export function AppShell({ authed, userName, userEmail, counts, isAdmin, children }: ShellProps) {
   const pathname = usePathname() || "/";
   const adminActive = pathname === "/admin" || pathname.startsWith("/admin/");
+  const helpActive = pathname === "/help";
 
   // Public / focused pages render bare (landing, auth, consent, onboarding).
   if (!authed || !showShell(pathname)) return <>{children}</>;
@@ -133,15 +134,19 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
             );
           })}
 
-          {/* Admin entry point — admins only (server-resolved; no access here). */}
-          {isAdmin && (
-            <div className="mt-3 border-t border-sidebar-border pt-3">
+          {/* Help for everyone; Admin entry point for admins only (server-resolved). */}
+          <div className="mt-3 space-y-0.5 border-t border-sidebar-border pt-3">
+            <SidebarLink href="/help" active={helpActive}>
+              <HelpIcon className="h-5 w-5 shrink-0" />
+              <span className="flex-1">Help</span>
+            </SidebarLink>
+            {isAdmin && (
               <SidebarLink href="/admin" active={adminActive}>
                 <AdminIcon className="h-5 w-5 shrink-0" />
                 <span className="flex-1">Admin</span>
               </SidebarLink>
-            </div>
-          )}
+            )}
+          </div>
         </nav>
         <div className="border-t border-sidebar-border p-3">
           <div className="flex items-center gap-3 px-2 py-2">
@@ -181,6 +186,18 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
               <AdminBadge />
             </Link>
           )}
+          <Link
+            href="/help"
+            aria-label="Help"
+            title="Help"
+            aria-current={helpActive ? "page" : undefined}
+            className={cn(
+              "inline-flex h-9 w-9 items-center justify-center rounded-md transition-colors",
+              helpActive ? "text-sidebar-fg-active" : "text-sidebar-fg hover:bg-sidebar-hover hover:text-sidebar-fg-active",
+            )}
+          >
+            <HelpIcon className="h-5 w-5" />
+          </Link>
           <ThemeToggle />
           <SignOutButton compact />
         </div>

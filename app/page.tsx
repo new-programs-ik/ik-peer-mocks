@@ -43,6 +43,9 @@ export default async function Home({
           <p className="mt-5 max-w-md text-lg text-sidebar-fg">
             Mock interviews with IK peers, matched to your role, level and time zone.
           </p>
+          <Link href="/help" className="mt-4 inline-block text-sm font-semibold text-[#4da8f7] hover:underline">
+            See how it works →
+          </Link>
         </div>
 
         <dl className="stagger grid grid-cols-3 gap-4 sm:gap-8">

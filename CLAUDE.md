@@ -1192,4 +1192,17 @@ This file is the *how we work together* layer on top of it.
   live)" reliability copy removed from reschedule. Live-check polish: the Help-a-peer tile says
   "No open requests right now" at zero; empty weeks in the strip are plain grey
   tiles (the dashed outline was near-invisible in dark mode).
+- **Help page `/help` (public).** One page anyone can open signed out (proxy
+  only refreshes the session; the page shows its own navy bar + Sign in when
+  signed out, the normal shell when signed in). Sections: How it works (5
+  steps), Your numbers (mocks done / average rating / weeks in a row +
+  reliability points table and levels — mirrors 0019's weights), FAQ (11
+  `<details>` items: time zones, 3 open requests / 7-day expiry / 1–3 people,
+  window rules, anonymity, how suggestions work, reschedule/cancel, no-shows
+  and disputes, missing invite, moderation, leaving/deleting, Code of
+  Conduct), Behind the scenes (the 4 AI helpers with their guardrails + 5
+  safeguards; also for explaining the pilot to leadership). Every rule mirrors
+  the code — update the page when a rule changes. Links: sidebar "Help" (with
+  Admin below it), "?" in the phone top bar, "See how it works →" on the
+  sign-in page. New `HelpIcon`.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
