@@ -1189,5 +1189,7 @@ This file is the *how we work together* layer on top of it.
   types: GenAI / LLM system design, Agentic AI & AI agents, Applied AI coding
   (LLM APIs, RAG), AI product sense — offered to ML, data science/eng,
   backend, full stack, cloud, PM, EM; rubric skills mapped. Stale "(once
-  live)" reliability copy removed from reschedule.
+  live)" reliability copy removed from reschedule. Live-check polish: the Help-a-peer tile says
+  "No open requests right now" at zero; empty weeks in the strip are plain grey
+  tiles (the dashed outline was near-invisible in dark mode).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

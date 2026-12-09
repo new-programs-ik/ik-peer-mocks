@@ -163,12 +163,18 @@ export function QuickActions({ openRequests }: { openRequests: number }) {
         className="group flex flex-col rounded-md border border-border bg-surface p-5 transition-colors hover:border-primary"
       >
         <span className="text-xs font-semibold uppercase tracking-wide text-subtle">Help a peer</span>
-        <span className="mt-1 flex items-baseline gap-2 font-display text-xl font-semibold text-foreground">
-          {openRequests > 0 && <span className="num text-3xl text-primary">{openRequests}</span>}
-          {openRequests === 1 ? "open request" : "open requests"}
-        </span>
+        {openRequests > 0 ? (
+          <span className="mt-1 flex items-baseline gap-2 font-display text-xl font-semibold text-foreground">
+            <span className="num text-3xl text-primary">{openRequests}</span>
+            {openRequests === 1 ? "open request" : "open requests"}
+          </span>
+        ) : (
+          <span className="mt-1 font-display text-xl font-semibold text-foreground">No open requests right now</span>
+        )}
         <span className="mt-1 flex-1 text-sm text-muted">
-          Raise a hand on a peer&apos;s request and propose one of their times.
+          {openRequests > 0
+            ? "Raise a hand on a peer's request and propose one of their times."
+            : "New ones appear here as peers post them — or post your own."}
         </span>
         <span className={`${buttonClasses("secondary", "md")} mt-4 self-start`}>Browse open requests</span>
       </Link>
