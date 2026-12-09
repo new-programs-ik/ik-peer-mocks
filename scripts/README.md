@@ -44,6 +44,9 @@ Normalizes each learner's raw profile into the clean canonical fields matching u
   learners not yet normalized): default + **`--limit N`** do the next N;
   **`--all`** does the whole remainder; **`--redo`** re-processes everyone (e.g.
   onto a new taxonomy). Prints token usage + estimated cost and the remaining count.
+- **Imported (not-yet-signed-in) learners only.** Members are skipped: the app
+  writes their summary itself when they save their profile (`lib/profile-summary.ts`)
+  and keeps their own domain picks, which this runner would overwrite.
 - **Env:** `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `OPENAI_API_KEY`
   (staging; the OpenAI key stays local).
 

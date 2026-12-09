@@ -3,7 +3,7 @@ import type { createClient } from "@/utils/supabase/server";
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 export type SetupResult =
-  | { ok: true; learnerId: string; status: string | null }
+  | { ok: true; learnerId: string; status: string | null; summary: unknown }
   | { ok: false };
 
 // Runs the sign-in "resolve-or-create" once and AWAITS it, so the caller can
@@ -22,13 +22,15 @@ export async function ensureLearner(supabase: ServerClient): Promise<SetupResult
     if (row?.learner_id) {
       const { data: ls } = await supabase
         .from("learner")
-        .select("id, status")
+        .select("id, status, normalized_profile")
         .eq("id", row.learner_id)
         .maybeSingle();
       return {
         ok: true,
         learnerId: row.learner_id,
         status: (ls?.status as string | null) ?? null,
+        // The stored AI profile summary, so Home can tell if it needs a refresh.
+        summary: ls?.normalized_profile ?? null,
       };
     }
   }

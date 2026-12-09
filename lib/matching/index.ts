@@ -13,7 +13,8 @@ import type { Usage } from "../ai/structured.ts";
 const LEARNER_COLUMNS =
   "id, full_name, country, primary_language, primary_domain, secondary_domain, role_domain, " +
   "target_domain, total_experience_years, recent_company, recent_title, target_companies, tech_stack, " +
-  "normalized_profile, linkedin_url, consent_status, participation_mode, deleted_at";
+  "normalized_profile, linkedin_url, consent_status, participation_mode, deleted_at, " +
+  "email, auth_user_id"; // reachability check only; never sent to the browser
 
 // How many deterministic top candidates the AI re-ranks. Tunable.
 export const AI_SHORTLIST_SIZE = 12;

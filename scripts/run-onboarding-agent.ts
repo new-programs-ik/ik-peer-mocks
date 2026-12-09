@@ -89,7 +89,8 @@ async function countUnnormalized(supabase: SupabaseClient): Promise<number> {
   const { count, error } = await supabase
     .from("learner")
     .select("*", { count: "exact", head: true })
-    .is("normalized_at", null);
+    .is("normalized_at", null)
+    .is("auth_user_id", null);
   if (error) {
     console.warn(`(could not count remaining un-normalized: ${error.message})`);
     return -1;
@@ -130,7 +131,10 @@ async function main() {
   // Build the query: by default only rows not yet normalized (resumable);
   // --redo ignores normalized_at and re-processes everyone (re-normalize onto the
   // current canonical taxonomy).
-  let query = supabase.from("learner").select(COLUMNS);
+  // Members (signed-in learners) are skipped: the app writes their summary when
+  // they save their profile and keeps their own domain picks (lib/profile-
+  // summary.ts), whereas this runner would overwrite their domain columns.
+  let query = supabase.from("learner").select(COLUMNS).is("auth_user_id", null);
   if (!redo) query = query.is("normalized_at", null);
   query = query.order("created_at", { ascending: true });
   if (effectiveLimit !== null) query = query.limit(effectiveLimit);

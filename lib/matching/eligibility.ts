@@ -1,5 +1,17 @@
 import type { Learner, RequestRow } from "./types.ts";
 
+// Since late Nov 2025 the onboarding export carries emails encrypted by Uplevel
+// ("v1:..."), and those imported rows were stored as-is. A learner like that who
+// has never signed in can't be reached: invite/booking emails would go to the
+// scrambled address and never arrive. Signing in fixes it (the account's real
+// email comes from Google), so anyone signed in counts as reachable.
+const SCRAMBLED_EMAIL = /^v\d+:/i;
+
+export function isReachable(c: Pick<Learner, "email" | "auth_user_id">): boolean {
+  if (c.auth_user_id) return true;
+  return !SCRAMBLED_EMAIL.test((c.email ?? "").trim());
+}
+
 // Hard eligibility rules (intentionally thin). A candidate is excluded if any
 // rule fails. We do NOT filter on availability, interview type, or language here
 // — those are scoring signals or settled later at the invite step.
@@ -19,6 +31,9 @@ export function filterEligible(
     if (c.deleted_at) return false;
     if (c.consent_status === "declined") return false;
     if (c.participation_mode !== "named" && c.participation_mode !== "anonymous") return false;
+
+    // 1c. Reachable: not an encrypted-email import that has never signed in.
+    if (!isReachable(c)) return false;
 
     // 2. Cross-country rule: if the request is NOT open to other countries, the
     //    candidate must be in the same country as the requester. (If the

@@ -12,7 +12,7 @@ export const ANON_LABEL = "IK Learner";
 // from the source export, e.g. "v1:3Iawx8ROYC9UKpLokup1rA== v1:3kx7EmFX…==".
 // Treat that as "no name" so it is never shown. The real fix is re-importing
 // those names from a clean export; this is only the safety net.
-const SCRAMBLED_NAME = /^vd+:[A-Za-z0-9+/=_-s:]+$/;
+const SCRAMBLED_NAME = /^v\d+:[A-Za-z0-9+/=_\-\s:]+$/;
 
 export function readableName(name: string | null | undefined): string | null {
   const n = (name ?? "").trim();

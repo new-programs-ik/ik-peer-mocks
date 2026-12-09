@@ -15,13 +15,16 @@ export type AdminAction =
   | "unsuspend_user"
   | "remove_user_anonymize"
   | "remove_user_erase"
-  | "resolve_dispute";
+  | "resolve_dispute"
+  // Automatic (no admin involved; admin_learner_id is null)
+  | "retire_duplicate_profile";
 
 // Write one admin_audit_log row (service-role; best-effort — never throws so an
 // audit hiccup can't break an admin view/action). Identity-exposing views and
-// every management action call this.
+// every management action call this. adminLearnerId is null for actions the
+// app takes on its own (e.g. hiding a duplicate imported profile).
 export async function logAdmin(
-  adminLearnerId: string,
+  adminLearnerId: string | null,
   action: AdminAction,
   opts?: { targetType?: string; targetId?: string | null; detail?: unknown },
 ): Promise<void> {

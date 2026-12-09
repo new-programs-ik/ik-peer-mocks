@@ -1,6 +1,9 @@
 "use server";
 
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { refreshProfileSummary } from "@/lib/profile-summary";
+import { retireDuplicateProfiles } from "@/lib/duplicate-profiles";
 import { PILOT_COUNTRIES, isTimezoneConsistent } from "../request/timezone";
 import { normalizeLinkedIn } from "./linkedin";
 import { isValidDomain, canonicalOrOther, toCanonicalDomain } from "@/lib/domains";
@@ -108,5 +111,13 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
 
   const { error } = await supabase.from("learner").update(patch).eq("id", id);
   if (error) return { ok: false, message: `Could not save: ${error.message}` };
+
+  // After the response is sent (the save never waits on these, and neither can
+  // make it fail): hide any leftover imported copy of this person, then write
+  // their AI profile summary from what they just saved.
+  after(async () => {
+    await retireDuplicateProfiles(id, li.value);
+    await refreshProfileSummary(id);
+  });
   return { ok: true };
 }

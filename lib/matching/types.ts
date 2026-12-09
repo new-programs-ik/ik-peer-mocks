@@ -1,6 +1,6 @@
 // Shared types + small helpers for the matching engine (server/script-only).
 
-import { toCanonicalDomain, type DomainValue } from "../domains/index.ts";
+import { isValidDomain, toCanonicalDomain, type DomainValue } from "../domains/index.ts";
 
 export type Learner = {
   id: string;
@@ -18,6 +18,9 @@ export type Learner = {
   tech_stack: string[] | null;
   normalized_profile: unknown;
   linkedin_url?: string | null;
+  // Reachability (see isReachable in eligibility.ts).
+  email?: string | null;
+  auth_user_id?: string | null;
   // Consent / privacy (drives matchability + name anonymity).
   consent_status?: string | null;
   participation_mode?: string | null;
@@ -77,13 +80,19 @@ export function normalizedOutput(l: Learner): {
   return { seniority, specialties, profile_summary, primary_domain, role_domain };
 }
 
-// The candidate's CANONICAL primary/role domain for matching: prefer the agent's
-// normalized output, fall back to mapping the raw column. Always canonical (or
-// null when nothing fits) so domains are compared like-for-like.
+// The candidate's CANONICAL primary/role domain for matching. A column that
+// already holds a canonical value wins: that is either the learner's own pick
+// from the profile form or the value the import batch wrote back, so a summary
+// written before the learner changed their answers can't override them.
+// Otherwise (legacy free text) prefer the agent's normalized output, then a
+// keyword mapping of the raw column. Always canonical (or null when nothing
+// fits) so domains are compared like-for-like.
 export function candidatePrimaryDomain(l: Learner): DomainValue | null {
+  if (isValidDomain(l.primary_domain)) return l.primary_domain;
   return toCanonicalDomain(normalizedOutput(l).primary_domain ?? l.primary_domain);
 }
 export function candidateRoleDomain(l: Learner): DomainValue | null {
+  if (isValidDomain(l.role_domain)) return l.role_domain;
   return toCanonicalDomain(normalizedOutput(l).role_domain ?? l.role_domain);
 }
 

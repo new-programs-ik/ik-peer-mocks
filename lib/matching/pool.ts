@@ -16,7 +16,8 @@ const PAGE_SIZE = 1000;
 
 // A learner query narrowed to one request's eligible pool (mirrors filterEligible):
 // not the requester, not deleted, consent not declined, participating (named or
-// anonymous), and same country unless the request is open to other countries.
+// anonymous), reachable (signed in, or an email that isn't encrypted "v1:..."),
+// and same country unless the request is open to other countries.
 export function eligiblePoolQuery(
   client: SupabaseClient,
   columns: string,
@@ -30,7 +31,8 @@ export function eligiblePoolQuery(
     .neq("id", requester.id)
     .is("deleted_at", null)
     .or("consent_status.is.null,consent_status.neq.declined")
-    .in("participation_mode", ["named", "anonymous"]);
+    .in("participation_mode", ["named", "anonymous"])
+    .or('auth_user_id.not.is.null,email.not.ilike."v1:*"');
   if (!request.cross_country_ok && requester.country) {
     q = q.eq("country", requester.country);
   }

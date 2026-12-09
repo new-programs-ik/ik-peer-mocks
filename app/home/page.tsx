@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
+import { refreshProfileSummary, summaryNeedsRefresh } from "@/lib/profile-summary";
 import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
 import { PageContainer, PageHeader } from "@/components/ui/page";
@@ -25,6 +27,14 @@ export default async function HomePage() {
   // Profile not yet confirmed -> send them to onboarding (the row now exists, so
   // onboarding renders the form directly — no flash, no manual refresh).
   if (needsOnboarding(setup.status)) redirect("/onboarding");
+
+  // Catch-up for members whose AI profile summary is missing, came from the
+  // import, or was a stand-in from an AI outage: rewrite it in the background
+  // from their saved profile (the page doesn't wait for it).
+  if (summaryNeedsRefresh(setup.summary)) {
+    const learnerId = setup.learnerId;
+    after(() => refreshProfileSummary(learnerId));
+  }
 
   const data = await getHomeData(supabase);
   if (!data) return <SetupPending />;

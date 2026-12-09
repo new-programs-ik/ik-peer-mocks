@@ -1047,4 +1047,49 @@ This file is the *how we work together* layer on top of it.
   → "IK Learner" in suggestions, and onboarding offers the Google name instead.
   Real fix for those names is a clean re-export + re-import (data task). No
   DB/migration/env changes.
+- **Fix — don't suggest learners who can't be reached; scrambled-name check.**
+  Since late Nov 2025 the onboarding export's email + name are encrypted by
+  Uplevel (`v1:…`); 2,435 of the 3,420 imported learners (admin directory search,
+  2026-12-08) were stored that way, and the importer lowercased them (so they
+  can't be decrypted from our copy either). Such a learner can't claim their row
+  on sign-in (claim is by email) and invite/booking emails go to the scrambled
+  address. New rule 1c in `filterEligible` (`isReachable`, eligibility.ts) +
+  its SQL mirror in `pool.ts`: a candidate must be signed in (`auth_user_id`
+  set) OR have an email that isn't `v1:…`. Applies to suggestions and the
+  "potential matches" count. Rows are kept (not deleted), and become matchable
+  again as soon as real emails are re-imported. Also fixed `readableName()`
+  in `lib/display-name.ts`: its regex had lost its backslashes in bc44abd
+  (`/^vd+:…/`), so scrambled names still showed. No DB/migration/env changes.
+- **Automatic AI profile summary for members + duplicate imported profiles
+  hidden.** Learners who joined through the app never got the Onboarding agent's
+  summary (the batch script only ran on the import), so partners saw no summary
+  for them, and an import-era summary could override domains a member later
+  changed. (1) New `lib/profile-summary.ts` `refreshProfileSummary(id)` runs the
+  SAME agent (`lib/agents/onboarding`) for one learner and stores
+  `normalized_profile` (+`basis:"member"`) / `normalized_at` via the service-role
+  client; the member's OWN canonical domain picks are copied into the stored
+  output (`withOwnDomains`) — the AI supplies seniority, summary, specialties
+  only. Never throws; AI failure stores the agent's rule-based stand-in (tagged
+  `failure_kind:"transient"` when the AI was unreachable). Triggered with Next's
+  `after()` (runs after the response; never slows or fails the save) from
+  `saveProfile` (first join + every later edit), and from Home as a catch-up when
+  `summaryNeedsRefresh` (none yet / import-era summary / transient stand-in) —
+  `ensureLearner` now also returns the stored summary. (2) Matching:
+  `candidatePrimaryDomain`/`candidateRoleDomain` now prefer a column that already
+  holds a canonical value (the member's pick, or the batch's written-back value —
+  identical to the summary for imported rows) before the summary. (3) The batch
+  runner now skips members (`auth_user_id` set) so `--redo` can't overwrite
+  their domain picks. (4) New `lib/duplicate-profiles.ts`
+  `retireDuplicateProfiles(keepId, linkedinUrl)`, also in `saveProfile`'s
+  `after()`: unclaimed, non-admin, still-participating learners whose LinkedIn
+  URL is the same profile (`linkedInKey` in `app/onboarding/linkedin.ts` —
+  ignores protocol/www/country host/case/trailing slash/query/locale suffix;
+  /pub/ keeps its full path) get `participation_mode='none'` (out of matching;
+  data kept; reversible — `record_consent` resets it if the copy's real owner
+  ever signs in and agrees), their pending invitations are cancelled (as account
+  removal does), and an `admin_audit_log` row (`retire_duplicate_profile`,
+  `admin_learner_id` null) records it. Nothing from the copy is shown to the
+  member. `logAdmin` accepts a null admin for such automatic actions. Needs
+  `OPENAI_API_KEY` + `SUPABASE_SERVICE_ROLE_KEY` on Vercel (already there for
+  matching). No DB/migration changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
