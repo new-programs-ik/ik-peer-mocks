@@ -5,6 +5,7 @@ import { loadSuggestionTiers } from "../matches/actions";
 import { MatchesResults } from "../matches/match-card";
 import { MatchesSkeleton } from "../matches/matches-skeleton";
 import { Button } from "@/components/ui/button";
+import { compareSuggestions } from "@/lib/matching/cohort-order";
 import type { TieredResult } from "../matches/types";
 
 function asOf(iso: string): string {
@@ -47,14 +48,14 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
   }
 
   // Each "Show next 5" batch is scored by its own AI pass, so a later card can
-  // outscore an earlier one. Keep the whole list sorted by score so #1 is always
-  // the strongest match (stable sort: ties keep their original order).
+  // outscore an earlier one. Re-sort the whole list with the same fixed rules the
+  // matching engine uses (pilot partners, then role/cohort group, then score).
   const visible =
     result && result.ok
       ? result.tiers
           .flat()
-          // IK pilot partners first (a fixed rule), then by score.
-          .sort((a, b) => Number(b.pilotPartner === true) - Number(a.pilotPartner === true) || b.finalScore - a.finalScore)
+          // Pilot partners first, then role/cohort group, then score (fixed rules).
+          .sort(compareSuggestions)
       : [];
   const tierCount = result && result.ok ? result.tiers.length : 0;
 

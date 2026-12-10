@@ -14,6 +14,7 @@ import {
 import { displayNameFor } from "../display-name.ts";
 import { toCanonicalDomain, domainLabel } from "../domains/index.ts";
 import { isFlaggedPartner } from "../partner-quality.ts";
+import { cohortGroup, rankGroup, type CohortGroup } from "./cohort-order.ts";
 import type { Usage } from "../ai/structured.ts";
 
 // SERVER/SCRIPT-ONLY. Uses the service-role key. Never import into client code.
@@ -22,7 +23,7 @@ const LEARNER_COLUMNS =
   "id, full_name, country, primary_language, primary_domain, secondary_domain, role_domain, " +
   "target_domain, total_experience_years, recent_company, recent_title, target_companies, tech_stack, " +
   "normalized_profile, linkedin_url, consent_status, participation_mode, deleted_at, " +
-  "email, auth_user_id, pilot_partner"; // email/auth only for reachability; never sent to the browser
+  "email, auth_user_id, pilot_partner, peer_cohort_id"; // email/auth only for reachability; never sent to the browser
 
 // How many deterministic top candidates the AI re-ranks. Tunable.
 export const AI_SHORTLIST_SIZE = 12;
@@ -66,6 +67,9 @@ export type EnrichedMatch = {
   reliabilityCompleted: number | null; // completed session count
   linkedinUrl: string | null; // hidden for anonymous candidates (pre-booking)
   pilotPartner: boolean; // IK-picked pilot partner (shown first, with a badge)
+  rankGroup: number; // 0–5: role match first, then own cohort → members → imported
+  sameCohort: boolean; // in the requester's peer cohort
+  joined: boolean; // has signed in at least once (false = imported, never joined)
 };
 
 export type FindMatchesResult = {
@@ -122,6 +126,9 @@ function toMatch(
     reliabilityTier: c.reliability_tier ?? null,
     reliabilityCompleted: c.reliability_completed ?? null,
     pilotPartner: c.pilot_partner === true,
+    rankGroup: c.rank_group ?? 0,
+    sameCohort: c.cohort_group === 0,
+    joined: Boolean(c.auth_user_id),
   };
 }
 
@@ -251,11 +258,20 @@ export async function findMatches(
     const { score, reasons } = scoreCandidate(requester, request, c);
     return { learner: c, score, reasons };
   });
-  scored.sort((a, b) => b.score - a.score);
+  // Order: people in the request's role first; within that, the requester's
+  // cohort → other members → imported list (spec 2026-12-11); then score.
+  const rd = toCanonicalDomain(request.role_domain);
+  for (const e of scored) {
+    const c = e.learner;
+    const roleMatch = !rd || candidatePrimaryDomain(c) === rd || candidateRoleDomain(c) === rd;
+    const g: CohortGroup = cohortGroup(requester.peer_cohort_id ?? null, c);
+    c.cohort_group = g;
+    c.rank_group = rankGroup(roleMatch, g);
+  }
+  scored.sort((a, b) => (a.learner.rank_group ?? 0) - (b.learner.rank_group ?? 0) || b.score - a.score);
 
   // Pilot partners pinned to the front of this batch: same domain as the
-  // request, not flagged by past partners, best score first.
-  const rd = toCanonicalDomain(request.role_domain);
+  // request, not flagged by past partners, best group/score first.
   const pinned = rd
     ? scored
         .filter(
@@ -303,7 +319,7 @@ export async function findMatches(
     // ids were validated against the shortlist inside aiRankCandidates.
     const aiMatches = ranked
       .map((m) => toMatch(byId.get(m.candidate_id)!, m.relevance_score, m.rationale))
-      .sort((a, b) => b.finalScore - a.finalScore);
+      .sort((a, b) => a.rankGroup - b.rankGroup || b.finalScore - a.finalScore);
     // Deeper list (one AI pass, same scoring): the AI-ranked head, then the rest
     // of the deterministic order fills the ranks the AI didn't pick — a longer
     // slice of the same ranking, NOT a re-roll.

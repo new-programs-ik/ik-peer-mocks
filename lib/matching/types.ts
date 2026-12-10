@@ -30,6 +30,10 @@ export type Learner = {
   // Private partner checks about this learner (attached from partner_review).
   useful_count?: number;
   not_useful_count?: number;
+  // Peer cohort (0031) + the ordering group findMatches attaches.
+  peer_cohort_id?: string | null;
+  cohort_group?: number;
+  rank_group?: number;
   // Reliability (attached from the reliability table; null/"New" = no history).
   reliability_score?: number | null;
   reliability_tier?: string | null;

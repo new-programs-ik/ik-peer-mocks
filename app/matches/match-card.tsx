@@ -177,6 +177,19 @@ function MatchCard({
                 IK pilot partner
               </span>
             )}
+            {match.sameCohort && (
+              <span className="inline-flex items-center rounded-sm bg-primary-soft px-2 py-0.5 text-[11px] font-semibold text-primary">
+                Your cohort
+              </span>
+            )}
+            {match.joined === false && (
+              <span
+                className="inline-flex items-center rounded-sm bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-subtle"
+                title="They haven't signed in to IK Peer Mocks yet — they'll get an email invite and may not reply"
+              >
+                Hasn&apos;t joined yet
+              </span>
+            )}
             <ReliabilityBadge tier={match.reliabilityTier} completed={match.reliabilityCompleted} />
             <LinkedInLink url={match.linkedinUrl} />
           </div>

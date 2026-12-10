@@ -28,6 +28,10 @@ export type UiMatch = {
   linkedinUrl: string | null;
   // IK-picked pilot partner (optional: suggestion lists cached before 0029 lack it).
   pilotPartner?: boolean;
+  // Cohort ordering + labels (optional: lists cached before 0031 lack them).
+  rankGroup?: number;
+  sameCohort?: boolean;
+  joined?: boolean;
 };
 
 // Result of loading one request's matches on demand.
