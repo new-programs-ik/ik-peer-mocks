@@ -9,6 +9,7 @@ export type RequestSignal = {
   raisedHands: number; // pending volunteer hand-raises awaiting the owner
   pendingSent: number; // pending requester→invitee invitations
   filled: number; // scheduled (booked) sessions
+  hasSessions: boolean; // any session ever (any status) -> can't be deleted, only closed
 };
 
 type ReqInput = { id: string; cross_country_ok: boolean | null };
@@ -23,7 +24,8 @@ export async function getRequestSignals(
   requests: ReqInput[],
 ): Promise<Record<string, RequestSignal>> {
   const base: Record<string, RequestSignal> = {};
-  for (const r of requests) base[r.id] = { potential: 0, raisedHands: 0, pendingSent: 0, filled: 0 };
+  for (const r of requests)
+    base[r.id] = { potential: 0, raisedHands: 0, pendingSent: 0, filled: 0, hasSessions: false };
   const ids = requests.map((r) => r.id);
   if (ids.length === 0) return base;
 
@@ -42,7 +44,7 @@ export async function getRequestSignals(
   const [eligible, invRes, sessRes] = await Promise.all([
     countEligibleForRequests(learnerId, reqRows),
     supabase.from("invitation").select("request_id, origin").in("request_id", ids).eq("status", "pending"),
-    supabase.from("session").select("request_id").in("request_id", ids).eq("status", "scheduled"),
+    supabase.from("session").select("request_id, status").in("request_id", ids),
   ]);
 
   for (const id of ids) base[id].potential = eligible[id] ?? 0;
@@ -54,9 +56,11 @@ export async function getRequestSignals(
     else s.pendingSent += 1;
   }
 
-  for (const se of (sessRes.data as Array<{ request_id: string }> | null) ?? []) {
+  for (const se of (sessRes.data as Array<{ request_id: string; status: string }> | null) ?? []) {
     const s = base[se.request_id];
-    if (s) s.filled += 1;
+    if (!s) continue;
+    s.hasSessions = true;
+    if (se.status === "scheduled") s.filled += 1;
   }
 
   return base;

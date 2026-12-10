@@ -52,15 +52,28 @@ export async function cancelSession(
     p_reason: reason,
   });
   if (error) return { ok: false, reason: "error", message: error.message };
-  const r = data as { ok: boolean; reason?: string; cancelled_late?: boolean };
+  const r = data as {
+    ok: boolean;
+    reason?: string;
+    cancelled_late?: boolean;
+    by_owner?: boolean;
+    request_open?: boolean;
+  };
 
   // Best-effort: cancel the calendar event + email the OTHER participant.
-  // (Runs after the response is sent; callerId was read above.)
+  // (Runs after the response is sent; callerId was read above.) Since 0028 a
+  // request only reopens when the PARTNER cancels, so the owner's email says
+  // their request is open again; the partner's email (owner cancelled) doesn't
+  // talk about the time being free.
   if (r.ok) {
+    const note =
+      !r.by_owner && r.request_open
+        ? "Your request is open again, so someone else can book that time."
+        : null;
     after(async () => {
       await syncCancelForSession(sessionId);
       try {
-        if (callerId) await notifySessionCancelled(sessionId, callerId, reason.trim());
+        if (callerId) await notifySessionCancelled(sessionId, callerId, reason.trim(), { note });
       } catch (e) {
         console.error("[email] notify(cancel_session) failed:", e);
       }

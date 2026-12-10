@@ -186,7 +186,11 @@ export function RequestCard({
         <div className="mt-5 border-t border-border pt-4">
           <SuggestionsPanel requestId={r.id} />
           <div className="mt-3">
-            <RequestActions requestId={r.id} status={r.status ?? "open"} anyBooked={anyBooked} />
+            <RequestActions
+              requestId={r.id}
+              status={r.status ?? "open"}
+              canDelete={!anyBooked && !signal.hasSessions}
+            />
           </div>
         </div>
       ) : (

@@ -73,7 +73,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How many requests can I have open?",
-    a: "Up to 3 at a time. Each request stays open for 7 days and can be booked by 1–3 different people (you choose).",
+    a: "Up to 3 at a time. Each request stays open for 7 days and can be booked by 1–3 different people (you choose). You can delete a request that was never booked; once it has had a booking, use “Close request” instead — no one new can book it, and mocks already booked stay booked.",
   },
   {
     q: "What are the rules for time windows?",
@@ -89,7 +89,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "Can I reschedule or cancel?",
-    a: "Yes, from the session page under “Change of plans?”. A new time needs your partner to confirm. Cancelling asks for a quick reason, which your partner sees. Doing either within 24 hours of the mock counts against your reliability.",
+    a: "Yes, from the session page under “Change of plans?”. A new time needs your partner to confirm. Cancelling asks for a quick reason, which your partner sees. Doing either within 24 hours of the mock counts against your reliability. If your partner cancels, your request opens again so someone else can book that time; if you cancel a mock on your own request, the request doesn't reopen.",
   },
   {
     q: "What if my partner doesn't show up?",

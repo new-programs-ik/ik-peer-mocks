@@ -23,3 +23,17 @@ export async function moderateRequestDescription(
   });
   return { allowed: res.allowed };
 }
+
+export type CloseRequestResult = { ok: boolean; reason?: string };
+
+// Owner closes one of their open requests (migration 0028 close_my_request):
+// no one new can book it, open windows close, pending invites and raised hands
+// are withdrawn; mocks already booked stay booked. Runs under the user's
+// session (the function checks ownership via auth.uid()).
+export async function closeRequest(requestId: string): Promise<CloseRequestResult> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("close_my_request", { p_request_id: requestId });
+  if (error) return { ok: false, reason: "error" };
+  const r = data as { ok: boolean; reason?: string };
+  return { ok: r.ok, reason: r.reason };
+}

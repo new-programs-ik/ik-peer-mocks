@@ -220,24 +220,26 @@ export function sessionCancelled(p: {
   timeText: string;
   reason: string;
   appUrl: string;
+  // Closing line. Omitted (undefined) → the generic "slot freed" line (admin /
+  // leave-the-platform callers); null → no closing line; string → that line.
+  note?: string | null;
 }): Email {
   const subject = `Your mock interview was cancelled`;
   const topicLine = p.topic ? ` (“${p.topic}”)` : "";
+  const note = p.note === undefined ? "The time slot has been freed, so it can be booked again." : p.note;
   const html = layout(
     `<p>Heads up —</p>
      <p><strong>${esc(p.cancellerName)}</strong> cancelled your mock interview${esc(topicLine)}.</p>
      <p style="margin:8px 0;"><strong>Original time:</strong> ${esc(p.timeText)}</p>
      <p style="margin:8px 0;"><strong>Reason:</strong> ${esc(p.reason)}</p>
-     <p>The time slot has been freed, so it can be booked again.</p>
+     ${note ? `<p>${esc(note)}</p>` : ""}
      ${button(`${p.appUrl}/sessions`, "View your sessions")}`,
   );
   const text = `${p.cancellerName} cancelled your mock interview${topicLine}.
 
 Original time: ${p.timeText}
 Reason: ${p.reason}
-
-The time slot has been freed, so it can be booked again.
-
+${note ? `\n${note}\n` : ""}
 View your sessions:
 ${p.appUrl}/sessions`;
   return { subject, html, text };

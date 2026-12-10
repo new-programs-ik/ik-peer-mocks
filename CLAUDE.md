@@ -1223,4 +1223,21 @@ This file is the *how we work together* layer on top of it.
   before `after()`). The Meet link / polished feedback land a few seconds
   later; "Retry" on the session page stays awaited. Admin + leave-the-platform
   actions unchanged.
+- **Cancel only reopens on a partner cancel + owner "Close request".** Migration
+  `0028_cancel_reopen_and_close.sql` (applied to production). `cancel_session`
+  (same signature): the REQUEST OWNER cancelling closes the booked window and
+  leaves the request as it is; the PARTNER cancelling frees the window and
+  reopens a closed, unexpired request (as before). Returns `by_owner` +
+  `request_open`; `cancelSession` uses them so the owner's email says "Your
+  request is open again…" and the partner's email has no "slot freed" line
+  (`sessionCancelled` gained optional `note`: undefined = old line for admin /
+  leaver callers, null = none). New `request.closed_by_owner` +
+  `close_my_request(request)`: owner-only, open requests only; closes the
+  request + its open windows, cancels pending invites/raised hands (no email,
+  like a fill); booked mocks untouched; refused while a session on it awaits
+  reconfirmation. Trigger `trg_request_keep_owner_closed` stops any automatic
+  reopen (cancel, admin cancel, suspend, leaver cleanup) of an owner-closed
+  request. UI: My Requests card shows Delete only if the request never had a
+  session (`getRequestSignals` → `hasSessions`), otherwise **Close request**
+  (`closeRequest` in `app/request/actions.ts`). Help FAQ updated.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

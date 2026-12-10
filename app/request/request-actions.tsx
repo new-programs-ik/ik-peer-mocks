@@ -4,16 +4,24 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
+import { closeRequest } from "./actions";
 
-// Edit/Delete controls shown only for the owner's open requests.
+const CLOSE_ERRORS: Record<string, string> = {
+  awaiting_reconfirmation:
+    "Someone is still picking a new time on this request, so it can't be closed yet. Try again once they've chosen or declined.",
+  not_open: "This request is already closed.",
+};
+
+// Edit + Delete (never booked) or Close (has had a booking — the database keeps
+// those, so they can't be deleted) for the owner's open requests.
 export function RequestActions({
   requestId,
   status,
-  anyBooked,
+  canDelete,
 }: {
   requestId: string;
   status: string;
-  anyBooked: boolean;
+  canDelete: boolean;
 }) {
   const router = useRouter();
   const supabase = createClient();
@@ -39,7 +47,7 @@ export function RequestActions({
     if (hasBookedSlot || (sessions ?? []).length > 0) {
       setBusy(false);
       alert(
-        "This request has a mock session linked to it (upcoming, awaiting reconfirmation, or past), so it can't be deleted. It will close on its own when it expires.",
+        "This request has a mock session linked to it (upcoming, awaiting reconfirmation, or past), so it can't be deleted. Use “Close request” instead.",
       );
       router.refresh();
       return;
@@ -55,6 +63,22 @@ export function RequestActions({
     router.refresh();
   }
 
+  async function onClose() {
+    if (
+      !confirm(
+        "Close this request? No one new can book it, and pending invites and raised hands on it are withdrawn. Mocks already booked stay booked.",
+      )
+    )
+      return;
+    setBusy(true);
+    const r = await closeRequest(requestId);
+    setBusy(false);
+    if (!r.ok) {
+      alert((r.reason && CLOSE_ERRORS[r.reason]) || "Couldn't close this request. Please try again.");
+    }
+    router.refresh();
+  }
+
   return (
     <div className="flex items-center gap-4">
       {/* Editing is always available while the request is open — the 4c flow
@@ -65,8 +89,15 @@ export function RequestActions({
       >
         Edit
       </Link>
-      {anyBooked ? (
-        <span className="text-xs text-subtle">Delete locked (has a booked session)</span>
+      {!canDelete ? (
+        <button
+          type="button"
+          onClick={onClose}
+          disabled={busy}
+          className="text-sm font-medium text-danger transition-opacity hover:opacity-80 disabled:opacity-50"
+        >
+          {busy ? "Closing…" : "Close request"}
+        </button>
       ) : (
         <button
           type="button"

@@ -422,6 +422,7 @@ export async function notifySessionCancelled(
   sessionId: string,
   callerLearnerId: string,
   reason: string,
+  opts?: { note?: string | null },
 ): Promise<void> {
   try {
     const admin = createAdminClient();
@@ -459,6 +460,7 @@ export async function notifySessionCancelled(
       timeText: formatWhen(se.start_time as string, se.end_time as string, tz),
       reason,
       appUrl: getAppUrl(),
+      note: opts?.note,
     });
     await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
   } catch (err) {
