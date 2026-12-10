@@ -6,6 +6,9 @@ import { buttonClasses } from "@/components/ui/button";
 import { PageContainer, PageHeader } from "@/components/ui/page";
 import { PrivacyControls } from "./privacy-controls";
 import { DangerZone } from "./danger-zone";
+import { getMyCohort } from "@/lib/peer-cohort";
+import { appUrl, buildJoinUrl } from "@/lib/cohorts";
+import { InviteClassmates } from "../join/invite-classmates";
 
 export const metadata = { title: "Settings — IK Peer Mocks" };
 
@@ -23,6 +26,7 @@ export default async function SettingsPage() {
     | { participation_mode: string | null; consent_status: string | null; is_admin: boolean | null }
     | undefined;
   if (!me) redirect("/onboarding");
+  const mine = await getMyCohort(supabase);
 
   return (
     <PageContainer>
@@ -47,6 +51,20 @@ export default async function SettingsPage() {
           <Link href="/onboarding" className={`${buttonClasses("secondary", "sm")} mt-4`}>
             Edit profile
           </Link>
+        </Card>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Your cohort</h2>
+        <Card className="mt-3">
+          {mine?.cohort ? (
+            <InviteClassmates
+              cohortName={mine.cohort.name}
+              inviteUrl={mine.cohort.link_active ? buildJoinUrl(appUrl(), mine.cohort.join_code, mine.learnerId) : null}
+            />
+          ) : (
+            <p className="text-sm text-muted">You&apos;re not in a cohort. Ask IK or a classmate for a join link.</p>
+          )}
         </Card>
       </section>
 

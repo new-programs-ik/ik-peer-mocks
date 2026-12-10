@@ -12,11 +12,14 @@ function esc(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-function layout(bodyHtml: string): string {
+function layout(
+  bodyHtml: string,
+  footer = "You're receiving this because you use IK Peer Mocks.",
+): string {
   return `<div style="font-family:Arial,Helvetica,sans-serif;max-width:480px;margin:0 auto;color:#0f172a;line-height:1.5;">
   <h1 style="font-size:18px;color:#0f172a;margin:0 0 16px;">IK Peer Mocks</h1>
   ${bodyHtml}
-  <p style="font-size:12px;color:#64748b;margin-top:28px;border-top:1px solid #e2e8f0;padding-top:12px;">You're receiving this because you use IK Peer Mocks.</p>
+  <p style="font-size:12px;color:#64748b;margin-top:28px;border-top:1px solid #e2e8f0;padding-top:12px;">${esc(footer)}</p>
 </div>`;
 }
 
@@ -242,5 +245,25 @@ Reason: ${p.reason}
 ${note ? `\n${note}\n` : ""}
 View your sessions:
 ${p.appUrl}/sessions`;
+  return { subject, html, text };
+}
+
+// Member invites a classmate to their peer cohort (fixed text — no member-written
+// content, so nothing to moderate). Different footer: the recipient may not use
+// the app yet.
+export function cohortInvite(p: { inviterName: string; cohortName: string; joinUrl: string }): Email {
+  const subject = `${p.inviterName} invited you to practise mock interviews`;
+  const html = layout(
+    `<p>Hi,</p>
+     <p><strong>${esc(p.inviterName)}</strong> invited you to join <strong>${esc(p.cohortName)}</strong> on IK Peer Mocks — 90-minute mock interviews with Interview Kickstart peers, matched to your role and time zone.</p>
+     ${button(p.joinUrl, `Join ${p.cohortName}`)}
+     <p style="font-size:13px;color:#475569;">If you weren't expecting this, you can ignore it.</p>`,
+    "You're receiving this because an IK Peer Mocks member entered your email address.",
+  );
+  const text = `${p.inviterName} invited you to join ${p.cohortName} on IK Peer Mocks — 90-minute mock interviews with Interview Kickstart peers, matched to your role and time zone.
+
+Join: ${p.joinUrl}
+
+If you weren't expecting this, you can ignore it.`;
   return { subject, html, text };
 }

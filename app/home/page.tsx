@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { JOIN_INTENT_COOKIE } from "@/lib/cohorts";
+import { JOIN_INTENT_COOKIE, appUrl, buildJoinUrl } from "@/lib/cohorts";
+import { getMyCohort } from "@/lib/peer-cohort";
+import { InviteClassmates } from "../join/invite-classmates";
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { refreshProfileSummary, summaryNeedsRefresh } from "@/lib/profile-summary";
@@ -19,7 +21,12 @@ import {
   Upcoming,
 } from "./sections";
 
-export default async function HomePage() {
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ joined?: string }>;
+}) {
+  const { joined } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -50,6 +57,9 @@ export default async function HomePage() {
   const data = await getHomeData(supabase);
   if (!data) return <SetupPending />;
 
+  const mine = await getMyCohort(supabase);
+  const myCohort = mine?.cohort ?? null;
+
   const today = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     day: "numeric",
@@ -73,6 +83,20 @@ export default async function HomePage() {
       <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
         {greeting}
       </h1>
+
+      {myCohort && (
+        <div className="mt-3">
+          {joined === "1" && (
+            <p className="mb-3 rounded-md border border-primary/30 bg-primary-soft px-4 py-3 text-sm text-foreground">
+              Welcome to <strong>{myCohort.name}</strong>! Your cohort shows up first in suggestions and on Browse.
+            </p>
+          )}
+          <InviteClassmates
+            cohortName={myCohort.name}
+            inviteUrl={myCohort.link_active && mine ? buildJoinUrl(appUrl(), myCohort.join_code, mine.learnerId) : null}
+          />
+        </div>
+      )}
 
       {data.consentNeeded && <ConsentBar />}
 
