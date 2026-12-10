@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { JOIN_INTENT_COOKIE } from "@/lib/cohorts";
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { refreshProfileSummary, summaryNeedsRefresh } from "@/lib/profile-summary";
@@ -29,6 +31,9 @@ export default async function HomePage() {
   // self-retries), never the error screen.
   const setup = await ensureLearner(supabase);
   if (!setup.ok) return <SetupPending />;
+
+  // A cohort join link was opened before signing in: finish joining first.
+  if ((await cookies()).get(JOIN_INTENT_COOKIE)) redirect("/join/complete");
 
   // Profile not yet confirmed -> send them to onboarding (the row now exists, so
   // onboarding renders the form directly — no flash, no manual refresh).

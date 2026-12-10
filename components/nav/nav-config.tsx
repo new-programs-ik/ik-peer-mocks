@@ -28,7 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
 // Paths where the app shell (sidebar / bottom bar) should NOT appear — the
 // public landing page, auth callbacks, the focused consent/onboarding flows, and
 // the admin area (which has its own chrome and is never part of learner nav).
-const BARE_PREFIXES = ["/auth", "/consent", "/onboarding", "/admin"];
+const BARE_PREFIXES = ["/auth", "/consent", "/onboarding", "/admin", "/join"];
 
 export function showShell(pathname: string): boolean {
   if (pathname === "/") return false;
