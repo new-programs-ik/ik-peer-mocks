@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireConsent } from "@/lib/consent";
@@ -55,12 +56,14 @@ export async function updateRequestDetails(
   const r = data as { ok: boolean; reason?: string; topic?: string | null; affected?: Affected[] };
   if (r.ok) {
     await invalidateSuggestionsCache(requestId);
-    try {
-      const name = await requesterName(supabase);
-      await notifyRequestUpdated(r.affected ?? [], "notify", name, r.topic ?? null);
-    } catch (e) {
-      console.error("[email] notify(update_request_details) failed:", e);
-    }
+    const name = await requesterName(supabase);
+    after(async () => {
+      try {
+        await notifyRequestUpdated(r.affected ?? [], "notify", name, r.topic ?? null);
+      } catch (e) {
+        console.error("[email] notify(update_request_details) failed:", e);
+      }
+    });
   }
   return { ok: r.ok, reason: r.reason };
 }
@@ -89,13 +92,16 @@ export async function applyRequestSlotChanges(
   if (r.ok) {
     await invalidateSuggestionsCache(requestId);
     // Old times are gone -> cancel calendar events for the revoked sessions.
-    await syncCancelEventsForRequest(requestId);
-    try {
-      const name = await requesterName(supabase);
-      await notifyRequestUpdated(r.affected ?? [], "reconfirm", name, r.topic ?? null);
-    } catch (e) {
-      console.error("[email] notify(apply_request_slot_changes) failed:", e);
-    }
+    // Calendar + email run after the response is sent (best-effort).
+    const name = await requesterName(supabase);
+    after(async () => {
+      await syncCancelEventsForRequest(requestId);
+      try {
+        await notifyRequestUpdated(r.affected ?? [], "reconfirm", name, r.topic ?? null);
+      } catch (e) {
+        console.error("[email] notify(apply_request_slot_changes) failed:", e);
+      }
+    });
   }
   return { ok: r.ok, reason: r.reason, editedLate: r.edited_late };
 }

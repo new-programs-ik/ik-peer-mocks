@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { polishFeedback } from "@/lib/agents/feedback";
@@ -54,15 +55,16 @@ export async function cancelSession(
   const r = data as { ok: boolean; reason?: string; cancelled_late?: boolean };
 
   // Best-effort: cancel the calendar event + email the OTHER participant.
+  // (Runs after the response is sent; callerId was read above.)
   if (r.ok) {
-    await syncCancelForSession(sessionId);
-    try {
-      const { data: me } = await supabase.from("learner").select("id").limit(1);
-      const callerId = me?.[0]?.id as string | undefined;
-      if (callerId) await notifySessionCancelled(sessionId, callerId, reason.trim());
-    } catch (e) {
-      console.error("[email] notify(cancel_session) failed:", e);
-    }
+    after(async () => {
+      await syncCancelForSession(sessionId);
+      try {
+        if (callerId) await notifySessionCancelled(sessionId, callerId, reason.trim());
+      } catch (e) {
+        console.error("[email] notify(cancel_session) failed:", e);
+      }
+    });
   }
 
   return { ok: r.ok, reason: r.reason, cancelledLate: r.cancelled_late };
@@ -93,7 +95,7 @@ export async function reconfirmSession(
   const r = data as { ok: boolean; reason?: string };
   // Reconfirmed to a new time -> create a fresh calendar event (old one was
   // cancelled when the request was edited).
-  if (r.ok) await syncCreateForSession(sessionId);
+  if (r.ok) after(() => syncCreateForSession(sessionId));
   return { ok: r.ok, reason: r.reason };
 }
 
@@ -229,7 +231,11 @@ export async function submitFeedback(
 
   // Best-effort: polish the written feedback, then store the polished version +
   // metadata via the admin client (RLS hides other learners; no write policy).
-  if (r.feedback_id) {
+  // Polish (an AI call) + the email run after the response is sent, so Submit
+  // returns as soon as the raw feedback is saved; the raw text shows until the
+  // polished version lands a few seconds later.
+  const feedbackId = r.feedback_id;
+  if (feedbackId) after(async () => {
     try {
       const polish = await polishFeedback(
         {
@@ -249,17 +255,17 @@ export async function submitFeedback(
           ai_model: polish.model,
           ai_prompt_version: polish.prompt_version,
         })
-        .eq("id", r.feedback_id);
+        .eq("id", feedbackId);
     } catch (e) {
       console.error("[feedback] polish/store failed:", e);
     }
     // Best-effort email to the recipient (test-mode aware).
     try {
-      await notifyFeedbackReceived(r.feedback_id);
+      await notifyFeedbackReceived(feedbackId);
     } catch (e) {
       console.error("[email] notify(feedback) failed:", e);
     }
-  }
+  });
 
   return { ok: true };
 }
@@ -289,12 +295,14 @@ export async function proposeReschedule(
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string };
   if (r.ok) {
-    try {
-      const me = await callerLearnerId(supabase);
-      if (me) await notifyRescheduleProposed(sessionId, me);
-    } catch (e) {
-      console.error("[email] notify(propose_reschedule) failed:", e);
-    }
+    const me = await callerLearnerId(supabase);
+    after(async () => {
+      try {
+        if (me) await notifyRescheduleProposed(sessionId, me);
+      } catch (e) {
+        console.error("[email] notify(propose_reschedule) failed:", e);
+      }
+    });
   }
   return { ok: r.ok, reason: r.reason };
 }
@@ -311,13 +319,15 @@ export async function confirmReschedule(sessionId: string): Promise<ReconfirmRes
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string };
   if (r.ok) {
-    await syncUpdateForSession(sessionId);
-    try {
-      const me = await callerLearnerId(supabase);
-      if (me) await notifyRescheduleConfirmed(sessionId, me);
-    } catch (e) {
-      console.error("[email] notify(confirm_reschedule) failed:", e);
-    }
+    const me = await callerLearnerId(supabase);
+    after(async () => {
+      await syncUpdateForSession(sessionId);
+      try {
+        if (me) await notifyRescheduleConfirmed(sessionId, me);
+      } catch (e) {
+        console.error("[email] notify(confirm_reschedule) failed:", e);
+      }
+    });
   }
   return { ok: r.ok, reason: r.reason };
 }

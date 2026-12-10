@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { requireConsent } from "@/lib/consent";
 import { notifyHandraiseReceived } from "@/lib/email/notify";
@@ -28,12 +29,16 @@ export async function raiseHand(
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as { ok: boolean; reason?: string; invitation_id?: string };
 
+  // Email the request owner after the response is sent (best-effort).
   if (r.ok && r.invitation_id) {
-    try {
-      await notifyHandraiseReceived(r.invitation_id);
-    } catch (e) {
-      console.error("[email] notify(raise_hand) failed:", e);
-    }
+    const invitationId = r.invitation_id;
+    after(async () => {
+      try {
+        await notifyHandraiseReceived(invitationId);
+      } catch (e) {
+        console.error("[email] notify(raise_hand) failed:", e);
+      }
+    });
   }
   return { ok: r.ok, reason: r.reason, invitationId: r.invitation_id };
 }

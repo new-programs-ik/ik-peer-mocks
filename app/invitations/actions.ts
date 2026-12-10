@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { requireConsent } from "@/lib/consent";
 import {
@@ -44,15 +45,18 @@ export async function createInvitation(
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as RpcResult;
 
-  // Best-effort email to the invitee (never blocks/fails the action).
+  // Best-effort email to the invitee, sent after the response (never
+  // blocks/fails the action).
   if (r.ok) {
-    try {
-      const { data: me } = await supabase.from("learner").select("full_name").limit(1);
-      const inviterName = (me?.[0]?.full_name as string | null) ?? null;
-      await notifyInvitationReceived(inviteeLearnerId, requestId, inviterName);
-    } catch (e) {
-      console.error("[email] notify(create_invitation) failed:", e);
-    }
+    const { data: me } = await supabase.from("learner").select("full_name").limit(1);
+    const inviterName = (me?.[0]?.full_name as string | null) ?? null;
+    after(async () => {
+      try {
+        await notifyInvitationReceived(inviteeLearnerId, requestId, inviterName);
+      } catch (e) {
+        console.error("[email] notify(create_invitation) failed:", e);
+      }
+    });
   }
 
   return { ok: r.ok, reason: r.reason, invitationId: r.invitation_id };
@@ -75,13 +79,18 @@ export async function confirmInvitation(
   const r = data as RpcResult;
 
   // Best-effort calendar event + email (the requester gets the booking notice).
+  // Calendar + emails run AFTER the response is sent (Next's after()), so the
+  // button returns as soon as the database has committed. Still best-effort.
   if (r.ok && r.session_id) {
-    await syncCreateForSession(r.session_id);
-    try {
-      await notifyInvitationAccepted(r.session_id);
-    } catch (e) {
-      console.error("[email] notify(confirm_invitation) failed:", e);
-    }
+    const sessionId = r.session_id;
+    after(async () => {
+      await syncCreateForSession(sessionId);
+      try {
+        await notifyInvitationAccepted(sessionId);
+      } catch (e) {
+        console.error("[email] notify(confirm_invitation) failed:", e);
+      }
+    });
   }
 
   return { ok: r.ok, reason: r.reason, sessionId: r.session_id };
@@ -98,12 +107,15 @@ export async function confirmHandraise(invitationId: string): Promise<ActionResu
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as RpcResult;
   if (r.ok && r.session_id) {
-    await syncCreateForSession(r.session_id);
-    try {
-      await notifyHandraiseConfirmed(r.session_id);
-    } catch (e) {
-      console.error("[email] notify(confirm_handraise) failed:", e);
-    }
+    const sessionId = r.session_id;
+    after(async () => {
+      await syncCreateForSession(sessionId);
+      try {
+        await notifyHandraiseConfirmed(sessionId);
+      } catch (e) {
+        console.error("[email] notify(confirm_handraise) failed:", e);
+      }
+    });
   }
   return { ok: r.ok, reason: r.reason, sessionId: r.session_id };
 }
@@ -119,11 +131,13 @@ export async function declineHandraise(invitationId: string): Promise<ActionResu
   if (error) return { ok: false, reason: "error", message: error.message };
   const r = data as RpcResult;
   if (r.ok) {
-    try {
-      await notifyHandraiseDeclined(invitationId);
-    } catch (e) {
-      console.error("[email] notify(decline_handraise) failed:", e);
-    }
+    after(async () => {
+      try {
+        await notifyHandraiseDeclined(invitationId);
+      } catch (e) {
+        console.error("[email] notify(decline_handraise) failed:", e);
+      }
+    });
   }
   return { ok: r.ok, reason: r.reason };
 }

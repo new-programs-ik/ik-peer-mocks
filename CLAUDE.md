@@ -1205,4 +1205,22 @@ This file is the *how we work together* layer on top of it.
   the code — update the page when a rule changes. Links: sidebar "Help" (with
   Admin below it), "?" in the phone top bar, "See how it works →" on the
   sign-in page. New `HelpIcon`.
+- **Speed pass (demo prep).** Measured live from India: warm pages ~0.6–1.1s
+  (servers + DB in Tokyo; ~0.4s of that is distance), one page 21s after an
+  idle spell (cold start; Vercel keeps no runtime logs on this plan, so not
+  confirmed further). Fixes: (1) `loading.tsx` for Home, My Requests, Browse,
+  My Mocks, Settings, session page and Post a request, built from
+  `components/ui/skeleton.tsx` (`LoadingPage` with the real title, `HeroSkeleton`,
+  `RowsSkeleton`, `Bar`) so a click shows the page outline at once; (2) the
+  proxy (`utils/supabase/middleware.ts`) uses `getClaims()` instead of
+  `getUser()` — still refreshes an expired session, but checks the token
+  locally with the project's ES256 public key instead of calling the auth
+  server on every request; pages still call `getUser()`; (3) calendar + emails
+  in the learner actions (invite, confirm invite/hand-raise, decline
+  hand-raise, raise hand, cancel, reconfirm, propose/confirm reschedule,
+  request edits) and the feedback polish + email run in Next's `after()`, so
+  buttons return as soon as the database commits (names/ids they need are read
+  before `after()`). The Meet link / polished feedback land a few seconds
+  later; "Retry" on the session page stays awaited. Admin + leave-the-platform
+  actions unchanged.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
