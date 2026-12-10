@@ -96,6 +96,14 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: "After a completed mock, the session page asks privately whether your partner was useful. Your partner never sees your answer. You can say why, and choose not to be suggested to each other again. People several partners found not useful rank lower in suggestions and are reviewed by the IK team.",
   },
   {
+    q: "What's a cohort?",
+    a: "A group IK invites together — for example an alumni batch. You join through a cohort's join link and you're in one cohort at a time. Suggestions show people in your request's role first: your cohort, then other members, then people from IK's list who haven't joined yet (marked “Hasn't joined yet”). Browse shows your cohort's requests first.",
+  },
+  {
+    q: "How do I invite classmates?",
+    a: "If you're in a cohort, use “Invite classmates” on Home or in Settings: copy your personal link, or email up to 10 people a day. Anyone who joins through it lands in your cohort.",
+  },
+  {
     q: "Can I reschedule or cancel?",
     a: "Yes, from the session page under “Change of plans?”. A new time needs your partner to confirm. Cancelling asks for a quick reason, which your partner sees. Doing either within 24 hours of the mock counts against your reliability. If your partner cancels, your request opens again so someone else can book that time; if you cancel a mock on your own request, the request doesn't reopen.",
   },

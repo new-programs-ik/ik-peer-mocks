@@ -1272,4 +1272,35 @@ This file is the *how we work together* layer on top of it.
   in local time → React error #418. All admin pages now use `lib/admin/format.ts`
   `adminTime()` (fixed `timeZone: "UTC"`, labelled "… UTC"), identical on server
   and browser. No DB/logic changes.
+- **Security — learners may only edit their own profile fields.** Migration
+  `0030_lock_down_self_updates.sql` (applied to production). The `authenticated`
+  role could UPDATE every column of its own learner row (incl. `is_admin`,
+  `suspended`, `pilot_partner`, consent, `email`, `deleted_at`) and its own
+  reliability score. Now column grants: learner = only the 20 fields
+  `saveProfile` writes; request = only topic/description/role_domain/
+  target_company/level/interview_types (edit form); none on reliability/profile.
+  SECURITY DEFINER functions + the service-role client are unaffected. **Any new
+  learner/request column a learner must edit directly has to be granted here.**
+- **Peer cohorts + invite links.** Spec `docs/superpowers/specs/2026-12-11-
+  cohorts-and-invites-design.md`, plan `docs/superpowers/plans/2026-12-11-peer-
+  cohorts-and-invites.md`. Migration `0031_peer_cohorts.sql` (applied to
+  production): `peer_cohort` (name, 8-char `join_code`, `link_active`), learner
+  `peer_cohort_id` / `peer_cohort_joined_at` / `invited_by_learner_id` (not
+  learner-editable; the legacy imported `learner.cohort` text is unrelated),
+  `peer_cohort_invite` log (service role only), SECURITY DEFINER
+  `join_cohort(code, by, move)` (inactive / needs_move / already_member; inviter
+  recorded only if in the same cohort). Pure rules in `lib/cohorts.ts` and
+  `lib/matching/cohort-order.ts` (checked by `scripts/checks/*.mts`, run with
+  `node`). Join: `/join/[code]` (shell-less) — signed out → `join_intent` cookie
+  (1h) + sign-in → Home → `/join/complete` (joins, clears cookie); signed in →
+  Join / Move / Stay. One cohort at a time. Invite classmates (Home + Settings,
+  `app/join/invite-classmates.tsx`): personal `?by=` link or ≤10 emails per
+  rolling 24h (`inviteClassmates`, fixed `cohortInvite` template, `after()`).
+  Suggestions: rank group = role match first, then own cohort → signed-in →
+  imported (`compareSuggestions`, also used by `SuggestionsPanel`); cards show
+  "Your cohort" / "Hasn't joined yet". Browse: own cohort's requests first
+  (`sortBoardCohortFirst`). Admin: Cohorts tab (create, link copy/off/on/new,
+  members + inviter), learner page Peer cohort (move/remove), directory cohort
+  filter; audit view_cohorts / create_cohort / set_cohort_link /
+  move_learner_cohort. Help FAQ updated.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
