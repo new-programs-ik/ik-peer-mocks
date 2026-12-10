@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
-import { getDashboardData, getRecentActivity } from "@/lib/admin/data";
+import { getDashboardData, getRecentActivity, getPartnerOverview } from "@/lib/admin/data";
+import { domainDisplay } from "@/lib/domains";
 
 function fmt(iso: string): string {
   try {
@@ -30,7 +31,7 @@ export default async function AdminDashboard() {
   const ctx = await requireAdmin();
   await logAdmin(ctx.learnerId, "view_dashboard");
 
-  const [d, activity] = await Promise.all([getDashboardData(), getRecentActivity()]);
+  const [d, activity, partners] = await Promise.all([getDashboardData(), getRecentActivity(), getPartnerOverview()]);
 
   return (
     <div className="space-y-8">
@@ -65,6 +66,48 @@ export default async function AdminDashboard() {
               <p className="mt-0.5 text-xs text-subtle">{t}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Practice partners: pilot-partner coverage + people flagged by private partner checks */}
+      <section>
+        <h2 className="font-display text-lg font-semibold text-foreground">Practice partners</h2>
+        <p className="mt-1 text-sm text-muted">
+          {partners.pilotTotal} pilot partner{partners.pilotTotal === 1 ? "" : "s"} · {partners.checks.total} partner
+          check{partners.checks.total === 1 ? "" : "s"} ({partners.checks.notUseful} “not useful”). Pick pilot partners
+          from the{" "}
+          <Link href="/admin/learners" className="font-medium text-foreground underline underline-offset-2">
+            learner directory
+          </Link>{" "}
+          (filter by domain).
+        </p>
+        <div className="mt-3 grid gap-6 lg:grid-cols-2">
+          <ActivityCard title="Pilot partners by domain">
+            {partners.pilotByDomain.length === 0 ? (
+              <Empty />
+            ) : (
+              partners.pilotByDomain.map((p) => (
+                <Row key={p.domain} href={`/admin/learners?domain=${encodeURIComponent(p.domain)}&pilot=1`}>
+                  <span className="truncate text-foreground">{domainDisplay(p.domain) || p.domain}</span>
+                  <span className="shrink-0 text-xs text-subtle">{p.count}</span>
+                </Row>
+              ))
+            )}
+          </ActivityCard>
+          <ActivityCard title="Flagged by partners (review)">
+            {partners.flagged.length === 0 ? (
+              <Empty />
+            ) : (
+              partners.flagged.map((f) => (
+                <Row key={f.id} href={`/admin/learners/${f.id}`}>
+                  <span className="truncate text-foreground">{f.name ?? "—"}</span>
+                  <span className="shrink-0 text-xs text-subtle">
+                    {f.notUseful} not useful · {f.useful} useful
+                  </span>
+                </Row>
+              ))
+            )}
+          </ActivityCard>
         </div>
       </section>
 

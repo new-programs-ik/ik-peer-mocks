@@ -254,3 +254,42 @@ export async function resolveDispute(
   });
   return { ok: true, message: "Dispute resolved." };
 }
+
+// ============================ Pilot partners (0029) ==========================
+// Mark / unmark a learner as an IK-picked pilot partner. Matching shows relevant
+// pilot partners first (with a badge). Service-role update behind the admin
+// gate, audit-logged. Removed or suspended learners can't be marked.
+export async function setPilotPartner(learnerId: string, on: boolean): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+
+  const admin = createAdminClient();
+  const { data: target } = await admin
+    .from("learner")
+    .select("id, deleted_at, suspended, participation_mode")
+    .eq("id", learnerId)
+    .maybeSingle();
+  const t = target as
+    | { id: string; deleted_at: string | null; suspended: boolean | null; participation_mode: string | null }
+    | null;
+  if (!t) return { ok: false, message: "That learner wasn't found." };
+  if (on && (t.deleted_at || t.suspended || t.participation_mode === "none")) {
+    return { ok: false, message: "Only active, participating learners can be pilot partners." };
+  }
+
+  const { error } = await admin
+    .from("learner")
+    .update(
+      on
+        ? { pilot_partner: true, pilot_partner_at: new Date().toISOString(), pilot_partner_by_learner_id: gate.ctx.learnerId }
+        : { pilot_partner: false, pilot_partner_at: null, pilot_partner_by_learner_id: null },
+    )
+    .eq("id", t.id);
+  if (error) return { ok: false, message: `Couldn't update: ${error.message}` };
+
+  await logAdmin(gate.ctx.learnerId, on ? "set_pilot_partner" : "unset_pilot_partner", {
+    targetType: "learner",
+    targetId: t.id,
+  });
+  return { ok: true, message: on ? "Marked as a pilot partner." : "No longer a pilot partner." };
+}

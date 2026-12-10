@@ -20,6 +20,7 @@ import { ReschedulePanel } from "../reschedule";
 import { OutcomeReporter } from "../outcome-reporter";
 import { FeedbackForm } from "../feedback-form";
 import { ReceivedFeedbackCard, type ReceivedFeedback, type ReceivedScorecard } from "../received-feedback";
+import { PartnerCheck } from "../partner-check";
 
 type Slot = { id: string; start_time: string; end_time: string };
 type SessionDetail = {
@@ -104,6 +105,18 @@ export default async function SessionDetailPage({
         .maybeSingle();
       scorecard = (sc as ReceivedScorecard | null) ?? null;
     }
+  }
+
+  // My private "was this partner useful?" answer, if any (0029; RLS returns
+  // only my own row). Asked once the mock is completed.
+  let partnerAnswered = false;
+  if (d?.status === "completed") {
+    const { data: pr } = await supabase
+      .from("partner_review")
+      .select("useful")
+      .eq("session_id", id)
+      .maybeSingle();
+    partnerAnswered = pr != null;
   }
 
   return (
@@ -336,6 +349,13 @@ export default async function SessionDetailPage({
                 session&apos;s page.
               </p>
             </Card>
+          )}
+
+          {/* Private partner check (completed, not yet answered) */}
+          {d.status === "completed" && !partnerAnswered && (
+            <div className="mt-4">
+              <PartnerCheck sessionId={d.session_id} peerName={d.other_name} />
+            </div>
           )}
         </>
       )}

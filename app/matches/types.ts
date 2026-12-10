@@ -26,6 +26,8 @@ export type UiMatch = {
   reliabilityTier: string | null;
   reliabilityCompleted: number | null;
   linkedinUrl: string | null;
+  // IK-picked pilot partner (optional: suggestion lists cached before 0029 lack it).
+  pilotPartner?: boolean;
 };
 
 // Result of loading one request's matches on demand.

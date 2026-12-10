@@ -2,25 +2,33 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { listLearners } from "@/lib/admin/data";
-import { domainDisplay } from "@/lib/domains";
+import { domainDisplay, DOMAINS } from "@/lib/domains";
 
 export default async function AdminLearners({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; domain?: string; pilot?: string }>;
 }) {
-  const { q, page: pageParam } = await searchParams;
+  const { q, page: pageParam, domain, pilot } = await searchParams;
+  const pilotOnly = pilot === "1";
   const ctx = await requireAdmin();
   const page = Math.max(Number.parseInt(pageParam ?? "1", 10) || 1, 1);
-  await logAdmin(ctx.learnerId, "view_directory", { detail: { q: q ?? null, page } });
+  await logAdmin(ctx.learnerId, "view_directory", {
+    detail: { q: q ?? null, page, domain: domain ?? null, pilotOnly },
+  });
 
-  const { rows, total, pageSize, pageCount } = await listLearners({ q, page });
+  const { rows, total, pageSize, pageCount } = await listLearners({ q, page, domain, pilotOnly });
   const safePage = Math.min(page, pageCount);
   const from = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const to = Math.min(safePage * pageSize, total);
   const term = (q ?? "").trim();
   const pageHref = (p: number) =>
-    `/admin/learners?${new URLSearchParams({ ...(term ? { q: term } : {}), page: String(p) }).toString()}`;
+    `/admin/learners?${new URLSearchParams({
+      ...(term ? { q: term } : {}),
+      ...(domain ? { domain } : {}),
+      ...(pilotOnly ? { pilot: "1" } : {}),
+      page: String(p),
+    }).toString()}`;
 
   return (
     <div className="space-y-5">
@@ -34,8 +42,25 @@ export default async function AdminLearners({
             real identities, including anonymous-mode learners.
           </p>
         </div>
-        <form method="get" className="flex items-center gap-2">
+        <form method="get" className="flex flex-wrap items-center gap-2">
           {/* New search resets to page 1 (no page field submitted). */}
+          <select
+            name="domain"
+            defaultValue={domain ?? ""}
+            aria-label="Domain"
+            className="h-9 rounded-md border border-border-strong bg-surface px-2 text-sm text-foreground outline-none focus:border-ring"
+          >
+            <option value="">All domains</option>
+            {DOMAINS.map((dm) => (
+              <option key={dm.value} value={dm.value}>
+                {dm.label}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-1.5 text-sm text-muted">
+            <input type="checkbox" name="pilot" value="1" defaultChecked={pilotOnly} className="h-4 w-4" />
+            Pilot partners
+          </label>
           <input
             type="search"
             name="q"
@@ -87,6 +112,16 @@ export default async function AdminLearners({
                     {r.suspended && (
                       <span className="ml-2 rounded-sm bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
                         suspended
+                      </span>
+                    )}
+                    {r.pilot_partner && (
+                      <span className="ml-2 rounded-sm bg-primary px-1.5 py-0.5 text-[10px] font-semibold text-on-primary">
+                        pilot partner
+                      </span>
+                    )}
+                    {r.auth_user_id && (
+                      <span className="ml-2 rounded-sm bg-conf-high-soft px-1.5 py-0.5 text-[10px] font-semibold text-conf-high">
+                        joined
                       </span>
                     )}
                   </td>

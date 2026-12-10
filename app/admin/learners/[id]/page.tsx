@@ -5,6 +5,8 @@ import { logAdmin } from "@/lib/admin/audit";
 import { getLearnerDetail } from "@/lib/admin/data";
 import { LearnerActions, type ScheduledSession } from "./learner-actions";
 import { domainDisplay } from "@/lib/domains";
+import { reasonLabel, isFlaggedPartner } from "@/lib/partner-quality";
+import { PilotPartnerToggle } from "./pilot-partner-toggle";
 
 const PROTECTED_EMAIL = "new-programs@interviewkickstart.com";
 
@@ -78,6 +80,11 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
               removed
             </span>
           )}
+          {L.pilot_partner === true && (
+            <span className="rounded-sm bg-primary px-2 py-0.5 text-xs font-semibold text-on-primary">
+              pilot partner
+            </span>
+          )}
         </h1>
         <p className="mt-1 text-sm text-muted">Admin record + intervention actions.</p>
       </div>
@@ -120,6 +127,48 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
           )}
         </section>
       </div>
+
+      {/* Practice partner: pilot-partner flag + private partner checks about them */}
+      <section className="rounded-md border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold text-foreground">Practice partner</h2>
+        <p className="mt-1 text-xs text-muted">
+          Pilot partners are picked by IK and shown first (with a badge) in suggestions for requests in their
+          domain, up to 3 per batch. Partner checks are private answers from people who practised with them.
+        </p>
+        <div className="mt-3">
+          <PilotPartnerToggle learnerId={id} on={L.pilot_partner === true} />
+          {L.pilot_partner === true && L.pilot_partner_at != null && (
+            <p className="mt-2 text-xs text-subtle">Pilot partner since {fmt(String(L.pilot_partner_at))}.</p>
+          )}
+        </div>
+        <dl className="mt-4 divide-y divide-border text-sm">
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-subtle">Partner checks</dt>
+            <dd className="text-right text-foreground">
+              {d.partnerChecks.useful} useful · {d.partnerChecks.notUseful} not useful
+              {isFlaggedPartner(d.partnerChecks.useful, d.partnerChecks.notUseful) && (
+                <span className="ml-2 rounded-sm bg-warning/15 px-1.5 py-0.5 text-[10px] font-semibold text-warning">
+                  flagged
+                </span>
+              )}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-subtle">Reasons given</dt>
+            <dd className="max-w-[60%] text-right text-foreground">
+              {Object.keys(d.partnerChecks.reasons).length === 0
+                ? "—"
+                : Object.entries(d.partnerChecks.reasons)
+                    .map(([r, n]) => `${reasonLabel(r)} (${n})`)
+                    .join(", ")}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-subtle">Asked not to be matched again</dt>
+            <dd className="text-right text-foreground">{d.partnerChecks.dontMatchAgain}</dd>
+          </div>
+        </dl>
+      </section>
 
       <DetailList title={`Requests (${d.requests.length})`}>
         {d.requests.map((r) => (

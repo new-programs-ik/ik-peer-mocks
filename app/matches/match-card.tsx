@@ -169,6 +169,14 @@ function MatchCard({
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            {match.pilotPartner && (
+              <span
+                className="inline-flex items-center rounded-sm bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary"
+                title="Picked by IK as a trusted practice partner for this pilot"
+              >
+                IK pilot partner
+              </span>
+            )}
             <ReliabilityBadge tier={match.reliabilityTier} completed={match.reliabilityCompleted} />
             <LinkedInLink url={match.linkedinUrl} />
           </div>

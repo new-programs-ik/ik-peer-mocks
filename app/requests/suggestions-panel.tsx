@@ -50,7 +50,12 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
   // outscore an earlier one. Keep the whole list sorted by score so #1 is always
   // the strongest match (stable sort: ties keep their original order).
   const visible =
-    result && result.ok ? result.tiers.flat().sort((a, b) => b.finalScore - a.finalScore) : [];
+    result && result.ok
+      ? result.tiers
+          .flat()
+          // IK pilot partners first (a fixed rule), then by score.
+          .sort((a, b) => Number(b.pilotPartner === true) - Number(a.pilotPartner === true) || b.finalScore - a.finalScore)
+      : [];
   const tierCount = result && result.ok ? result.tiers.length : 0;
 
   return (

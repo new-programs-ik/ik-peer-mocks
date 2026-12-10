@@ -16,6 +16,9 @@ export type AdminAction =
   | "remove_user_anonymize"
   | "remove_user_erase"
   | "resolve_dispute"
+  // Pilot partners (0029)
+  | "set_pilot_partner"
+  | "unset_pilot_partner"
   // Automatic (no admin involved; admin_learner_id is null)
   | "retire_duplicate_profile";
 

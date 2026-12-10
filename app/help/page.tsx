@@ -85,7 +85,15 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How do suggestions work?",
-    a: "First, simple rules remove anyone who can't be matched (yourself, people outside your country if you said so, people who've left or can't be reached). The rest are scored on role and domain (the biggest factor), skills, seniority, target company, language and a small reliability bonus. The AI then re-ranks the top 12 and explains its top 5. Tap “Show next 5” to see up to 15.",
+    a: "First, simple rules remove anyone who can't be matched (yourself, people outside your country if you said so, people who've left or can't be reached). The rest are scored on role and domain (the biggest factor), skills, seniority, target company, language and a small reliability bonus. The AI then re-ranks the top 12 and explains its top 5. Tap “Show next 5” to see up to 15. IK pilot partners in your request's role are shown first (up to 3 per batch).",
+  },
+  {
+    q: "Who are “IK pilot partners”?",
+    a: "Learners picked by the IK team as reliable, well-prepared practice partners for this pilot. They're shown first in suggestions for requests in their role, with a badge. Everyone else is still suggested as usual.",
+  },
+  {
+    q: "What if a partner wasn't useful to practise with?",
+    a: "After a completed mock, the session page asks privately whether your partner was useful. Your partner never sees your answer. You can say why, and choose not to be suggested to each other again. People several partners found not useful rank lower in suggestions and are reviewed by the IK team.",
   },
   {
     q: "Can I reschedule or cancel?",
@@ -150,6 +158,7 @@ const SAFEGUARDS = [
   "Sensitive data — salary, visa or work authorisation, gender, race, veteran status — is never collected, stored or shown to the AI.",
   "Each learner can only see their own data. Partners see just what's needed for a mock; admins see more, and every admin view is logged.",
   "All times are stored in one universal clock (UTC) and shown in each person's own time zone.",
+  "Partner quality: IK hand-picks pilot partners per role, and private “was this partner useful?” checks after each mock lower repeat poor partners in suggestions and flag them for review.",
 ];
 
 export default async function HelpPage() {

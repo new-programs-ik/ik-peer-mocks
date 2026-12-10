@@ -356,3 +356,28 @@ export async function rejectReschedule(sessionId: string): Promise<ReconfirmResu
   const r = data as { ok: boolean; reason?: string };
   return { ok: r.ok, reason: r.reason };
 }
+
+export type PartnerReviewResult = { ok: boolean; reason?: string };
+
+// Private "was this partner useful?" answer after a completed mock (0029). Runs
+// under the user's session (submit_partner_review checks participant + status).
+// Reasons are fixed codes (no free text), so nothing needs moderating.
+export async function submitPartnerReview(
+  sessionId: string,
+  useful: boolean,
+  reasons: string[],
+  dontMatchAgain: boolean,
+): Promise<PartnerReviewResult> {
+  const supabase = await createClient();
+  const consent = await requireConsent(supabase);
+  if (!consent.ok) return { ok: false, reason: consent.reason };
+  const { data, error } = await supabase.rpc("submit_partner_review", {
+    p_session_id: sessionId,
+    p_useful: useful,
+    p_reasons: reasons,
+    p_dont_match_again: dontMatchAgain,
+  });
+  if (error) return { ok: false, reason: "error" };
+  const r = data as { ok: boolean; reason?: string };
+  return { ok: r.ok, reason: r.reason };
+}

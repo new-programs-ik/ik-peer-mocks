@@ -8,6 +8,7 @@ import {
   candidateRoleDomain,
 } from "./types.ts";
 import { toCanonicalDomain, domainLabel } from "../domains/index.ts";
+import { isFlaggedPartner } from "../partner-quality.ts";
 
 // ---- Tunable weights (all in one place) ------------------------------------
 export const WEIGHTS = {
@@ -28,6 +29,11 @@ export const WEIGHTS = {
   TARGET_COMPANY: 8, // shares a target/recent company (lighter signal)
   LANGUAGE: 10, // same primary language as the requester
   RELIABILITY: 8, // modest; newcomers (no score) are neutral, never penalized
+
+  // Repeated private "not useful" checks from past partners (see
+  // lib/partner-quality.ts). A quiet penalty: no reason tag is shown, because
+  // those answers are private. Not part of MAX_DETERMINISTIC_SCORE.
+  NOT_USEFUL_PENALTY: 25,
 };
 
 // Sum of the maximum possible contribution of every signal. Used to normalize a
@@ -138,6 +144,11 @@ export function scoreCandidate(
   if (typeof rel === "number" && tier && tier !== "New") {
     score += Math.round(WEIGHTS.RELIABILITY * (rel / 100));
     reasons.push(`Reliability: ${tier}`);
+  }
+
+  // --- Private partner checks: quiet penalty, no reason shown ---
+  if (isFlaggedPartner(candidate.useful_count ?? 0, candidate.not_useful_count ?? 0)) {
+    score = Math.max(0, score - WEIGHTS.NOT_USEFUL_PENALTY);
   }
 
   return { score, reasons };

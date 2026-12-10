@@ -25,6 +25,11 @@ export type Learner = {
   consent_status?: string | null;
   participation_mode?: string | null;
   deleted_at?: string | null;
+  // IK-picked pilot partner (admin panel; migration 0029).
+  pilot_partner?: boolean | null;
+  // Private partner checks about this learner (attached from partner_review).
+  useful_count?: number;
+  not_useful_count?: number;
   // Reliability (attached from the reliability table; null/"New" = no history).
   reliability_score?: number | null;
   reliability_tier?: string | null;

@@ -1240,4 +1240,30 @@ This file is the *how we work together* layer on top of it.
   request. UI: My Requests card shows Delete only if the request never had a
   session (`getRequestSignals` → `hasSessions`), otherwise **Close request**
   (`closeRequest` in `app/request/actions.ts`). Help FAQ updated.
+- **Pilot partners + private partner checks.** Migration
+  `0029_pilot_partners_and_partner_checks.sql` (applied to production).
+  (1) `learner.pilot_partner` (+`pilot_partner_at`, `pilot_partner_by_learner_id`),
+  set only by admins: `setPilotPartner` in `app/admin/actions.ts` (service-role
+  behind the gate; refuses removed/suspended/non-participating; audit actions
+  `set_pilot_partner`/`unset_pilot_partner`). `findMatches` pins up to
+  `PILOT_PIN_PER_TIER`=3 pilot partners per batch whose primary or role domain
+  equals the request's canonical role_domain (not flagged; best score first;
+  none when the request has no role) ahead of the AI-ranked rest, with a fixed
+  rationale and no AI score; `EnrichedMatch`/`UiMatch.pilotPartner` → "IK pilot
+  partner" badge on the card; `SuggestionsPanel` sorts pilot partners first,
+  then by score. (2) `partner_review` (session, reviewer, partner, useful,
+  reasons[] fixed codes, dont_match_again; one per reviewer per session; RLS:
+  reviewer reads own only) written by SECURITY DEFINER `submit_partner_review`
+  (participant + completed only; reasons/block only kept for "not useful").
+  Session page shows `PartnerCheck` (private: Yes / Not really + reason chips +
+  "don't suggest them to me again") for completed mocks not yet answered;
+  action `submitPartnerReview` (consent-gated; no free text, so no moderation).
+  Matching: a don't-suggest-again in EITHER direction removes the pair from
+  each other's suggestions; `isFlaggedPartner` (`lib/partner-quality.ts`: ≥2
+  not useful AND more than useful) applies a quiet −25
+  (`WEIGHTS.NOT_USEFUL_PENALTY`, no reason tag) and blocks pinning. Admin:
+  directory domain filter + "Pilot partners" filter + pilot/joined badges;
+  learner page "Practice partner" section (toggle + check counts/reasons);
+  dashboard "Practice partners" (pilot partners by domain, flagged list).
+  Help FAQ + safeguards updated. Browse/raise-hand is not filtered by blocks.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

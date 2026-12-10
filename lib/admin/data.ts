@@ -5,6 +5,8 @@
 // the displayNameFor anonymisation for non-admins elsewhere is untouched.
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { isValidDomain } from "@/lib/domains";
+import { isFlaggedPartner } from "@/lib/partner-quality";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -238,6 +240,8 @@ export type DirectoryRow = {
   is_admin: boolean;
   suspended: boolean;
   linkedin_url: string | null;
+  pilot_partner: boolean;
+  auth_user_id: string | null; // only used to show "joined" (signed in at least once)
   tier: string | null;
   sessions: number;
 };
@@ -259,6 +263,8 @@ export async function listLearners(opts?: {
   q?: string;
   page?: number;
   pageSize?: number;
+  domain?: string; // canonical domain: primary OR role domain matches
+  pilotOnly?: boolean;
 }): Promise<DirectoryPage> {
   const admin = createAdminClient();
   const pageSize = Math.min(Math.max(opts?.pageSize ?? DIRECTORY_PAGE_SIZE, 1), 200);
@@ -272,12 +278,17 @@ export async function listLearners(opts?: {
   let query = admin
     .from("learner")
     .select(
-      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url",
+      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url, pilot_partner, auth_user_id",
       { count: "exact" },
     )
     .order("full_name", { ascending: true })
     .range(from, to);
   if (term) query = query.or(`full_name.ilike.%${term}%,email.ilike.%${term}%`);
+  // Separate .or() groups are ANDed together by the API.
+  if (opts?.domain && isValidDomain(opts.domain)) {
+    query = query.or(`primary_domain.eq.${opts.domain},role_domain.eq.${opts.domain}`);
+  }
+  if (opts?.pilotOnly) query = query.eq("pilot_partner", true);
   const { data, count } = await query;
   const rows = (data as Array<Omit<DirectoryRow, "tier" | "sessions">> | null) ?? [];
   const total = count ?? 0;
@@ -323,11 +334,13 @@ export type LearnerDetail = {
   sessions: Array<{ id: string; status: string; start_time: string; other: string | null; topic: string | null }>;
   feedbackReceived: Array<{ id: string; rating: number | null; created_at: string; from: string | null }>;
   feedbackGiven: Array<{ id: string; rating: number | null; created_at: string; to: string | null }>;
+  // Private partner checks ABOUT this learner (0029).
+  partnerChecks: { useful: number; notUseful: number; reasons: Record<string, number>; dontMatchAgain: number };
 };
 
 export async function getLearnerDetail(id: string): Promise<LearnerDetail> {
   const admin = createAdminClient();
-  const [{ data: learner }, { data: reliability }, { data: requests }, { data: sessions }, { data: fbRecv }, { data: fbGiven }] =
+  const [{ data: learner }, { data: reliability }, { data: requests }, { data: sessions }, { data: fbRecv }, { data: fbGiven }, { data: checks }] =
     await Promise.all([
       admin.from("learner").select("*").eq("id", id).maybeSingle(),
       admin.from("reliability").select("*").eq("learner_id", id).maybeSingle(),
@@ -339,7 +352,16 @@ export async function getLearnerDetail(id: string): Promise<LearnerDetail> {
         .order("start_time", { ascending: false }),
       admin.from("feedback").select("id, rating, created_at, reviewer_learner_id").eq("recipient_learner_id", id).order("created_at", { ascending: false }),
       admin.from("feedback").select("id, rating, created_at, recipient_learner_id").eq("reviewer_learner_id", id).order("created_at", { ascending: false }),
+      admin.from("partner_review").select("useful, reasons, dont_match_again").eq("partner_learner_id", id),
     ]);
+
+  const partnerChecks: LearnerDetail["partnerChecks"] = { useful: 0, notUseful: 0, reasons: {}, dontMatchAgain: 0 };
+  for (const c of (checks as Array<{ useful: boolean; reasons: string[] | null; dont_match_again: boolean }> | null) ?? []) {
+    if (c.useful) partnerChecks.useful += 1;
+    else partnerChecks.notUseful += 1;
+    if (c.dont_match_again) partnerChecks.dontMatchAgain += 1;
+    for (const r of c.reasons ?? []) partnerChecks.reasons[r] = (partnerChecks.reasons[r] ?? 0) + 1;
+  }
 
   const srows = (sessions as Array<{ id: string; status: string; start_time: string; request_id: string; requester_learner_id: string; partner_learner_id: string }> | null) ?? [];
   const recv = (fbRecv as Array<{ id: string; rating: number | null; created_at: string; reviewer_learner_id: string }> | null) ?? [];
@@ -368,6 +390,56 @@ export async function getLearnerDetail(id: string): Promise<LearnerDetail> {
     })),
     feedbackReceived: recv.map((f) => ({ id: f.id, rating: f.rating, created_at: f.created_at, from: names.get(f.reviewer_learner_id)?.full_name ?? null })),
     feedbackGiven: given.map((f) => ({ id: f.id, rating: f.rating, created_at: f.created_at, to: names.get(f.recipient_learner_id)?.full_name ?? null })),
+    partnerChecks,
+  };
+}
+
+export type PartnerOverview = {
+  pilotByDomain: Array<{ domain: string; count: number }>;
+  pilotTotal: number;
+  checks: { total: number; notUseful: number };
+  flagged: Array<{ id: string; name: string | null; useful: number; notUseful: number }>;
+};
+
+// Dashboard "Practice partners": pilot-partner coverage per domain + people
+// flagged by repeated private "not useful" checks (lib/partner-quality.ts).
+export async function getPartnerOverview(): Promise<PartnerOverview> {
+  const admin = createAdminClient();
+  const [{ data: pilots }, { data: checks }] = await Promise.all([
+    admin.from("learner").select("id, primary_domain").eq("pilot_partner", true).is("deleted_at", null),
+    admin.from("partner_review").select("partner_learner_id, useful"),
+  ]);
+
+  const byDomain = new Map<string, number>();
+  for (const p of (pilots as Array<{ primary_domain: string | null }> | null) ?? []) {
+    const k = p.primary_domain ?? "other";
+    byDomain.set(k, (byDomain.get(k) ?? 0) + 1);
+  }
+
+  const tally = new Map<string, { useful: number; notUseful: number }>();
+  let notUseful = 0;
+  const rows = (checks as Array<{ partner_learner_id: string; useful: boolean }> | null) ?? [];
+  for (const c of rows) {
+    const t = tally.get(c.partner_learner_id) ?? { useful: 0, notUseful: 0 };
+    if (c.useful) t.useful += 1;
+    else {
+      t.notUseful += 1;
+      notUseful += 1;
+    }
+    tally.set(c.partner_learner_id, t);
+  }
+  const flaggedIds = [...tally.entries()].filter(([, t]) => isFlaggedPartner(t.useful, t.notUseful));
+  const names = await namesByIds(admin, flaggedIds.map(([id]) => id));
+
+  return {
+    pilotByDomain: [...byDomain.entries()]
+      .map(([domain, count]) => ({ domain, count }))
+      .sort((a, b) => b.count - a.count),
+    pilotTotal: (pilots ?? []).length,
+    checks: { total: rows.length, notUseful },
+    flagged: flaggedIds
+      .map(([id, t]) => ({ id, name: names.get(id)?.full_name ?? null, ...t }))
+      .sort((a, b) => b.notUseful - a.notUseful),
   };
 }
 
