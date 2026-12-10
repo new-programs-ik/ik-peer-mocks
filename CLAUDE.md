@@ -1266,4 +1266,10 @@ This file is the *how we work together* layer on top of it.
   learner page "Practice partner" section (toggle + check counts/reasons);
   dashboard "Practice partners" (pilot partners by domain, flagged list).
   Help FAQ + safeguards updated. Browse/raise-hand is not filtered by blocks.
+- **Fix — admin date hydration error.** Admin pages each had their own `fmt()`
+  using the formatting machine's time zone; the learner page's cancel-session
+  list is a client component, so the server wrote UTC and the browser rewrote it
+  in local time → React error #418. All admin pages now use `lib/admin/format.ts`
+  `adminTime()` (fixed `timeZone: "UTC"`, labelled "… UTC"), identical on server
+  and browser. No DB/logic changes.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

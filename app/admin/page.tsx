@@ -3,19 +3,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { getDashboardData, getRecentActivity, getPartnerOverview } from "@/lib/admin/data";
 import { domainDisplay } from "@/lib/domains";
-
-function fmt(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  } catch {
-    return iso;
-  }
-}
+import { adminTime as fmt } from "@/lib/admin/format";
 
 function Stat({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
   return (

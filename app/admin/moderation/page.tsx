@@ -1,14 +1,7 @@
 import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { getModerationLog } from "@/lib/admin/data";
-
-function fmt(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  } catch {
-    return iso;
-  }
-}
+import { adminTime as fmt } from "@/lib/admin/format";
 
 const RESULT_STYLE: Record<string, string> = {
   clean: "bg-conf-high-soft text-conf-high",

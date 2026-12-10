@@ -2,14 +2,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { getDisputedSessions } from "@/lib/admin/data";
 import { DisputeResolver } from "./dispute-resolver";
-
-function fmt(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  } catch {
-    return iso;
-  }
-}
+import { adminTime as fmt } from "@/lib/admin/format";
 
 export default async function AdminDisputes() {
   const ctx = await requireAdmin();

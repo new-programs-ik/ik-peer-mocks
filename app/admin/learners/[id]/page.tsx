@@ -7,16 +7,10 @@ import { LearnerActions, type ScheduledSession } from "./learner-actions";
 import { domainDisplay } from "@/lib/domains";
 import { reasonLabel, isFlaggedPartner } from "@/lib/partner-quality";
 import { PilotPartnerToggle } from "./pilot-partner-toggle";
+import { adminTime as fmt } from "@/lib/admin/format";
 
 const PROTECTED_EMAIL = "new-programs@interviewkickstart.com";
 
-function fmt(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  } catch {
-    return iso;
-  }
-}
 function str(v: unknown): string {
   if (v === null || v === undefined || v === "") return "—";
   if (Array.isArray(v)) return v.length ? v.join(", ") : "—";

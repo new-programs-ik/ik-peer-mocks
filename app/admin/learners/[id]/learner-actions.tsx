@@ -12,19 +12,12 @@ import {
   type AdminMgmtResult,
 } from "../../actions";
 import { RequiredMark } from "@/components/ui/field";
+import { adminTime as fmt } from "@/lib/admin/format";
 
 const FIELD =
   "mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring";
 
 export type ScheduledSession = { id: string; other: string | null; start_time: string };
-
-function fmt(iso: string): string {
-  try {
-    return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  } catch {
-    return iso;
-  }
-}
 
 export function LearnerActions({
   learnerId,
