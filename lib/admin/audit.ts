@@ -19,6 +19,11 @@ export type AdminAction =
   // Pilot partners (0029)
   | "set_pilot_partner"
   | "unset_pilot_partner"
+  // Peer cohorts (0031)
+  | "view_cohorts"
+  | "create_cohort"
+  | "set_cohort_link"
+  | "move_learner_cohort"
   // Automatic (no admin involved; admin_learner_id is null)
   | "retire_duplicate_profile";
 

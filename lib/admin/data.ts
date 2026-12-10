@@ -242,6 +242,7 @@ export type DirectoryRow = {
   linkedin_url: string | null;
   pilot_partner: boolean;
   auth_user_id: string | null; // only used to show "joined" (signed in at least once)
+  peer_cohort_id: string | null;
   tier: string | null;
   sessions: number;
 };
@@ -265,6 +266,7 @@ export async function listLearners(opts?: {
   pageSize?: number;
   domain?: string; // canonical domain: primary OR role domain matches
   pilotOnly?: boolean;
+  cohortId?: string;
 }): Promise<DirectoryPage> {
   const admin = createAdminClient();
   const pageSize = Math.min(Math.max(opts?.pageSize ?? DIRECTORY_PAGE_SIZE, 1), 200);
@@ -278,7 +280,7 @@ export async function listLearners(opts?: {
   let query = admin
     .from("learner")
     .select(
-      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url, pilot_partner, auth_user_id",
+      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url, pilot_partner, auth_user_id, peer_cohort_id",
       { count: "exact" },
     )
     .order("full_name", { ascending: true })
@@ -289,6 +291,7 @@ export async function listLearners(opts?: {
     query = query.or(`primary_domain.eq.${opts.domain},role_domain.eq.${opts.domain}`);
   }
   if (opts?.pilotOnly) query = query.eq("pilot_partner", true);
+  if (opts?.cohortId) query = query.eq("peer_cohort_id", opts.cohortId);
   const { data, count } = await query;
   const rows = (data as Array<Omit<DirectoryRow, "tier" | "sessions">> | null) ?? [];
   const total = count ?? 0;

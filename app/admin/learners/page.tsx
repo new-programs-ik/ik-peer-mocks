@@ -2,14 +2,15 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { listLearners } from "@/lib/admin/data";
+import { cohortOptions } from "@/lib/admin/cohorts";
 import { domainDisplay, DOMAINS } from "@/lib/domains";
 
 export default async function AdminLearners({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; page?: string; domain?: string; pilot?: string }>;
+  searchParams: Promise<{ q?: string; page?: string; domain?: string; pilot?: string; cohort?: string }>;
 }) {
-  const { q, page: pageParam, domain, pilot } = await searchParams;
+  const { q, page: pageParam, domain, pilot, cohort } = await searchParams;
   const pilotOnly = pilot === "1";
   const ctx = await requireAdmin();
   const page = Math.max(Number.parseInt(pageParam ?? "1", 10) || 1, 1);
@@ -17,7 +18,11 @@ export default async function AdminLearners({
     detail: { q: q ?? null, page, domain: domain ?? null, pilotOnly },
   });
 
-  const { rows, total, pageSize, pageCount } = await listLearners({ q, page, domain, pilotOnly });
+  const [{ rows, total, pageSize, pageCount }, cohorts] = await Promise.all([
+    listLearners({ q, page, domain, pilotOnly, cohortId: cohort || undefined }),
+    cohortOptions(),
+  ]);
+  const cohortName = new Map(cohorts.map((c) => [c.id, c.name]));
   const safePage = Math.min(page, pageCount);
   const from = total === 0 ? 0 : (safePage - 1) * pageSize + 1;
   const to = Math.min(safePage * pageSize, total);
@@ -27,6 +32,7 @@ export default async function AdminLearners({
       ...(term ? { q: term } : {}),
       ...(domain ? { domain } : {}),
       ...(pilotOnly ? { pilot: "1" } : {}),
+      ...(cohort ? { cohort } : {}),
       page: String(p),
     }).toString()}`;
 
@@ -54,6 +60,19 @@ export default async function AdminLearners({
             {DOMAINS.map((dm) => (
               <option key={dm.value} value={dm.value}>
                 {dm.label}
+              </option>
+            ))}
+          </select>
+          <select
+            name="cohort"
+            defaultValue={cohort ?? ""}
+            aria-label="Cohort"
+            className="h-9 rounded-md border border-border-strong bg-surface px-2 text-sm text-foreground outline-none focus:border-ring"
+          >
+            <option value="">All cohorts</option>
+            {cohorts.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
               </option>
             ))}
           </select>
@@ -122,6 +141,11 @@ export default async function AdminLearners({
                     {r.auth_user_id && (
                       <span className="ml-2 rounded-sm bg-conf-high-soft px-1.5 py-0.5 text-[10px] font-semibold text-conf-high">
                         joined
+                      </span>
+                    )}
+                    {r.peer_cohort_id && (
+                      <span className="ml-2 rounded-sm bg-primary-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+                        {cohortName.get(r.peer_cohort_id) ?? "cohort"}
                       </span>
                     )}
                   </td>

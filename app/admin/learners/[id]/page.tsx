@@ -8,6 +8,9 @@ import { domainDisplay } from "@/lib/domains";
 import { reasonLabel, isFlaggedPartner } from "@/lib/partner-quality";
 import { PilotPartnerToggle } from "./pilot-partner-toggle";
 import { adminTime as fmt } from "@/lib/admin/format";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { cohortOptions } from "@/lib/admin/cohorts";
+import { LearnerCohortSelect } from "./learner-cohort-select";
 
 const PROTECTED_EMAIL = "new-programs@interviewkickstart.com";
 
@@ -54,6 +57,17 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
   ];
 
   const rel = d.reliability as Record<string, unknown> | null;
+  const cohorts = await cohortOptions();
+  const cohortName = cohorts.find((c) => c.id === L.peer_cohort_id)?.name ?? null;
+  const inviterName = L.invited_by_learner_id
+    ? ((
+        await createAdminClient()
+          .from("learner")
+          .select("full_name")
+          .eq("id", String(L.invited_by_learner_id))
+          .maybeSingle()
+      ).data?.full_name as string | null) ?? "—"
+    : null;
 
   return (
     <div className="space-y-6">
@@ -121,6 +135,29 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
           )}
         </section>
       </div>
+
+      <section className="rounded-md border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold text-foreground">Peer cohort</h2>
+        <dl className="mt-3 divide-y divide-border text-sm">
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-subtle">Cohort</dt>
+            <dd className="text-right text-foreground">{cohortName ?? "None"}</dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-subtle">Joined</dt>
+            <dd className="text-right text-foreground">
+              {L.peer_cohort_joined_at ? fmt(String(L.peer_cohort_joined_at)) : "—"}
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 py-2">
+            <dt className="text-subtle">Invited by</dt>
+            <dd className="text-right text-foreground">{inviterName ?? "—"}</dd>
+          </div>
+        </dl>
+        <div className="mt-3">
+          <LearnerCohortSelect learnerId={id} current={(L.peer_cohort_id as string | null) ?? null} options={cohorts} />
+        </div>
+      </section>
 
       {/* Practice partner: pilot-partner flag + private partner checks about them */}
       <section className="rounded-md border border-border bg-surface p-4">
