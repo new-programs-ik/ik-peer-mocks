@@ -1307,5 +1307,7 @@ This file is the *how we work together* layer on top of it.
   audit rename_cohort from/to) and **delete** (`deleteCohort`; admin must type
   the exact name; members stay in the app but leave the cohort — FK set null +
   their joined date / invited-by cleared; invite log cascades; audit
-  delete_cohort with member count).
+  delete_cohort with member count). The cohort members table also has a
+  per-member **Move to** dropdown (reuses `LearnerCohortSelect` →
+  `moveLearnerCohort`; "No cohort" removes).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

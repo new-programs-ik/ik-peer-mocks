@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
-import { getCohortDetail } from "@/lib/admin/cohorts";
+import { cohortOptions, getCohortDetail } from "@/lib/admin/cohorts";
+import { LearnerCohortSelect } from "../../learners/[id]/learner-cohort-select";
 import { adminTime as fmt } from "@/lib/admin/format";
 import { appUrl, buildJoinUrl } from "@/lib/cohorts";
 import { CohortLinkControls } from "./cohort-link-controls";
@@ -11,7 +12,7 @@ import { CohortSettings } from "./cohort-settings";
 export default async function AdminCohortDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const ctx = await requireAdmin();
-  const d = await getCohortDetail(id);
+  const [d, cohorts] = await Promise.all([getCohortDetail(id), cohortOptions()]);
   if (!d) notFound();
   // Lists members' names + emails — audit it like other identity views.
   await logAdmin(ctx.learnerId, "view_cohorts", { targetType: "peer_cohort", targetId: id, detail: { pii: true } });
@@ -50,12 +51,13 @@ export default async function AdminCohortDetail({ params }: { params: Promise<{ 
               <th className="px-4 py-2.5 font-medium">Invited by</th>
               <th className="px-4 py-2.5 font-medium">Joined</th>
               <th className="px-4 py-2.5 font-medium">Mocks done</th>
+              <th className="px-4 py-2.5 font-medium">Move to</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
             {d.members.length === 0 ? (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-subtle">
+                <td colSpan={6} className="px-4 py-8 text-center text-subtle">
                   No members yet — share the join link.
                 </td>
               </tr>
@@ -71,6 +73,9 @@ export default async function AdminCohortDetail({ params }: { params: Promise<{ 
                   <td className="px-4 py-2.5 text-muted">{m.invited_by ?? "—"}</td>
                   <td className="px-4 py-2.5 text-muted">{m.joined_at ? fmt(m.joined_at) : "—"}</td>
                   <td className="px-4 py-2.5 text-muted">{m.mocks_done}</td>
+                  <td className="px-4 py-2.5">
+                    <LearnerCohortSelect learnerId={m.id} current={id} options={cohorts} />
+                  </td>
                 </tr>
               ))
             )}
