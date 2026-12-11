@@ -34,8 +34,9 @@ export function CohortSettings({ cohortId, name, members }: { cohortId: string; 
     const r = await deleteCohort(cohortId, confirmName);
     setBusy(null);
     if (r.ok) {
+      // This page no longer exists: just go to the list. (Refreshing here as
+      // well re-requests the deleted page and cancels the navigation.)
       router.push("/admin/cohorts");
-      router.refresh();
     } else {
       setMsg({ kind: "err", text: r.message });
     }
@@ -87,7 +88,9 @@ export function CohortSettings({ cohortId, name, members }: { cohortId: string; 
             <p className="mt-1 text-xs text-muted">
               {members === 0
                 ? "It has no members."
-                : `Its ${members} member${members === 1 ? "" : "s"} stay in IK Peer Mocks but leave the cohort.`}{" "}
+                : members === 1
+                  ? "Its 1 member stays in IK Peer Mocks but leaves the cohort."
+                  : `Its ${members} members stay in IK Peer Mocks but leave the cohort.`}{" "}
               The join link stops working and its emailed-invite log is removed. This can&apos;t be undone.
             </p>
             <label htmlFor="cohort-delete-confirm" className="mt-3 block text-xs font-medium text-subtle">
