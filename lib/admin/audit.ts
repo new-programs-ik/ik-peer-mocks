@@ -24,6 +24,8 @@ export type AdminAction =
   | "create_cohort"
   | "set_cohort_link"
   | "move_learner_cohort"
+  | "rename_cohort"
+  | "delete_cohort"
   // Automatic (no admin involved; admin_learner_id is null)
   | "retire_duplicate_profile";
 

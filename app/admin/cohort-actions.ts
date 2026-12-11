@@ -81,3 +81,60 @@ export async function moveLearnerCohort(learnerId: string, cohortId: string | nu
   await logAdmin(gate.ctx.learnerId, "move_learner_cohort", { targetType: "learner", targetId: learnerId, detail: { to: cohortId } });
   return { ok: true, message: cohortId ? "Moved to the cohort." : "Removed from their cohort." };
 }
+
+// Rename a cohort (the join link stays the same).
+export async function renameCohort(cohortId: string, nameRaw: string): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+  const name = (nameRaw ?? "").trim().replace(/\s+/g, " ");
+  if (name.length < 1 || name.length > 80) {
+    return { ok: false, message: "Give the cohort a name (up to 80 characters)." };
+  }
+  const admin = createAdminClient();
+  const { data: before } = await admin.from("peer_cohort").select("name").eq("id", cohortId).maybeSingle();
+  if (!before) return { ok: false, message: "That cohort wasn't found." };
+  const { error } = await admin.from("peer_cohort").update({ name }).eq("id", cohortId);
+  if (error) return { ok: false, message: `Couldn't rename: ${error.message}` };
+  await logAdmin(gate.ctx.learnerId, "rename_cohort", {
+    targetType: "peer_cohort",
+    targetId: cohortId,
+    detail: { from: (before as { name: string }).name, to: name },
+  });
+  return { ok: true, message: `Renamed to ${name}.` };
+}
+
+// Delete a cohort. Members stay in the app but leave the cohort (their joined
+// date and "invited by" are cleared too); its join link stops working and its
+// emailed-invite log goes with it. The admin must type the exact cohort name.
+export async function deleteCohort(cohortId: string, confirmName: string): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+  const admin = createAdminClient();
+  const { data: c } = await admin.from("peer_cohort").select("id, name").eq("id", cohortId).maybeSingle();
+  const cohort = c as { id: string; name: string } | null;
+  if (!cohort) return { ok: false, message: "That cohort wasn't found." };
+  if ((confirmName ?? "").trim() !== cohort.name) {
+    return { ok: false, message: "Type the cohort's exact name to confirm." };
+  }
+
+  const { data: members } = await admin.from("learner").select("id").eq("peer_cohort_id", cohort.id);
+  const memberIds = ((members as Array<{ id: string }> | null) ?? []).map((m) => m.id);
+
+  // Deleting the cohort unassigns members (FK set null) and removes its invite log (cascade).
+  const { error } = await admin.from("peer_cohort").delete().eq("id", cohort.id);
+  if (error) return { ok: false, message: `Couldn't delete: ${error.message}` };
+  if (memberIds.length > 0) {
+    await admin
+      .from("learner")
+      .update({ peer_cohort_joined_at: null, invited_by_learner_id: null })
+      .in("id", memberIds)
+      .is("peer_cohort_id", null);
+  }
+
+  await logAdmin(gate.ctx.learnerId, "delete_cohort", {
+    targetType: "peer_cohort",
+    targetId: cohort.id,
+    detail: { name: cohort.name, members: memberIds.length },
+  });
+  return { ok: true, message: `Deleted ${cohort.name}.` };
+}

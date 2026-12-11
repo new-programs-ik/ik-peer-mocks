@@ -1302,5 +1302,10 @@ This file is the *how we work together* layer on top of it.
   (`sortBoardCohortFirst`). Admin: Cohorts tab (create, link copy/off/on/new,
   members + inviter), learner page Peer cohort (move/remove), directory cohort
   filter; audit view_cohorts / create_cohort / set_cohort_link /
-  move_learner_cohort. Help FAQ updated.
+  move_learner_cohort. Help FAQ updated. Cohort page "Cohort settings"
+  (`cohort-settings.tsx`): **rename** (`renameCohort`; join link unchanged;
+  audit rename_cohort from/to) and **delete** (`deleteCohort`; admin must type
+  the exact name; members stay in the app but leave the cohort — FK set null +
+  their joined date / invited-by cleared; invite log cascades; audit
+  delete_cohort with member count).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

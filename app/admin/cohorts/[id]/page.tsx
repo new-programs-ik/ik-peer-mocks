@@ -6,6 +6,7 @@ import { getCohortDetail } from "@/lib/admin/cohorts";
 import { adminTime as fmt } from "@/lib/admin/format";
 import { appUrl, buildJoinUrl } from "@/lib/cohorts";
 import { CohortLinkControls } from "./cohort-link-controls";
+import { CohortSettings } from "./cohort-settings";
 
 export default async function AdminCohortDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -32,6 +33,11 @@ export default async function AdminCohortDetail({ params }: { params: Promise<{ 
       <section className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-foreground">Join link</h2>
         <CohortLinkControls cohortId={id} link={link} active={d.cohort.link_active} />
+      </section>
+
+      <section className="rounded-md border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold text-foreground">Cohort settings</h2>
+        <CohortSettings cohortId={id} name={d.cohort.name} members={d.cohort.members} />
       </section>
 
       <section className="overflow-x-auto rounded-md border border-border bg-surface">
