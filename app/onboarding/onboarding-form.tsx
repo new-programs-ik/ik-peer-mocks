@@ -107,7 +107,7 @@ export default function OnboardingForm({
   }
 
   // Country drives timezone: India snaps to IST (its only zone); the US requires
-  // picking one of the three US zones (clear any stale IST when switching).
+  // picking one of the US zones (clear any stale IST when switching).
   function setCountry(value: string) {
     setForm((f) => {
       let timezone = f.timezone;

@@ -12,6 +12,7 @@ export const PILOT_TIMEZONES = {
 const FRIENDLY: Record<string, string> = {
   "America/Los_Angeles": "PST",
   "America/Denver": "MST",
+  "America/Phoenix": "Arizona time",
   "America/Chicago": "CST",
   "America/New_York": "EST",
   "America/Toronto": "EST",
@@ -32,8 +33,12 @@ export const INDIA_TIMEZONE = PILOT_TIMEZONES.india; // Asia/Kolkata (IST)
 
 export type TzOption = { iana: string; label: string };
 
+// US choices, west to east. Arizona is separate from Mountain because it does
+// not change its clocks for daylight saving.
 export const US_TIMEZONES: TzOption[] = [
   { iana: PILOT_TIMEZONES.pacific, label: "PST — Pacific (Los Angeles)" },
+  { iana: "America/Denver", label: "MST — Mountain (Denver)" },
+  { iana: "America/Phoenix", label: "MST — Arizona (Phoenix, no daylight saving)" },
   { iana: PILOT_TIMEZONES.central, label: "CST — Central (Chicago)" },
   { iana: PILOT_TIMEZONES.eastern, label: "EST — Eastern (New York)" },
 ];
@@ -41,7 +46,8 @@ export const US_TIMEZONES: TzOption[] = [
 const INDIA_TZ_OPTION: TzOption = { iana: INDIA_TIMEZONE, label: "IST — India (Kolkata)" };
 
 // The timezone choices for a chosen country: India has exactly one (IST); the US
-// has the three pilot zones; any other / unset country has none.
+// has five (Pacific, Mountain, Arizona, Central, Eastern); any other / unset
+// country has none.
 export function timezonesForCountry(country: string | null | undefined): TzOption[] {
   if (country === "India") return [INDIA_TZ_OPTION];
   if (country === "United States") return US_TIMEZONES;
@@ -49,7 +55,7 @@ export function timezonesForCountry(country: string | null | undefined): TzOptio
 }
 
 // True when the stored timezone is consistent with the chosen country
-// (India => Asia/Kolkata; US => one of the three US zones). Used for the
+// (India => Asia/Kolkata; US => one of the US zones above). Used for the
 // server-side validation on save.
 export function isTimezoneConsistent(
   country: string | null | undefined,
@@ -60,16 +66,10 @@ export function isTimezoneConsistent(
   return !!tz && opts.some((o) => o.iana === tz);
 }
 
-// Country derived from a pilot timezone. Returns null for any timezone that
-// isn't one of the four pilot zones (caller should leave such rows unchanged).
+// Country derived from a supported timezone. Returns null for any timezone
+// the profile form does not offer (caller should leave such rows unchanged).
 export function countryForTimezone(tz: string): string | null {
   if (tz === PILOT_TIMEZONES.india) return "India";
-  if (
-    tz === PILOT_TIMEZONES.pacific ||
-    tz === PILOT_TIMEZONES.central ||
-    tz === PILOT_TIMEZONES.eastern
-  ) {
-    return "United States";
-  }
+  if (US_TIMEZONES.some((o) => o.iana === tz)) return "United States";
   return null;
 }

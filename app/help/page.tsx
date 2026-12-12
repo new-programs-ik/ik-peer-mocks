@@ -69,7 +69,7 @@ const LATE_CHANGES = [
 const FAQ: { q: string; a: React.ReactNode }[] = [
   {
     q: "Which time zone are times shown in?",
-    a: "Always your own. The pilot covers India (IST) and the US (Pacific, Central and Eastern). Your partner sees the same session in their time zone, and the session page shows both.",
+    a: "Always your own. The pilot covers India (IST) and the US (Pacific, Mountain, Arizona, Central and Eastern). Your partner sees the same session in their time zone, and the session page shows both.",
   },
   {
     q: "How many requests can I have open?",
