@@ -1451,7 +1451,11 @@ This file is the *how we work together* layer on top of it.
   own invitations on the listed requests and `lib/board-standing.ts`
   (`standingByRequest`, `withdrawIsLate`) says where they stand: hand raised
   (shows the proposed time + **Withdraw**, which reuses `rescindInvitation`),
-  invited by the owner (link to My Mocks) or booked; `BoardCard` is keyed by
+  invited by the owner (link to My Mocks), booked, needs a new time, or booked
+  before and over (an accepted invitation alone does not mean a mock is still
+  on, so the page also reads the viewer's scheduled / needs-reconfirmation
+  mocks on those requests; the database still refuses a second raised hand
+  after a booking, and the card says so); `BoardCard` is keyed by
   that standing so a refresh restarts it from the server's view. **Mock page:**
   `mockPhase` (`lib/training-stats.ts`) → "Ended" once the end time has passed
   (a mock stays `scheduled` up to 15 minutes longer): no Join, no "Change of

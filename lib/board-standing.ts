@@ -1,6 +1,6 @@
 // Browse: where the viewer already stands on an open request. Pure rules (no
-// I/O). The rows are the viewer's own invitations, read under their session
-// (the database only returns invitations they are part of).
+// I/O). The rows are the viewer's own invitations and mocks, read under their
+// session (the database only returns the ones they are part of).
 
 export type Standing =
   // I raised a hand and it is still waiting for the owner. Can be withdrawn.
@@ -8,7 +8,13 @@ export type Standing =
   // The owner invited me. Answered in My Mocks.
   | { kind: "invited" }
   // A mock is booked between us on this request.
-  | { kind: "booked" };
+  | { kind: "booked" }
+  // A mock was booked, and the owner has since changed the times: it needs a
+  // new time (My Mocks).
+  | { kind: "reconfirm" }
+  // A mock was booked here before and is no longer on (cancelled or finished).
+  // The database does not allow a second raised hand on the same request.
+  | { kind: "over" };
 
 export type MyInvitationRow = {
   id: string;
@@ -20,10 +26,22 @@ export type MyInvitationRow = {
   proposed_start: string | null;
 };
 
-const RANK: Record<Standing["kind"], number> = { raised: 1, invited: 2, booked: 3 };
+// A mock of the viewer's on one of the listed requests that is still on.
+export type MyActiveMock = { request_id: string; status: string };
 
-function standingOf(row: MyInvitationRow, myId: string): Standing | null {
-  if (row.status === "accepted") return { kind: "booked" };
+const RANK: Record<Standing["kind"], number> = { over: 1, raised: 2, invited: 3, reconfirm: 4, booked: 5 };
+
+// `mock` = the status of my mock on this request that is still on (undefined
+// if none), or null when my mocks could not be read.
+function standingOf(row: MyInvitationRow, myId: string, mock: string | undefined | null): Standing | null {
+  if (row.status === "accepted") {
+    // Accepted only says a mock was booked once. Whether it still is depends
+    // on the mock itself.
+    if (mock === null) return null;
+    if (mock === "scheduled") return { kind: "booked" };
+    if (mock === "needs_reconfirmation") return { kind: "reconfirm" };
+    return { kind: "over" };
+  }
   if (row.status !== "pending") return null;
   if (row.origin === "volunteer_handraise" && row.inviter_learner_id === myId) {
     return { kind: "raised", invitationId: row.id, proposedStart: row.proposed_start };
@@ -33,11 +51,22 @@ function standingOf(row: MyInvitationRow, myId: string): Standing | null {
 }
 
 // One standing per request. With several rows on one request the strongest
-// wins: booked, then invited, then raised.
-export function standingByRequest(rows: MyInvitationRow[], myId: string): Record<string, Standing> {
+// wins: booked, needs a new time, invited, raised, and last a booking that is
+// over. `activeMocks` = my mocks on these requests that are scheduled or
+// waiting for a new time; null when they could not be read (an accepted
+// invitation then says nothing, rather than guessing "booked").
+export function standingByRequest(
+  rows: MyInvitationRow[],
+  myId: string,
+  activeMocks: MyActiveMock[] | null,
+): Record<string, Standing> {
+  const mockOn: Record<string, string> = {};
+  for (const m of activeMocks ?? []) {
+    if (m.status === "scheduled" || !mockOn[m.request_id]) mockOn[m.request_id] = m.status;
+  }
   const out: Record<string, Standing> = {};
   for (const row of rows) {
-    const s = standingOf(row, myId);
+    const s = standingOf(row, myId, activeMocks === null ? null : mockOn[row.request_id]);
     if (!s) continue;
     const have = out[row.request_id];
     if (!have || RANK[s.kind] > RANK[have.kind]) out[row.request_id] = s;

@@ -217,6 +217,17 @@ function BoardCard({
                 See My Mocks
               </Link>
             </p>
+          ) : mine?.kind === "reconfirm" ? (
+            <p className="mt-4 text-sm font-medium text-conf-fair">
+              Your mock on this request needs a new time.{" "}
+              <Link href="/mocks?tab=upcoming" className="text-primary hover:underline">
+                Reconfirm in My Mocks
+              </Link>
+            </p>
+          ) : mine?.kind === "over" ? (
+            <p className="mt-4 text-sm text-muted">
+              You were booked on this request before, so you can&apos;t raise a hand on it again.
+            </p>
           ) : mine?.kind === "invited" ? (
             <p className="mt-4 text-sm font-medium text-conf-high">
               {request.requester_name ?? "The requester"} invited you to this request.{" "}

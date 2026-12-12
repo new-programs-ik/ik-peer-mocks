@@ -4,7 +4,12 @@ import { buttonClasses } from "@/components/ui/button";
 import { PageContainer, PageHeader, EmptyState } from "@/components/ui/page";
 import { BoardList, type BoardRequest, type BusyInterval } from "../board/board-list";
 import { sortBoardCohortFirst } from "@/lib/peer-cohort";
-import { standingByRequest, type MyInvitationRow, type Standing } from "@/lib/board-standing";
+import {
+  standingByRequest,
+  type MyActiveMock,
+  type MyInvitationRow,
+  type Standing,
+} from "@/lib/board-standing";
 
 type SessionRow = { start_time: string; end_time: string };
 
@@ -38,8 +43,22 @@ export default async function BrowsePage() {
       .select("id, request_id, status, origin, inviter_learner_id, invitee_learner_id, proposed_start")
       .in("request_id", pendingIds)
       .in("status", ["pending", "accepted"]);
+    // My mocks on those requests that are still on. An accepted invitation
+    // alone does not say so: the mock may have been cancelled since.
+    const { data: mocks, error: mocksError } = await supabase
+      .from("session")
+      .select("request_id, status")
+      .in("request_id", pendingIds)
+      .in("status", ["scheduled", "needs_reconfirmation"]);
+    if (mocksError) console.error("[browse] reading my mocks failed:", mocksError.message);
     if (mineError) console.error("[browse] reading my invitations failed:", mineError.message);
-    else standing = standingByRequest((mine as MyInvitationRow[] | null) ?? [], myId);
+    else {
+      standing = standingByRequest(
+        (mine as MyInvitationRow[] | null) ?? [],
+        myId,
+        mocksError ? null : ((mocks as MyActiveMock[] | null) ?? []),
+      );
+    }
   }
 
   const { data: sessData } = await supabase.rpc("get_my_sessions");
