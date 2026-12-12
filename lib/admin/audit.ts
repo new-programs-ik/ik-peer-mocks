@@ -19,6 +19,9 @@ export type AdminAction =
   // Pilot partners (0029)
   | "set_pilot_partner"
   | "unset_pilot_partner"
+  // Test accounts (0034)
+  | "set_test_account"
+  | "unset_test_account"
   // Peer cohorts (0031)
   | "view_cohorts"
   | "create_cohort"

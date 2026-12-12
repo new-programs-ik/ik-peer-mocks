@@ -27,6 +27,10 @@ export type Learner = {
   deleted_at?: string | null;
   // IK-picked pilot partner (admin panel; migration 0029).
   pilot_partner?: boolean | null;
+  // Admin controls (0025 / 0034): a suspended person is offered to no one; test
+  // accounts and ordinary learners never see each other.
+  suspended?: boolean | null;
+  is_test_account?: boolean | null;
   // Private partner checks about this learner (attached from partner_review).
   useful_count?: number;
   not_useful_count?: number;

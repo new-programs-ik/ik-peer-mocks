@@ -7,6 +7,7 @@ import { LearnerActions, type ScheduledSession } from "./learner-actions";
 import { domainDisplay } from "@/lib/domains";
 import { reasonLabel, isFlaggedPartner } from "@/lib/partner-quality";
 import { PilotPartnerToggle } from "./pilot-partner-toggle";
+import { TestAccountToggle } from "./test-account-toggle";
 import { adminTime as fmt } from "@/lib/admin/format";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cohortOptions } from "@/lib/admin/cohorts";
@@ -93,6 +94,11 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
               pilot partner
             </span>
           )}
+          {L.is_test_account === true && (
+            <span className="rounded-sm bg-surface-muted px-2 py-0.5 text-xs font-semibold text-subtle">
+              test account
+            </span>
+          )}
         </h1>
         <p className="mt-1 text-sm text-muted">Admin record + intervention actions.</p>
       </div>
@@ -156,6 +162,18 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
         </dl>
         <div className="mt-3">
           <LearnerCohortSelect learnerId={id} current={(L.peer_cohort_id as string | null) ?? null} options={cohorts} />
+        </div>
+      </section>
+
+      {/* Test account: sandbox flag (0034) */}
+      <section className="rounded-md border border-border bg-surface p-4">
+        <h2 className="text-sm font-semibold text-foreground">Test account</h2>
+        <p className="mt-1 text-xs text-muted">
+          For staff and test sign-ins. A test account only sees, and is only seen by, other test accounts: in
+          suggestions, on Browse, and for invitations and raised hands. Ordinary learners never see it.
+        </p>
+        <div className="mt-3">
+          <TestAccountToggle learnerId={id} on={L.is_test_account === true} />
         </div>
       </section>
 

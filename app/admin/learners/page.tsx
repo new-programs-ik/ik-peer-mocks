@@ -138,6 +138,11 @@ export default async function AdminLearners({
                         pilot partner
                       </span>
                     )}
+                    {r.is_test_account && (
+                      <span className="ml-2 rounded-sm bg-surface-muted px-1.5 py-0.5 text-[10px] font-semibold text-subtle">
+                        test
+                      </span>
+                    )}
                     {r.auth_user_id && (
                       <span className="ml-2 rounded-sm bg-conf-high-soft px-1.5 py-0.5 text-[10px] font-semibold text-conf-high">
                         joined

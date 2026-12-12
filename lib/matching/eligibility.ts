@@ -35,6 +35,13 @@ export function filterEligible(
     // 1c. Reachable: not an encrypted-email import that has never signed in.
     if (!isReachable(c)) return false;
 
+    // 1d. Suspended by an admin: offered to no one.
+    if (c.suspended === true) return false;
+
+    // 1e. Test accounts are a sandbox: a test account only ever sees other test
+    //     accounts, and ordinary learners never see a test account.
+    if ((c.is_test_account === true) !== (requester.is_test_account === true)) return false;
+
     // 2. Cross-country rule: if the request is NOT open to other countries, the
     //    candidate must be in the same country as the requester. (If the
     //    requester's country is unknown, we can't restrict, so we don't.)

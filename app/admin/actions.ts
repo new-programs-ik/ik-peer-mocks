@@ -293,3 +293,50 @@ export async function setPilotPartner(learnerId: string, on: boolean): Promise<A
   });
   return { ok: true, message: on ? "Marked as a pilot partner." : "No longer a pilot partner." };
 }
+
+// ============================ Test accounts (0034) ===========================
+// Mark / unmark a learner as a staff or test account. Test accounts live in a
+// sandbox: they only ever see, and are seen by, other test accounts
+// (suggestions, Browse, invitations, raised hands). Service-role update behind
+// the admin gate, audit-logged. Refused while the person has a pending
+// invitation or an upcoming mock, so nothing is left half-made across the line.
+export async function setTestAccount(learnerId: string, on: boolean): Promise<AdminMgmtResult> {
+  const gate = await requireAdminAction();
+  if (!gate.ok) return { ok: false, message: "Not authorized." };
+
+  const admin = createAdminClient();
+  const { data: target } = await admin.from("learner").select("id").eq("id", learnerId).maybeSingle();
+  const t = target as { id: string } | null;
+  if (!t) return { ok: false, message: "That learner wasn't found." };
+
+  const [{ count: pendingInvites }, { count: upcoming }] = await Promise.all([
+    admin
+      .from("invitation")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .or(`inviter_learner_id.eq.${t.id},invitee_learner_id.eq.${t.id}`),
+    admin
+      .from("session")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "scheduled")
+      .or(`requester_learner_id.eq.${t.id},partner_learner_id.eq.${t.id}`),
+  ]);
+  if ((pendingInvites ?? 0) > 0 || (upcoming ?? 0) > 0) {
+    return {
+      ok: false,
+      message: "This person has pending invitations or upcoming mocks. Resolve those first, then switch.",
+    };
+  }
+
+  const { error } = await admin.from("learner").update({ is_test_account: on }).eq("id", t.id);
+  if (error) return { ok: false, message: `Couldn't update: ${error.message}` };
+
+  await logAdmin(gate.ctx.learnerId, on ? "set_test_account" : "unset_test_account", {
+    targetType: "learner",
+    targetId: t.id,
+  });
+  return {
+    ok: true,
+    message: on ? "Marked as a test account. They now only see other test accounts." : "No longer a test account.",
+  };
+}

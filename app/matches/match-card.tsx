@@ -51,6 +51,7 @@ const INVITE_REASONS: Record<string, string> = {
   not_owner: "You don't own this request",
   cannot_invite_self: "You can't invite yourself",
   invitee_not_found: "Person not found",
+  not_available: "This person isn't available to invite right now",
   no_learner: "Sign in to invite",
 };
 

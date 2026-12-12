@@ -16,8 +16,13 @@ export async function countEligibleForRequests(
   if (requests.length === 0) return out;
 
   const admin = createAdminClient();
-  const { data: rq } = await admin.from("learner").select("id, country").eq("id", requesterId).single();
-  const requester = (rq as { id: string; country: string | null } | null) ?? null;
+  const { data: rq } = await admin
+    .from("learner")
+    .select("id, country, is_test_account")
+    .eq("id", requesterId)
+    .single();
+  const requester =
+    (rq as { id: string; country: string | null; is_test_account: boolean | null } | null) ?? null;
   if (!requester) {
     for (const r of requests) out[r.id] = 0;
     return out;

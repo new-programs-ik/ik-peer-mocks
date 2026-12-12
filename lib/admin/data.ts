@@ -241,6 +241,7 @@ export type DirectoryRow = {
   suspended: boolean;
   linkedin_url: string | null;
   pilot_partner: boolean;
+  is_test_account: boolean;
   auth_user_id: string | null; // only used to show "joined" (signed in at least once)
   peer_cohort_id: string | null;
   tier: string | null;
@@ -280,7 +281,7 @@ export async function listLearners(opts?: {
   let query = admin
     .from("learner")
     .select(
-      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url, pilot_partner, auth_user_id, peer_cohort_id",
+      "id, full_name, email, role_domain, primary_domain, country, timezone, consent_status, participation_mode, is_admin, suspended, linkedin_url, pilot_partner, is_test_account, auth_user_id, peer_cohort_id",
       { count: "exact" },
     )
     .order("full_name", { ascending: true })

@@ -23,7 +23,7 @@ const LEARNER_COLUMNS =
   "id, full_name, country, primary_language, primary_domain, secondary_domain, role_domain, " +
   "target_domain, total_experience_years, recent_company, recent_title, target_companies, tech_stack, " +
   "normalized_profile, linkedin_url, consent_status, participation_mode, deleted_at, " +
-  "email, auth_user_id, pilot_partner, peer_cohort_id"; // email/auth only for reachability; never sent to the browser
+  "email, auth_user_id, pilot_partner, peer_cohort_id, suspended, is_test_account"; // email/auth only for reachability; never sent to the browser
 
 // How many deterministic top candidates the AI re-ranks. Tunable.
 export const AI_SHORTLIST_SIZE = 12;
@@ -205,7 +205,7 @@ export async function findMatches(
   const poolRows = await fetchEligiblePool<Learner>(
     supabase,
     LEARNER_COLUMNS,
-    { id: request.requester_id, country: requester.country },
+    { id: request.requester_id, country: requester.country, is_test_account: requester.is_test_account },
     request,
   );
   // Drop already-shown candidates (prior tiers) so we return the NEXT ranked set,

@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 // It also reads past the database's 1,000-rows-per-query limit. Before this,
 // matching and the count silently saw only the first 1,000 learners.
 
-type PoolRequester = { id: string; country: string | null };
+type PoolRequester = { id: string; country: string | null; is_test_account?: boolean | null };
 type PoolRequest = { cross_country_ok: boolean | null };
 
 const PAGE_SIZE = 1000;
@@ -17,7 +17,9 @@ const PAGE_SIZE = 1000;
 // A learner query narrowed to one request's eligible pool (mirrors filterEligible):
 // not the requester, not deleted, consent not declined, participating (named or
 // anonymous), reachable (signed in, or an email that isn't encrypted "v1:..."),
-// and same country unless the request is open to other countries.
+// not suspended, in the same group as the requester (test accounts only see test
+// accounts; ordinary learners never see them), and same country unless the
+// request is open to other countries.
 export function eligiblePoolQuery(
   client: SupabaseClient,
   columns: string,
@@ -32,7 +34,9 @@ export function eligiblePoolQuery(
     .is("deleted_at", null)
     .or("consent_status.is.null,consent_status.neq.declined")
     .in("participation_mode", ["named", "anonymous"])
-    .or('auth_user_id.not.is.null,email.not.ilike."v1:*"');
+    .or('auth_user_id.not.is.null,email.not.ilike."v1:*"')
+    .not("suspended", "is", true)
+    .eq("is_test_account", requester.is_test_account === true);
   if (!request.cross_country_ok && requester.country) {
     q = q.eq("country", requester.country);
   }
