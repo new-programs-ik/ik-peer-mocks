@@ -9,8 +9,6 @@ import { AvailabilityWindows } from "../../availability-picker";
 import {
   MIN_WINDOWS,
   MAX_WINDOWS,
-  MIN_MINUTES,
-  DAYS_AHEAD,
   windowsToSlots,
   type Window,
 } from "../../availability";
@@ -40,8 +38,8 @@ const sameSet = (a: string[], b: string[]) =>
   a.length === b.length && a.every((x) => b.includes(x));
 
 const REASONS: Record<string, string> = {
-  invalid_slots: "Please check your time windows (each at least 60 minutes, end after start, in the future).",
-  invalid_slot_count: `Please provide between ${MIN_WINDOWS} and ${MAX_WINDOWS} time windows.`,
+  invalid_slots: "Please check your free times (each at least 90 minutes and in the future).",
+  invalid_slot_count: `Add between ${MIN_WINDOWS} and ${MAX_WINDOWS} free times.`,
   slot_in_past: "Times must be in the future.",
   request_not_open: "This request can no longer be edited.",
   not_owner: "This isn't your request.",
@@ -52,11 +50,6 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
   const router = useRouter();
   const supabase = createClient();
   const tz = prefill.tz || "UTC";
-
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const maxDate = new Date(today);
-  maxDate.setDate(maxDate.getDate() + DAYS_AHEAD);
 
   const [topic, setTopic] = useState(prefill.topic);
   const [description, setDescription] = useState(prefill.description);
@@ -92,11 +85,13 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 
     const { slots, errors: winErrors } = windowsToSlots(windows, tz, {
       minStartMs: Date.now(),
-      tooSoonMsg: "Pick a time in the future.",
+      tooSoonMsg: "This time has already started. Remove it and pick a later one.",
     });
     errs.windows = winErrors;
-    if (windows.length < MIN_WINDOWS || windows.length > MAX_WINDOWS) {
-      errs.form = `Please provide between ${MIN_WINDOWS} and ${MAX_WINDOWS} time windows.`;
+    if (windows.length < MIN_WINDOWS) {
+      errs.form = "Add at least one time when you're free.";
+    } else if (windows.length > MAX_WINDOWS) {
+      errs.form = `You can add up to ${MAX_WINDOWS} free times.`;
     }
     if (errs.topic || errs.types || errs.form || Object.keys(errs.windows).length > 0) {
       setErrors(errs);
@@ -233,7 +228,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">
-          Availability — add at least one window (up to {MAX_WINDOWS}), each ≥ {MIN_MINUTES} min<RequiredMark />
+          When are you free? Add 1 to {MAX_WINDOWS} times<RequiredMark />
         </label>
         <p className="mt-1 text-xs text-subtle">
           Times are in your timezone: <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
@@ -247,9 +242,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
             windows={windows}
             onChange={setWindows}
             errors={errors.windows}
-            today={today}
-            maxDate={maxDate}
-            minWindows={MIN_WINDOWS}
+            tz={tz}
             maxWindows={MAX_WINDOWS}
           />
         </div>

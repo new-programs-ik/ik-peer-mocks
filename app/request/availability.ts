@@ -7,10 +7,13 @@ export const SESSION_MINUTES = 90; // a booked session is a fixed 90 minutes
 export const DAYS_AHEAD = 14;
 export const EDIT_MIN_HOURS_AHEAD = 24;
 
-export const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
-// Time pickers snap to 15-minute increments — minutes are quarter-hours only.
-export const MINUTES = ["00", "15", "30", "45"];
-const QUARTER_MINUTES = new Set(MINUTES);
+// Stored times sit on a quarter-hour (00, 15, 30 or 45).
+const QUARTER_MINUTES = new Set(["00", "15", "30", "45"]);
+
+// Booking offers a start every 30 minutes; a window shows this many before
+// "More times".
+export const START_STEP_MINUTES = 30;
+export const MAX_VISIBLE_STARTS = 8;
 
 export type Window = {
   date: string; // YYYY-MM-DD
@@ -20,7 +23,69 @@ export type Window = {
   endM: string;
 };
 
-export const emptyWindow = (): Window => ({ date: "", startH: "", startM: "", endH: "", endM: "" });
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const minutesOf = (h: string, m: string) => Number(h) * 60 + Number(m);
+// Some runtimes put a narrow no-break space before AM/PM. Use a plain space so
+// a label is identical on the server and in the browser.
+const plainSpaces = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
+
+// --- Posting a request: day parts and "other time" ---------------------------
+// A free time is picked as a day plus a part of the day, or a start hour plus a
+// length. endH 24 means midnight.
+export type DayPart = { key: string; label: string; startH: number; endH: number };
+export const DAY_PARTS: DayPart[] = [
+  { key: "morning", label: "Morning", startH: 8, endH: 12 },
+  { key: "afternoon", label: "Afternoon", startH: 12, endH: 17 },
+  { key: "evening", label: "Evening", startH: 17, endH: 21 },
+  { key: "night", label: "Night", startH: 21, endH: 24 },
+];
+export const CUSTOM_START_HOURS = Array.from({ length: 17 }, (_, i) => i + 6); // 6 AM to 10 PM
+export const CUSTOM_LENGTHS = [
+  { minutes: 90, label: "1.5 hours" },
+  { minutes: 120, label: "2 hours" },
+  { minutes: 180, label: "3 hours" },
+  { minutes: 240, label: "4 hours" },
+];
+
+// A free time that starts on the hour and lasts lengthMinutes. It may run past
+// midnight: the end is then a clock time at or before the start.
+export function makeWindow(date: string, startHour: number, lengthMinutes: number): Window {
+  const end = startHour * 60 + lengthMinutes;
+  return {
+    date,
+    startH: pad2(startHour),
+    startM: "00",
+    endH: pad2(Math.floor(end / 60) % 24),
+    endM: pad2(end % 60),
+  };
+}
+
+// True when the end is at or before the start, which means "the next day"
+// (9 PM - 12 AM, 10 PM - 1 AM).
+export function endsNextDay(w: Pick<Window, "startH" | "startM" | "endH" | "endM">): boolean {
+  return minutesOf(w.endH, w.endM) <= minutesOf(w.startH, w.startM);
+}
+
+// 6 -> "6 AM", 12 -> "12 PM", 22 -> "10 PM".
+export function hourLabel(hour: number): string {
+  const h = hour % 24;
+  return `${h % 12 === 0 ? 12 : h % 12} ${h < 12 ? "AM" : "PM"}`;
+}
+
+function clock(h: string, m: string): { text: string; half: "AM" | "PM" } {
+  const hour = Number(h) % 24;
+  return { text: `${hour % 12 === 0 ? 12 : hour % 12}:${m}`, half: hour < 12 ? "AM" : "PM" };
+}
+
+// "5:00 – 9:00 PM", "8:00 AM – 12:00 PM", "10:00 PM – 1:00 AM (next day)".
+export function timeRangeLabel(w: Pick<Window, "startH" | "startM" | "endH" | "endM">): string {
+  const s = clock(w.startH, w.startM);
+  const e = clock(w.endH, w.endM);
+  const nextDay = endsNextDay(w);
+  const start = s.half === e.half && !nextDay ? s.text : `${s.text} ${s.half}`;
+  const pastMidnight = nextDay && minutesOf(w.endH, w.endM) > 0;
+  return `${start} – ${e.text} ${e.half}${pastMidnight ? " (next day)" : ""}`;
+}
 
 // Offset (ms) of an IANA zone at a given instant.
 function zoneOffsetMs(instant: number, timeZone: string): number {
@@ -62,12 +127,6 @@ export function wallTimeToUtcMs(date: string, time: string, timeZone: string): n
   return utc;
 }
 
-export function toYMD(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate(),
-  ).padStart(2, "0")}`;
-}
-
 export function dateLabel(ymd: string): string {
   const [y, m, d] = ymd.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString("en-US", {
@@ -75,6 +134,17 @@ export function dateLabel(ymd: string): string {
     month: "short",
     day: "numeric",
   });
+}
+
+// "Mon, Dec 14 · 5:00 – 9:00 PM".
+export function windowLabel(w: Window): string {
+  return `${dateLabel(w.date)} · ${timeRangeLabel(w)}`;
+}
+
+// The day after a YYYY-MM-DD date.
+function nextYmd(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 }
 
 // Break a UTC instant into wall-clock date/hour/minute strings in `tz`.
@@ -108,37 +178,63 @@ export function sessionEndIso(startIso: string): string {
   return new Date(new Date(startIso).getTime() + SESSION_MINUTES * 60 * 1000).toISOString();
 }
 
-// Valid 90-min start times within a window (15-min steps, future only), as
-// { value: UTC ISO, label: local time } for a start-time dropdown.
-export function validStarts(
+// --- Booking: the starts someone can tap inside a free window ----------------
+// value = UTC ISO; time ("6:30 PM") and day ("Tue, Dec 15") are in `tz`.
+export type StartChoice = { value: string; time: string; day: string };
+
+// Every 90-minute start that fits the window and is still in the future, 30
+// minutes apart, counted from the window's own start (snapped up to a quarter
+// hour; all time-zone offsets are multiples of 15 minutes, so UTC alignment
+// matches the wall clock).
+export function startChoices(
   windowStartIso: string,
   windowEndIso: string,
   tz: string,
-): { value: string; label: string }[] {
+  nowMs: number = Date.now(),
+): StartChoice[] {
   const ws = new Date(windowStartIso).getTime();
   const we = new Date(windowEndIso).getTime();
-  const step = 15 * 60 * 1000;
+  const quarter = 15 * 60 * 1000;
+  const step = START_STEP_MINUTES * 60 * 1000;
   const dur = SESSION_MINUTES * 60 * 1000;
-  const now = Date.now();
-  // Snap the first start up to a 15-minute boundary (00/15/30/45 wall-clock —
-  // all IANA offsets are multiples of 15 min, so UTC-ms alignment matches).
-  const first = Math.ceil(ws / step) * step;
-  const out: { value: string; label: string }[] = [];
+  const first = Math.ceil(ws / quarter) * quarter;
+  const out: StartChoice[] = [];
   for (let t = first; t + dur <= we; t += step) {
-    if (t <= now) continue;
+    if (t <= nowMs) continue;
+    const d = new Date(t);
     out.push({
-      value: new Date(t).toISOString(),
-      label: new Date(t).toLocaleString("en-US", {
-        timeZone: tz,
-        weekday: "short",
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      }),
+      value: d.toISOString(),
+      time: plainSpaces(d.toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" })),
+      day: plainSpaces(
+        d.toLocaleDateString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" }),
+      ),
     });
   }
   return out;
+}
+
+// --- Posting: the days on offer, in the learner's own time zone --------------
+export type DayOption = { ymd: string; label: string };
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+// Today and the next DAYS_AHEAD days: "Today", "Sat 12", "Sun 13", ...
+export function dayOptions(tz: string, nowMs: number = Date.now()): DayOption[] {
+  const [y, m, d] = wallParts(new Date(nowMs).toISOString(), tz).date.split("-").map(Number);
+  const out: DayOption[] = [];
+  for (let i = 0; i <= DAYS_AHEAD; i++) {
+    const day = new Date(Date.UTC(y, m - 1, d + i));
+    out.push({
+      ymd: day.toISOString().slice(0, 10),
+      label: i === 0 ? "Today" : `${WEEKDAYS[day.getUTCDay()]} ${day.getUTCDate()}`,
+    });
+  }
+  return out;
+}
+
+// True when startHour on that date (in `tz`) is at or before the instant `ms`:
+// that part of the day has already started.
+export function startsBefore(date: string, startHour: number, tz: string, ms: number): boolean {
+  return wallTimeToUtcMs(date, `${pad2(startHour)}:00`, tz) <= ms;
 }
 
 // Human-friendly "Mon, Jun 22, 2:00 PM – 3:30 PM" in `tz`.
@@ -159,6 +255,24 @@ export function formatRange(startIso: string, endIso: string, tz: string): strin
   return `${start} – ${end}`;
 }
 
+// A free time as real instants (UTC ms). An end at or before the start means
+// the next day (10 PM - 1 AM).
+function windowSpanMs(w: Window, tz: string): { startMs: number; endMs: number } {
+  const startMs = wallTimeToUtcMs(w.date, `${w.startH}:${w.startM}`, tz);
+  const endDate = endsNextDay(w) ? nextYmd(w.date) : w.date;
+  return { startMs, endMs: wallTimeToUtcMs(endDate, `${w.endH}:${w.endM}`, tz) };
+}
+
+// Does `w` overlap any free time already chosen? One that only touches (starts
+// exactly when another ends) does not count.
+export function overlapsAny(existing: Window[], w: Window, tz: string): boolean {
+  const a = windowSpanMs(w, tz);
+  return existing.some((x) => {
+    const b = windowSpanMs(x, tz);
+    return a.startMs < b.endMs && b.startMs < a.endMs;
+  });
+}
+
 // Validate + convert windows to UTC slot ISO strings. Returns per-index errors.
 export function windowsToSlots(
   windows: Window[],
@@ -172,20 +286,15 @@ export function windowsToSlots(
 
   windows.forEach((w, i) => {
     if (!w.date || !w.startH || !w.startM || !w.endH || !w.endM) {
-      errors[i] = "Pick a date, a start time, and an end time.";
+      errors[i] = "This free time is incomplete. Remove it and add it again.";
       return;
     }
     // Backstop: the pickers only offer quarter-hours; reject anything else.
     if (!QUARTER_MINUTES.has(w.startM) || !QUARTER_MINUTES.has(w.endM)) {
-      errors[i] = "Times must be on a 15-minute mark (00, 15, 30, or 45).";
+      errors[i] = "Times must be on a quarter hour. Remove this one and add it again.";
       return;
     }
-    const startMs = wallTimeToUtcMs(w.date, `${w.startH}:${w.startM}`, tz);
-    const endMs = wallTimeToUtcMs(w.date, `${w.endH}:${w.endM}`, tz);
-    if (endMs <= startMs) {
-      errors[i] = "End time must be after start time.";
-      return;
-    }
+    const { startMs, endMs } = windowSpanMs(w, tz);
     if (endMs - startMs < MIN_MINUTES * 60 * 1000) {
       errors[i] = `Window must be at least ${MIN_MINUTES} minutes.`;
       return;

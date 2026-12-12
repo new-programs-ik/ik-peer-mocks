@@ -9,8 +9,8 @@ import { raiseHand } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
-import { formatRange, sessionEndIso } from "../request/availability";
-import { StartPicker } from "../request/start-picker";
+import { sessionEndIso } from "../request/availability";
+import { SessionTimePicker } from "../request/session-time-picker";
 import { domainDisplay } from "@/lib/domains";
 import { levelLabel } from "../request/levels";
 
@@ -76,7 +76,6 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
   const [msg, setMsg] = useState<string | null>(null);
 
   const blocked = request.previously_declined;
-  const selectedSlot = request.slots.find((s) => s.id === selected);
   const conflictWarning =
     selectedStart && overlapsInterval(selectedStart, sessionEndIso(selectedStart), busy);
 
@@ -129,48 +128,21 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
             <>
               <div className="mt-4">
                 <p className="text-xs font-medium text-subtle">
-                  Propose a time ({friendlyTz(tz)})
+                  Propose a time ({friendlyTz(tz)}): tap when you want to start
                 </p>
-                <div className="mt-2 space-y-2">
-                  {request.slots.map((s) => (
-                    <label
-                      key={s.id}
-                      className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted"
-                    >
-                      <input
-                        type="radio"
-                        name={`board-${request.request_id}`}
-                        value={s.id}
-                        checked={selected === s.id}
-                        onChange={() => {
-                          setSelected(s.id);
-                          setSelectedStart("");
-                        }}
-                        className="h-4 w-4"
-                      />
-                      {formatRange(s.start_time, s.end_time, tz)}
-                    </label>
-                  ))}
+                <div className="mt-2">
+                  <SessionTimePicker
+                    slots={request.slots}
+                    tz={tz}
+                    slotId={selected}
+                    start={selectedStart}
+                    onPick={(id, iso) => {
+                      setSelected(id);
+                      setSelectedStart(iso);
+                    }}
+                  />
                 </div>
               </div>
-
-              {selectedSlot && (
-                <div className="mt-3">
-                  <p className="text-xs font-medium text-subtle">Pick a 90-minute start</p>
-                  <StartPicker
-                    windowStartIso={selectedSlot.start_time}
-                    windowEndIso={selectedSlot.end_time}
-                    tz={tz}
-                    value={selectedStart}
-                    onChange={setSelectedStart}
-                  />
-                  {selectedStart && (
-                    <p className="mt-2 text-sm text-foreground">
-                      Session: {formatRange(selectedStart, sessionEndIso(selectedStart), tz)}
-                    </p>
-                  )}
-                </div>
-              )}
 
               {conflictWarning && (
                 <p className="mt-2 text-xs text-warning">

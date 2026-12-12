@@ -77,7 +77,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "What are the rules for time windows?",
-    a: "Add 1 to 5 windows, up to 14 days ahead, in 15-minute steps. Each window must be at least 90 minutes, because a mock is 90 minutes. One window becomes one booking.",
+    a: "Add 1 to 5 free times, up to 14 days ahead. Pick a day, then morning, afternoon, evening or night, or choose another start and how long you are free (at least 90 minutes, because a mock is 90 minutes). A free time can run past midnight. Whoever books picks a 90-minute start inside it, on the half hour. One free time becomes one booking.",
   },
   {
     q: "Who sees my name and LinkedIn?",

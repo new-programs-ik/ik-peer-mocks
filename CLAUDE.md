@@ -1359,4 +1359,28 @@ This file is the *how we work together* layer on top of it.
   `npm audit` is clean. Never run `npm audit fix --omit=dev` (it uninstalls
   the dev tools). Rule checks added under `scripts/checks/`: `test-accounts`,
   `timezones`, `invite-email`, `safe-next`.
+- **Friendlier time pickers (no dropdowns; no DB change).** Spec
+  `docs/superpowers/specs/2026-12-12-time-picker-design.md`, plan
+  `docs/superpowers/plans/2026-12-12-time-picker.md`. **Booking** (Browse
+  raise-hand, invitation confirm, reconfirm, reschedule): the radio list plus
+  start dropdown became `SessionTimePicker`
+  (`app/request/session-time-picker.tsx`): each free window is a block whose
+  possible 90-minute starts are buttons; one tap picks window and start. Starts
+  are every 30 minutes from the window's own start (`startChoices`), 8 show
+  before "More times", and starts after midnight in the viewer's zone carry
+  the weekday. `start-picker.tsx` and `validStarts` are gone. **Posting /
+  editing a request:** `AvailabilityWindows` is now day buttons (today + 14
+  days in the learner's profile time zone, `dayOptions`) then a part of the
+  day (`DAY_PARTS`: Morning 8–12, Afternoon 12–5, Evening 5–9, Night 9–12) or
+  "Other time" (start hour 6 AM–10 PM plus 1.5/2/3/4 hours); chosen free times
+  are listed with a remove button; exact repeats and overlaps are refused
+  (`overlapsAny`); parts that have already started are disabled
+  (`startsBefore`). The create form starts with no free time and needs at
+  least one. **Past midnight:** a free time may now run past midnight; in a
+  `Window` an end at or before the start means the next day (`endsNextDay`,
+  handled in `windowsToSlots` / `slotToWindow` round trip). All time rules are
+  pure functions in `app/request/availability.ts`, covered by
+  `scripts/checks/time-picker.check.mts`. `TimeChip` is the shared button.
+  `react-day-picker` was removed. Also: `lib/app-url.ts` `appUrl()` strips a
+  trailing slash from `APP_URL` (email buttons used to carry `//invitations`).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

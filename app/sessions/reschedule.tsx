@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { proposeReschedule, confirmReschedule, rejectReschedule } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
-import { StartPicker } from "../request/start-picker";
+import { SessionTimePicker } from "../request/session-time-picker";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
 
@@ -50,7 +50,6 @@ export function ReschedulePanel({
   const [selectedStart, setSelectedStart] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
-  const win = windows.find((w) => w.id === selected);
 
   function fail(reason?: string, message?: string) {
     if (maybeConsentRedirect(reason)) return;
@@ -125,45 +124,24 @@ export function ReschedulePanel({
             Proposing within 24 hours of the session counts against your reliability.
           </p>
 
-          <div className="mt-3 space-y-2">
-            {windows.map((w) => (
-              <label
-                key={w.id}
-                className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted"
-              >
-                <input
-                  type="radio"
-                  name={`resched-${sessionId}`}
-                  value={w.id}
-                  checked={selected === w.id}
-                  onChange={() => {
-                    setSelected(w.id);
-                    setSelectedStart("");
-                  }}
-                  className="h-4 w-4"
-                />
-                {formatRange(w.start_time, w.end_time, tz)}
-              </label>
-            ))}
-          </div>
-
-          {win && (
-            <div className="mt-3">
-              <p className="text-xs font-medium text-subtle">Pick a 90-minute start ({friendlyTz(tz)})</p>
-              <StartPicker
-                windowStartIso={win.start_time}
-                windowEndIso={win.end_time}
+          <div className="mt-3">
+            <p className="text-xs font-medium text-subtle">
+              Tap a new start time ({friendlyTz(tz)})
+            </p>
+            <div className="mt-2">
+              <SessionTimePicker
+                slots={windows}
                 tz={tz}
-                value={selectedStart}
-                onChange={setSelectedStart}
+                slotId={selected}
+                start={selectedStart}
+                onPick={(id, iso) => {
+                  setSelected(id);
+                  setSelectedStart(iso);
+                }}
+                summaryLabel="New session"
               />
-              {selectedStart && (
-                <p className="mt-2 text-sm text-foreground">
-                  New session: {formatRange(selectedStart, sessionEndIso(selectedStart), tz)}
-                </p>
-              )}
             </div>
-          )}
+          </div>
 
           {status === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
 

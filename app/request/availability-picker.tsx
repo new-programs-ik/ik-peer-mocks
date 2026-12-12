@@ -1,159 +1,215 @@
 "use client";
 
 import { useState } from "react";
-import { DayPicker } from "react-day-picker";
-import "react-day-picker/style.css";
 import {
-  HOURS,
-  MINUTES,
-  emptyWindow,
-  toYMD,
-  dateLabel,
+  CUSTOM_LENGTHS,
+  CUSTOM_START_HOURS,
+  DAY_PARTS,
+  dayOptions,
+  hourLabel,
+  makeWindow,
+  overlapsAny,
+  startsBefore,
+  timeRangeLabel,
+  windowLabel,
   type Window,
 } from "./availability";
+import { TimeChip } from "./time-chip";
 
-// Shared availability editor: a calendar date picker + hh/mm dropdowns per
-// window, with add/remove. Used by the create and edit request forms.
+// How many day buttons show before "Later days".
+const VISIBLE_DAYS = 8;
+
+const sameWindow = (a: Window, b: Window) =>
+  a.date === b.date &&
+  a.startH === b.startH &&
+  a.startM === b.startM &&
+  a.endH === b.endH &&
+  a.endM === b.endM;
+
+// "When are you free?" for the create and edit request forms. Tap a day, then
+// a part of that day; or "Other time" for a start hour and a length. Everything
+// is in the learner's own time zone (tz). The chosen free times are listed
+// underneath and can be removed.
 export function AvailabilityWindows({
   windows,
   onChange,
   errors,
-  today,
-  maxDate,
-  minWindows,
+  tz,
   maxWindows,
 }: {
   windows: Window[];
   onChange: (w: Window[]) => void;
   errors: Record<number, string>;
-  today: Date;
-  maxDate: Date;
-  minWindows: number;
+  tz: string;
   maxWindows: number;
 }) {
-  const [openCal, setOpenCal] = useState<number | null>(null);
+  // "Now" is fixed when the form opens, so the days and the greyed-out times
+  // don't shift while someone is choosing.
+  const [now] = useState(() => Date.now());
+  const days = dayOptions(tz, now);
 
-  function update(i: number, field: keyof Window, value: string) {
-    onChange(windows.map((w, idx) => (idx === i ? { ...w, [field]: value } : w)));
+  const [day, setDay] = useState("");
+  const [allDays, setAllDays] = useState(false);
+  const [other, setOther] = useState(false);
+  const [startHour, setStartHour] = useState<number | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+
+  function add(w: Window) {
+    if (windows.some((x) => sameWindow(x, w))) {
+      setNote("You already added that time.");
+      return;
+    }
+    if (overlapsAny(windows, w, tz)) {
+      setNote("That overlaps a time you already added.");
+      return;
+    }
+    if (windows.length >= maxWindows) {
+      setNote(`You can add up to ${maxWindows} free times. Remove one to add another.`);
+      return;
+    }
+    setNote(null);
+    onChange([...windows, w]);
   }
-  function add() {
-    if (windows.length < maxWindows) onChange([...windows, emptyWindow()]);
+
+  function pickPart(startH: number, endH: number) {
+    if (!day) {
+      setNote("Pick a day first.");
+      return;
+    }
+    add(makeWindow(day, startH, (endH - startH) * 60));
   }
+
+  function pickLength(minutes: number) {
+    if (!day) {
+      setNote("Pick a day first.");
+      return;
+    }
+    if (startHour === null) {
+      setNote("Pick a start time first.");
+      return;
+    }
+    add(makeWindow(day, startHour, minutes));
+    setStartHour(null);
+  }
+
   function remove(i: number) {
-    if (windows.length > minWindows) onChange(windows.filter((_, idx) => idx !== i));
+    setNote(null);
+    onChange(windows.filter((_, idx) => idx !== i));
   }
+
+  const started = (hour: number) => day !== "" && startsBefore(day, hour, tz, now);
+  const shownDays = allDays ? days : days.slice(0, VISIBLE_DAYS);
 
   return (
     <div>
-      <div className="space-y-3">
-        {windows.map((w, i) => (
-          <div key={i} className="rounded-md border border-border p-3">
-            <div className="flex flex-wrap items-end gap-3">
-              {/* Date */}
-              <div className="relative">
-                <label className="block text-xs text-subtle">Date</label>
-                <button
-                  type="button"
-                  onClick={() => setOpenCal(openCal === i ? null : i)}
-                  className={`${inputClass} w-auto min-w-[9rem] text-left`}
-                >
-                  {w.date ? dateLabel(w.date) : "Pick a date"}
-                </button>
-                {openCal === i && (
-                  <div className="relative z-20 mt-1 w-max rounded-md border border-border-strong bg-surface p-2 text-foreground shadow-pop sm:absolute sm:left-0">
-                    <DayPicker
-                      mode="single"
-                      selected={
-                        w.date
-                          ? new Date(
-                              Number(w.date.slice(0, 4)),
-                              Number(w.date.slice(5, 7)) - 1,
-                              Number(w.date.slice(8, 10)),
-                            )
-                          : undefined
-                      }
-                      onSelect={(d) => {
-                        if (d) update(i, "date", toYMD(d));
-                        setOpenCal(null);
-                      }}
-                      disabled={{ before: today, after: maxDate }}
-                      startMonth={today}
-                      endMonth={maxDate}
-                      // Use the app's teal (light + dark) instead of the
-                      // library's default blue, which is unreadable in dark mode.
-                      style={
-                        {
-                          "--rdp-accent-color": "var(--primary)",
-                          "--rdp-accent-background-color": "var(--primary-soft)",
-                        } as React.CSSProperties
-                      }
-                    />
-                  </div>
-                )}
-              </div>
+      <p className="text-xs font-medium text-subtle">1. Which day?</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        {shownDays.map((d) => (
+          <TimeChip
+            key={d.ymd}
+            on={day === d.ymd}
+            onClick={() => {
+              setDay(d.ymd);
+              setStartHour(null);
+              setNote(null);
+            }}
+          >
+            {d.label}
+          </TimeChip>
+        ))}
+        {!allDays && days.length > VISIBLE_DAYS && (
+          <button
+            type="button"
+            onClick={() => setAllDays(true)}
+            className="px-1 text-sm font-medium text-primary hover:underline"
+          >
+            Later days
+          </button>
+        )}
+      </div>
 
-              {/* Start */}
-              <div>
-                <label className="block text-xs text-subtle">Start</label>
-                <div className="flex items-center gap-1">
-                  <select value={w.startH} onChange={(e) => update(i, "startH", e.target.value)} className={`${selectClass} w-auto`}>
-                    <option className={optionClass} value="">hh</option>
-                    {HOURS.map((h) => (<option key={h} className={optionClass} value={h}>{h}</option>))}
-                  </select>
-                  <span>:</span>
-                  <select value={w.startM} onChange={(e) => update(i, "startM", e.target.value)} className={`${selectClass} w-auto`}>
-                    <option className={optionClass} value="">mm</option>
-                    {MINUTES.map((m) => (<option key={m} className={optionClass} value={m}>{m}</option>))}
-                  </select>
-                </div>
-              </div>
+      <p className="mt-4 text-xs font-medium text-subtle">2. When that day?</p>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {DAY_PARTS.map((p) => (
+          <TimeChip key={p.key} disabled={started(p.startH)} onClick={() => pickPart(p.startH, p.endH)}>
+            {p.label}
+            <span className="font-normal opacity-80">
+              {timeRangeLabel(makeWindow("2000-01-01", p.startH, (p.endH - p.startH) * 60))}
+            </span>
+          </TimeChip>
+        ))}
+        <TimeChip
+          on={other}
+          onClick={() => {
+            setOther(!other);
+            setStartHour(null);
+            setNote(null);
+          }}
+        >
+          Other time
+        </TimeChip>
+      </div>
 
-              {/* End */}
-              <div>
-                <label className="block text-xs text-subtle">End</label>
-                <div className="flex items-center gap-1">
-                  <select value={w.endH} onChange={(e) => update(i, "endH", e.target.value)} className={`${selectClass} w-auto`}>
-                    <option className={optionClass} value="">hh</option>
-                    {HOURS.map((h) => (<option key={h} className={optionClass} value={h}>{h}</option>))}
-                  </select>
-                  <span>:</span>
-                  <select value={w.endM} onChange={(e) => update(i, "endM", e.target.value)} className={`${selectClass} w-auto`}>
-                    <option className={optionClass} value="">mm</option>
-                    {MINUTES.map((m) => (<option key={m} className={optionClass} value={m}>{m}</option>))}
-                  </select>
-                </div>
-              </div>
+      {other && (
+        <div className="mt-3 rounded-md border border-border p-3">
+          <p className="text-xs font-medium text-subtle">Start</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {CUSTOM_START_HOURS.map((h) => (
+              <TimeChip
+                key={h}
+                on={startHour === h}
+                disabled={started(h)}
+                onClick={() => {
+                  setStartHour(h);
+                  setNote(null);
+                }}
+              >
+                {hourLabel(h)}
+              </TimeChip>
+            ))}
+          </div>
+          <p className="mt-3 text-xs font-medium text-subtle">Free for</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {CUSTOM_LENGTHS.map((l) => (
+              <TimeChip key={l.minutes} onClick={() => pickLength(l.minutes)}>
+                {l.label}
+              </TimeChip>
+            ))}
+          </div>
+        </div>
+      )}
 
-              {windows.length > minWindows && (
+      {note && (
+        <p className="mt-2 text-xs text-danger" role="status">
+          {note}
+        </p>
+      )}
+
+      <p className="mt-5 text-xs font-medium text-subtle">
+        Your free times ({windows.length} of {maxWindows})
+      </p>
+      {windows.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">None yet. Pick a day and a time above.</p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {windows.map((w, i) => (
+            <li key={`${w.date}-${w.startH}${w.startM}-${w.endH}${w.endM}`}>
+              <div className="inline-flex items-center gap-1 rounded-md border border-border-strong bg-surface-muted py-1 pl-3 pr-1 text-sm text-foreground">
+                <span>{windowLabel(w)}</span>
                 <button
                   type="button"
                   onClick={() => remove(i)}
-                  className="text-xs text-subtle hover:underline"
+                  aria-label={`Remove ${windowLabel(w)}`}
+                  className="rounded px-2 py-1 text-base leading-none text-subtle hover:bg-surface hover:text-foreground"
                 >
-                  Remove
+                  ×
                 </button>
-              )}
-            </div>
-            {errors[i] && <p className="mt-1 text-xs text-danger">{errors[i]}</p>}
-          </div>
-        ))}
-      </div>
-
-      {windows.length < maxWindows && (
-        <button
-          type="button"
-          onClick={add}
-          className="mt-3 text-sm text-muted hover:underline"
-        >
-          + Add another window
-        </button>
+              </div>
+              {errors[i] && <p className="mt-1 text-xs text-danger">{errors[i]}</p>}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );
 }
-
-const fieldBase =
-  "mt-1 rounded-md border border-border-strong px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
-const inputClass = `${fieldBase} bg-surface`;
-const selectClass = `${fieldBase} bg-surface text-foreground`;
-const optionClass = "bg-surface text-foreground";

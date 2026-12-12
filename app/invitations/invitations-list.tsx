@@ -9,10 +9,9 @@ import { confirmInvitation, declineInvitation } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
-import { formatRange, sessionEndIso } from "../request/availability";
 import { domainDisplay } from "@/lib/domains";
 import { levelLabel } from "../request/levels";
-import { StartPicker } from "../request/start-picker";
+import { SessionTimePicker } from "../request/session-time-picker";
 import type { PendingInvitation } from "./types";
 
 // Honest, non-blaming messages for stale/lost-race outcomes. The list is also
@@ -53,7 +52,6 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
     "idle",
   );
   const [msg, setMsg] = useState<string | null>(null);
-  const selectedWindow = invitation.slots.find((s) => s.id === selectedSlot);
 
   const details = [
     domainDisplay(invitation.role_domain),
@@ -138,50 +136,25 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
       )}
 
       <div className="mt-4">
-        <p className="text-xs font-medium text-subtle">Choose a time ({friendlyTz(tz)})</p>
+        <p className="text-xs font-medium text-subtle">
+          Choose a time ({friendlyTz(tz)}): tap when you want to start
+        </p>
         {invitation.slots.length === 0 ? (
           <p className="mt-2 text-sm text-muted">
             No open times remain for this request. You can decline.
           </p>
         ) : (
-          <div className="mt-2 space-y-2">
-            {invitation.slots.map((s) => (
-              <label
-                key={s.id}
-                className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted"
-              >
-                <input
-                  type="radio"
-                  name={`slot-${invitation.invitation_id}`}
-                  value={s.id}
-                  checked={selectedSlot === s.id}
-                  onChange={() => {
-                    setSelectedSlot(s.id);
-                    setSelectedStart("");
-                  }}
-                  className="h-4 w-4"
-                />
-                {formatRange(s.start_time, s.end_time, tz)}
-              </label>
-            ))}
-          </div>
-        )}
-
-        {selectedWindow && (
-          <div className="mt-3">
-            <p className="text-xs font-medium text-subtle">Pick a 90-minute start</p>
-            <StartPicker
-              windowStartIso={selectedWindow.start_time}
-              windowEndIso={selectedWindow.end_time}
+          <div className="mt-2">
+            <SessionTimePicker
+              slots={invitation.slots}
               tz={tz}
-              value={selectedStart}
-              onChange={setSelectedStart}
+              slotId={selectedSlot}
+              start={selectedStart}
+              onPick={(id, iso) => {
+                setSelectedSlot(id);
+                setSelectedStart(iso);
+              }}
             />
-            {selectedStart && (
-              <p className="mt-2 text-sm text-foreground">
-                Session: {formatRange(selectedStart, sessionEndIso(selectedStart), tz)}
-              </p>
-            )}
           </div>
         )}
       </div>

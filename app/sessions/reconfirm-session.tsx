@@ -7,8 +7,8 @@ import { Button } from "@/components/ui/button";
 import { reconfirmSession, declineReconfirmation } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { friendlyTz } from "../request/timezone";
-import { formatRange, sessionEndIso } from "../request/availability";
-import { StartPicker } from "../request/start-picker";
+import { formatRange } from "../request/availability";
+import { SessionTimePicker } from "../request/session-time-picker";
 
 export type ReconfirmItem = {
   session_id: string;
@@ -46,7 +46,6 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
   const [selectedStart, setSelectedStart] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
-  const selectedWindow = item.slots.find((s) => s.id === selected);
 
   async function onReconfirm() {
     if (!selected || !selectedStart) return;
@@ -60,6 +59,7 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
       setStatus("error");
       setMsg(REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't reconfirm.");
       setSelected("");
+      setSelectedStart("");
       router.refresh();
     }
   }
@@ -89,47 +89,23 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
       </p>
 
       <div className="mt-4">
-        <p className="text-xs font-medium text-subtle">Pick a new time ({friendlyTz(tz)})</p>
+        <p className="text-xs font-medium text-subtle">
+          Pick a new time ({friendlyTz(tz)}): tap when you want to start
+        </p>
         {item.slots.length === 0 ? (
           <p className="mt-2 text-sm text-muted">No open times remain. You can decline.</p>
         ) : (
-          <div className="mt-2 space-y-2">
-            {item.slots.map((s) => (
-              <label
-                key={s.id}
-                className="flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-surface-muted"
-              >
-                <input
-                  type="radio"
-                  name={`reconfirm-${item.session_id}`}
-                  value={s.id}
-                  checked={selected === s.id}
-                  onChange={() => {
-                    setSelected(s.id);
-                    setSelectedStart("");
-                  }}
-                  className="h-4 w-4"
-                />
-                {formatRange(s.start_time, s.end_time, tz)}
-              </label>
-            ))}
-          </div>
-        )}
-        {selectedWindow && (
-          <div className="mt-3">
-            <p className="text-xs font-medium text-subtle">Pick a 90-minute start</p>
-            <StartPicker
-              windowStartIso={selectedWindow.start_time}
-              windowEndIso={selectedWindow.end_time}
+          <div className="mt-2">
+            <SessionTimePicker
+              slots={item.slots}
               tz={tz}
-              value={selectedStart}
-              onChange={setSelectedStart}
+              slotId={selected}
+              start={selectedStart}
+              onPick={(id, iso) => {
+                setSelected(id);
+                setSelectedStart(iso);
+              }}
             />
-            {selectedStart && (
-              <p className="mt-2 text-sm text-foreground">
-                Session: {formatRange(selectedStart, sessionEndIso(selectedStart), tz)}
-              </p>
-            )}
           </div>
         )}
       </div>
