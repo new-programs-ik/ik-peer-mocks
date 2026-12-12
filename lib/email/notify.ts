@@ -4,6 +4,7 @@
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { displayNameFor } from "@/lib/display-name";
+import { appUrl as getAppUrl } from "@/lib/app-url";
 import { sendEmail } from "./client";
 import {
   invitationReceived,
@@ -65,10 +66,6 @@ export async function notifyRequestUpdated(
   } catch (err) {
     console.error("[email] request_updated failed:", err instanceof Error ? err.message : err);
   }
-}
-
-function getAppUrl(): string {
-  return process.env.APP_URL || "https://ik-peer-mocks.vercel.app";
 }
 
 function formatWhen(startIso: string, endIso: string, tz: string): string {

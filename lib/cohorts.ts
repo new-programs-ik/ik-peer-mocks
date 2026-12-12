@@ -61,7 +61,5 @@ export function parseInviteEmails(text: string): { valid: string[]; invalid: str
   return { valid, invalid };
 }
 
-// Server-side base URL for links in emails and admin pages.
-export function appUrl(): string {
-  return process.env.APP_URL || "https://ik-peer-mocks.vercel.app";
-}
+// Server-side base URL for links in emails and admin pages (see app-url.ts).
+export { appUrl } from "./app-url.ts";

@@ -4,12 +4,9 @@
 // notes, session page link; Meet link is added natively via conferenceData).
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { appUrl as getAppUrl } from "@/lib/app-url";
 import { createEvent, updateEvent, cancelEvent } from "./client";
 import { interviewTypeLabel } from "@/app/request/interview-types";
-
-function getAppUrl(): string {
-  return process.env.APP_URL || "https://ik-peer-mocks.vercel.app";
-}
 
 type EventContent = {
   summary: string;
