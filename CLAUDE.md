@@ -1310,4 +1310,53 @@ This file is the *how we work together* layer on top of it.
   delete_cohort with member count). The cohort members table also has a
   per-member **Move to** dropdown (reuses `LearnerCohortSelect` →
   `moveLearnerCohort`; "No cohort" removes).
+- **Pre-launch security + pilot fixes (2026-12-12).** Migrations 0032–0034
+  (applied to production).
+  **0032 `lock_down_function_access`:** every function in `public` used to be
+  callable through the API by anyone, signed in or not (the Postgres default;
+  no migration had revoked it), including two helpers with no caller check:
+  `_scrub_identity` and `_leaver_cleanup`. Now signed-out callers can run
+  nothing; signed-in members run only the app-facing functions; the internal
+  helpers (`_scrub_identity`, `_leaver_cleanup`, `_caller_email`, `is_admin`,
+  `recompute_reliability`, `recompute_reliability_all`,
+  `complete_due_sessions`, `run_reliability_maintenance`) run only from other
+  SECURITY DEFINER functions, pg_cron or the service role. **Every new
+  function needs `revoke execute on function … from public, anon`** (and
+  `from authenticated` if the app must not call it directly).
+  **0033:** `update_request_details` / `apply_request_slot_changes` return
+  `affected: [{id, booked}]` (learner ids only; they used to hand the caller
+  each invitee's email and name). `notifyRequestUpdated` looks the emails up on
+  the server. `get_my_incoming_handraises.proposed_start` is now the start the
+  volunteer chose (`invitation.proposed_start`); it used to be the start of the
+  availability window while `confirm_handraise` booked the chosen start. The
+  raised-hand email shows the same 90 minutes.
+  **0034:** `learner.is_test_account` (admin-set; not learner-editable) is a
+  **test sandbox**: a test account only sees, and is only seen by, other test
+  accounts. Enforced in `get_open_board`, `create_invitation`, `raise_hand`
+  and in `lib/matching` (`pool.ts` + `eligibility.ts`; keep them in sync).
+  **Suspended** learners are now hidden from suggestions and Browse, and can't
+  be invited or have hands raised on their requests; `create_invitation` also
+  refuses removed, non-participating and consent-declined invitees (reason
+  `not_available`). Admin learner page: **Test account** toggle
+  (`setTestAccount`; refused while the person has pending invitations or
+  upcoming mocks; audit `set_test_account` / `unset_test_account`) and "test"
+  badges. The six staff/test sign-ins are flagged; their old test activity was
+  deleted on 2026-12-12 so pilot numbers start at zero.
+  **Emails:** before a booking exists (invitation, raised hand, request-updated
+  to pending invitees) names go through `displayNameFor(… revealed: false)`, so
+  an anonymous member stays "IK Learner". An invitee who has never signed in
+  gets the longer `invitationReceived({ neverJoined: true })`: what IK Peer
+  Mocks is, sign in with this address, and reply to opt out (replies land in
+  the GMAIL_SENDER inbox, which someone must watch).
+  **Time zones:** the US list is Pacific, Mountain (Denver), Arizona (Phoenix),
+  Central, Eastern (`US_TIMEZONES`; `countryForTimezone` follows it).
+  **Small hardening:** `lib/safe-next.ts` `safeNextPath` (shared by `/consent`
+  and `/auth/callback`: `?next=` may only be a path on this site);
+  `retryCalendar` requires a participant of a scheduled session;
+  `moderateRequestDescription` requires a signed-in learner and refuses text
+  over 2,000 characters (both request forms cap the field at 2,000).
+  **Dependencies:** next 16.5.1, eslint-config-next 16.5.1, zod ^4.6.7;
+  `npm audit` is clean. Never run `npm audit fix --omit=dev` (it uninstalls
+  the dev tools). Rule checks added under `scripts/checks/`: `test-accounts`,
+  `timezones`, `invite-email`, `safe-next`.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
