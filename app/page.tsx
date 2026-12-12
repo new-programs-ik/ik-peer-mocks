@@ -66,7 +66,9 @@ export default async function Home({
           </h2>
           <p className="mt-1 text-sm text-muted">
             {user
-              ? "You're signed in."
+              ? user.email
+                ? `You're signed in as ${user.email}.`
+                : "You're signed in."
               : "Use your Google account, or get a one-time sign-in link by email."}
           </p>
 
@@ -78,9 +80,19 @@ export default async function Home({
           )}
 
           {user ? (
-            <Link href="/home" className={`${buttonClasses("primary", "lg")} mt-8 w-full`}>
-              Go to your home
-            </Link>
+            <>
+              <Link href="/home" className={`${buttonClasses("primary", "lg")} mt-8 w-full`}>
+                Go to your home
+              </Link>
+              <form action="/auth/signout" method="post" className="mt-4 text-center">
+                <button
+                  type="submit"
+                  className="text-sm text-subtle underline-offset-4 transition-colors hover:text-foreground hover:underline"
+                >
+                  Not you? Sign out
+                </button>
+              </form>
+            </>
           ) : (
             <SignInButton />
           )}

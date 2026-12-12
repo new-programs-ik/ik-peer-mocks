@@ -71,9 +71,15 @@ export function ConsentChoices({
       <p className="mt-2 text-sm text-muted">
         To match you with peers, your professional profile is shown to other learners. Please review
         our{" "}
-        <Link href="/code-of-conduct" className="font-medium text-primary hover:underline">
+        <Link
+          href="/code-of-conduct"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-primary hover:underline"
+        >
           Code of Conduct &amp; Terms
         </Link>{" "}
+        (opens in a new tab){" "}
         and pick an option below. You can change this any time in Settings.
       </p>
 
@@ -112,7 +118,12 @@ export function ConsentChoices({
               className="h-4 w-4"
             />
             I accept the{" "}
-            <Link href="/code-of-conduct" className="font-medium text-primary hover:underline">
+            <Link
+              href="/code-of-conduct"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-primary hover:underline"
+            >
               Code of Conduct
             </Link>
           </label>

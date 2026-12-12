@@ -6,8 +6,10 @@ import {
   CUSTOM_START_HOURS,
   DAY_PARTS,
   dayOptions,
+  endsAfter,
   hourLabel,
   makeWindow,
+  momentLabel,
   overlapsAny,
   startsBefore,
   timeRangeLabel,
@@ -36,17 +38,26 @@ export function AvailabilityWindows({
   errors,
   tz,
   maxWindows,
+  latestEnd,
+  fixed,
 }: {
   windows: Window[];
   onChange: (w: Window[]) => void;
   errors: Record<number, string>;
   tz: string;
   maxWindows: number;
+  // Editing an existing request: when it expires. A new free time must end by
+  // then, so later days and times are not offered.
+  latestEnd?: string | null;
+  // Editing: free times that exist but are not listed because they have already
+  // started. A new time must not overlap them.
+  fixed?: Window[];
 }) {
   // "Now" is fixed when the form opens, so the days and the greyed-out times
   // don't shift while someone is choosing.
   const [now] = useState(() => Date.now());
-  const days = dayOptions(tz, now);
+  const untilMs = latestEnd ? new Date(latestEnd).getTime() : null;
+  const days = dayOptions(tz, now, untilMs);
 
   const [day, setDay] = useState("");
   const [allDays, setAllDays] = useState(false);
@@ -61,6 +72,14 @@ export function AvailabilityWindows({
     }
     if (overlapsAny(windows, w, tz)) {
       setNote("That overlaps a time you already added.");
+      return;
+    }
+    if (fixed && overlapsAny(fixed, w, tz)) {
+      setNote("That overlaps a free time of yours that has already started.");
+      return;
+    }
+    if (untilMs !== null && endsAfter(w, tz, untilMs)) {
+      setNote("That ends after this request expires. Pick an earlier time.");
       return;
     }
     if (windows.length >= maxWindows) {
@@ -98,10 +117,21 @@ export function AvailabilityWindows({
   }
 
   const started = (hour: number) => day !== "" && startsBefore(day, hour, tz, now);
+  // Would a free time of this length, from this hour on the chosen day, run
+  // past the request's expiry?
+  const tooLate = (hour: number, minutes: number) =>
+    untilMs !== null && day !== "" && endsAfter(makeWindow(day, hour, minutes), tz, untilMs);
+  const shortest = CUSTOM_LENGTHS[0].minutes;
   const shownDays = allDays ? days : days.slice(0, VISIBLE_DAYS);
 
   return (
     <div>
+      {latestEnd && (
+        <p className="mb-3 rounded-md bg-surface-muted px-3 py-2 text-xs text-muted">
+          This request is open until <span className="font-medium text-foreground">{momentLabel(latestEnd, tz)}</span>.
+          A free time you add must end by then. For later times, post a new request.
+        </p>
+      )}
       <p className="text-xs font-medium text-subtle">1. Which day?</p>
       <div className="mt-2 flex flex-wrap items-center gap-2">
         {shownDays.map((d) => (
@@ -131,7 +161,11 @@ export function AvailabilityWindows({
       <p className="mt-4 text-xs font-medium text-subtle">2. When that day?</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {DAY_PARTS.map((p) => (
-          <TimeChip key={p.key} disabled={started(p.startH)} onClick={() => pickPart(p.startH, p.endH)}>
+          <TimeChip
+            key={p.key}
+            disabled={started(p.startH) || tooLate(p.startH, (p.endH - p.startH) * 60)}
+            onClick={() => pickPart(p.startH, p.endH)}
+          >
             {p.label}
             <span className="font-normal opacity-80">
               {timeRangeLabel(makeWindow("2000-01-01", p.startH, (p.endH - p.startH) * 60))}
@@ -158,7 +192,7 @@ export function AvailabilityWindows({
               <TimeChip
                 key={h}
                 on={startHour === h}
-                disabled={started(h)}
+                disabled={started(h) || tooLate(h, shortest)}
                 onClick={() => {
                   setStartHour(h);
                   setNote(null);
@@ -171,7 +205,11 @@ export function AvailabilityWindows({
           <p className="mt-3 text-xs font-medium text-subtle">Free for</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {CUSTOM_LENGTHS.map((l) => (
-              <TimeChip key={l.minutes} onClick={() => pickLength(l.minutes)}>
+              <TimeChip
+                key={l.minutes}
+                disabled={startHour !== null && tooLate(startHour, l.minutes)}
+                onClick={() => pickLength(l.minutes)}
+              >
                 {l.label}
               </TimeChip>
             ))}

@@ -214,7 +214,10 @@ export function FeedbackForm({
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-3">
+      <p className="mt-5 text-xs text-subtle">
+        Check it over first: a scorecard can&apos;t be changed after you send it.
+      </p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
         <Button variant="primary" onClick={onSubmit} disabled={status === "working"}>
           {status === "working" ? "Sending…" : "Submit scorecard"}
         </Button>

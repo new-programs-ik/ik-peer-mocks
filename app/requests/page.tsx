@@ -8,8 +8,8 @@ import { PageContainer, PageHeader } from "@/components/ui/page";
 import { friendlyTz } from "../request/timezone";
 import { RequestsList } from "./requests-list";
 import { RequestsSkeleton } from "./requests-skeleton";
-
-const OPEN_CAP = 3;
+import { OPEN_REQUEST_CAP as OPEN_CAP, placesUsed } from "@/lib/request-life";
+import { serverClock } from "@/lib/training-stats";
 
 export default async function RequestsPage({
   searchParams,
@@ -29,12 +29,14 @@ export default async function RequestsPage({
   if (!me) redirect("/onboarding");
   const tz = (me.timezone as string | null) || "UTC";
 
-  // Cheap count for the create cap (own-row RLS scopes this to the caller).
-  const { count } = await supabase
-    .from("request")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "open");
-  const openCount = count ?? 0;
+  // How many of the three places are in use (own-row RLS scopes this to the
+  // caller). A request holds a place while it is open and has not expired;
+  // the database counts the same way before it accepts a new request.
+  const { data: openRows } = await supabase.from("request").select("status, expires_at").eq("status", "open");
+  const openCount = placesUsed(
+    (openRows as { status: string | null; expires_at: string | null }[] | null) ?? [],
+    serverClock(),
+  );
   const atCap = openCount >= OPEN_CAP;
 
   return (
@@ -67,8 +69,8 @@ export default async function RequestsPage({
       {atCap && (
         <Card className="mt-4 border-warning/30 bg-conf-fair-soft">
           <p className="text-sm text-conf-fair">
-            You have {OPEN_CAP} open requests — the maximum. Close, delete, or fill one (or let it
-            expire) before posting another.
+            You have {OPEN_CAP} open requests, the maximum. Close or delete one, or wait for one to
+            be booked or to expire, before posting another.
           </p>
         </Card>
       )}

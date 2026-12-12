@@ -16,7 +16,7 @@ export default function CodeOfConductPage() {
   return (
     <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
       <Link
-        href="/dashboard"
+        href="/home"
         className="inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
@@ -26,7 +26,7 @@ export default function CodeOfConductPage() {
             clipRule="evenodd"
           />
         </svg>
-        Back to dashboard
+        Back to Home
       </Link>
 
       <h1 className="mt-4 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">

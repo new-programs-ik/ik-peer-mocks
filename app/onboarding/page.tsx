@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { SetupBar } from "@/components/nav/setup-bar";
 import OnboardingForm, { type Learner } from "./onboarding-form";
 import { SetupPending } from "../home/setup-pending";
 
@@ -50,7 +52,12 @@ export default async function Onboarding() {
     // Don't show the scary error during the normal new-user moment — show the
     // brief "setting up…" state, which self-retries (Home's bootstrap creates
     // the row). Reserve a hard error for genuinely repeated failures.
-    return <SetupPending />;
+    return (
+      <>
+        <SetupBar email={user.email} />
+        <SetupPending />
+      </>
+    );
   }
 
   // "create" for a not-yet-confirmed profile (brand-new or imported-unreviewed),
@@ -61,8 +68,26 @@ export default async function Onboarding() {
   const suggestedName = meta?.full_name ?? meta?.name ?? null;
 
   return (
-    <main className="flex flex-1 flex-col items-center px-6 py-16">
+    <>
+      {/* This screen has no sidebar, so the strip is the way out (sign out). */}
+      <SetupBar email={user.email} />
+      <main className="flex flex-1 flex-col items-center px-6 py-12 sm:py-16">
       <div className="w-full max-w-lg">
+        {mode === "edit" && (
+          <Link
+            href="/settings"
+            className="mb-4 inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
+          >
+            <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
+              <path
+                fillRule="evenodd"
+                d="M12.79 5.23a.75.75 0 0 1 0 1.06L9.06 10l3.73 3.71a.75.75 0 1 1-1.06 1.06l-4.25-4.24a.75.75 0 0 1 0-1.06l4.25-4.24a.75.75 0 0 1 1.06 0Z"
+                clipRule="evenodd"
+              />
+            </svg>
+            Back to Settings
+          </Link>
+        )}
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">
           {mode === "create"
             ? "Create your profile"
@@ -77,6 +102,7 @@ export default async function Onboarding() {
       <div className="mt-8 w-full max-w-lg">
         <OnboardingForm learner={learner} mode={mode} suggestedName={suggestedName} />
       </div>
-    </main>
+      </main>
+    </>
   );
 }

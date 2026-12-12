@@ -1437,4 +1437,47 @@ This file is the *how we work together* layer on top of it.
   "Show next 5" fails and retry when reopened after an error; the sign-in
   screen maps the email-link errors to plain sentences and the Google button
   shows it is working. Check: `scripts/checks/safe-action.check.mts`.
+- **Usability pass, batch 2: no accidental one-way doors (2026-12-12).** Same
+  spec, section "Batch 2". **Confirm first** (`ConfirmInline`): declining an
+  invitation (final), declining a reconfirmation (cancels the mock), reporting
+  a no-show (`OutcomeReporter` takes `peerName`). The scorecard says it can't
+  be changed after sending. **Ways out:** `components/nav/setup-bar.tsx`
+  `SetupBar` (wordmark, signed-in email, theme, Sign out) on `/onboarding` and
+  `/consent`, which have no sidebar; the profile form has no Cancel on
+  first-time setup (Home would send them straight back) and Cancel / "Back to
+  Settings" when editing; the signed-in landing page names the account with
+  "Not you? Sign out"; the join page has "Not now"; the Code of Conduct opens
+  in a new tab from the rules screen. **Browse:** the page reads the viewer's
+  own invitations on the listed requests and `lib/board-standing.ts`
+  (`standingByRequest`, `withdrawIsLate`) says where they stand: hand raised
+  (shows the proposed time + **Withdraw**, which reuses `rescindInvitation`),
+  invited by the owner (link to My Mocks) or booked; `BoardCard` is keyed by
+  that standing so a refresh restarts it from the server's view. **Mock page:**
+  `mockPhase` (`lib/training-stats.ts`) → "Ended" once the end time has passed
+  (a mock stays `scheduled` up to 15 minutes longer): no Join, no "Change of
+  plans?", no calendar retry. **Request edit:** free times that have already
+  started stay out of the form (`splitByStarted`; named in a note, passed to
+  the picker as `fixed` so a new time can't overlap them) and the free times
+  are only checked and saved when the list changed (`sameWindows`), so a fix
+  to the topic is never refused or turned into a time change. **Request
+  life:** `lib/request-life.ts` (`OPEN_REQUEST_CAP`, `REQUEST_LIFE_DAYS`,
+  `isExpired`, `holdsPlace`, `placesUsed`, `expiryFor`): a new request expires
+  7 days after posting or when its last free time ends, whichever is later;
+  free times are offered for today + 7 days (`DAYS_AHEAD` = 7); when editing,
+  `AvailabilityWindows` takes `latestEnd` (the expiry) and offers nothing that
+  would end after it (`dayOptions(tz, now, untilMs)`, `endsAfter`); an expired
+  request can't be edited and is listed under "Closed & past" as Expired. A
+  request holds one of the three places only while it is open and not expired
+  (My Requests, the post page and the database trigger count the same way).
+  **Migration `0035_expiry_cap_and_started_times.sql`:**
+  `enforce_open_request_limit` ignores expired requests; `rescind_invitation`
+  marks a withdrawal late only for a free time that can still be booked and
+  starts within 24 hours (it used to count free times long past), and judges a
+  raised hand by the start its volunteer proposed; `apply_request_slot_changes`
+  only sends mocks that have not started back for reconfirmation (a mock under
+  way keeps its window and status). Help page updated (7 days ahead, expiry,
+  taking back an invitation or raised hand). Checks: `request-life`,
+  `board-standing`, `mock-phase`, more in `time-picker`. Still open: nothing
+  closes an expired request in the database (its pending invitations can only
+  be declined).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

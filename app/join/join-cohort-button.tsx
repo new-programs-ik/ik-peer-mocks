@@ -57,9 +57,13 @@ export function JoinCohortButton({
       <Button variant="primary" size="lg" className="w-full" disabled={busy} onClick={go}>
         {busy ? "Joining…" : mode === "move" ? `Move to ${cohortName}` : `Join ${cohortName}`}
       </Button>
-      {mode === "move" && (
+      {mode === "move" ? (
         <Link href="/home" className={`${buttonClasses("secondary", "lg")} mt-3 w-full`}>
           Stay in {currentName ?? "my cohort"}
+        </Link>
+      ) : (
+        <Link href="/home" className={`${buttonClasses("subtle", "lg")} mt-3 w-full`}>
+          Not now
         </Link>
       )}
       <InlineMessage className="mt-3">{msg}</InlineMessage>

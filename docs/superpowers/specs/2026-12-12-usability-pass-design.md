@@ -86,3 +86,80 @@ switch and expiry bugs are batch 2. Wording and naming are batch 3.
 - A temporary local page for the new components and the two new pages.
 - Live, after deploy: with the network request blocked, each kind of action
   shows the connection message and the button works again.
+
+---
+
+## Batch 2: no accidental one-way doors (built 2026-12-12)
+
+### What was wrong
+
+- Three one-tap buttons could not be taken back, or hit someone else hard:
+  declining an invitation (final: no second invitation, no raised hand on that
+  request), declining a reconfirmation (cancels the mock) and reporting a
+  no-show (the heaviest reliability penalty, one tap, next to "It happened").
+- The profile-setup and rules screens have no sidebar, so there was no way to
+  sign out of them. The profile form's Cancel led to Home, which sent a new
+  member straight back to the form.
+- A raised hand could not be withdrawn. Browse also said "Hand raised" when the
+  owner had invited the viewer, or when a mock was already booked.
+- A mock stays "scheduled" in the database for up to 15 minutes after it ends.
+  In that time its page said "Live now" and still offered "Change of plans?";
+  cancelling there would have cost reliability for a mock that took place.
+- The request edit form listed every stored free time, including ones that had
+  already started, and checked all of them on save. Fixing a typo in the topic
+  was refused with "this time has already started"; removing that time to get
+  past the message turned the save into a time change, which cancels pending
+  invitations and sends booked partners back to reconfirm.
+- A request expired 7 days after posting, but free times could be 14 days
+  ahead, and an expired request (nothing closes it) kept one of the three
+  places although the app said expiry frees one.
+- In the database: withdrawing an invitation counted as "late" whenever any
+  free time of the request, including one long past, started before "24 hours
+  from now"; and a time change sent a mock that was under way back for
+  reconfirmation.
+
+### What changed
+
+| Area | Change |
+| --- | --- |
+| Final steps | `ConfirmInline` before declining an invitation, declining a reconfirmation and reporting a no-show. Each says what happens and has a labelled way out. A failed call shows its message inside the block. |
+| Scorecard | One line above the button: it can't be changed after sending. |
+| Ways out | `SetupBar` (wordmark, the signed-in email, theme, Sign out) on `/onboarding` and `/consent`. Profile form: no Cancel on first-time setup, Cancel and "Back to Settings" when editing. Signed-in landing page shows the account and "Not you? Sign out". Join page: "Not now". Code of Conduct opens in a new tab from the rules screen; its back link goes to Home. |
+| Browse | The page reads the viewer's own invitations on the listed requests (the database only returns rows they are part of) and each card shows where they stand (`lib/board-standing.ts`): hand raised (with the proposed time and Withdraw), invited (link to My Mocks), booked. Withdraw reuses `rescindInvitation` and warns when the proposed start is less than 24 hours away. |
+| Mock page | `mockPhase` (`lib/training-stats.ts`): "Ended" once the end time has passed; no Join button, no "Change of plans?", no "create calendar invite" after that. |
+| Request edit | Free times that have already started stay out of the form (`splitByStarted`) and are named in a note. The free times are only checked, and only saved, when the list actually changed (`sameWindows`). |
+| Request life | `lib/request-life.ts`: a new request expires 7 days after posting, or when its last free time ends if that is later (`expiryFor`). Free times are offered for today plus 7 days (`DAYS_AHEAD`). When editing, days and times that would end after the expiry are not offered (`dayOptions(…, untilMs)`, `endsAfter`). An expired request can't be edited and is listed under "Closed & past" as Expired. |
+| Cap of three | A request holds a place only while it is open and not expired (`holdsPlace`), on My Requests, on the post page and in the database trigger. |
+
+### Database (migration 0035)
+
+Three functions, each otherwise unchanged:
+
+1. `enforce_open_request_limit` counts a request only while `expires_at` is
+   still ahead.
+2. `rescind_invitation`: an invitation is late when a free time that can still
+   be booked has a start within 24 hours; a raised hand is late when the start
+   its volunteer proposed is ahead and within 24 hours.
+3. `apply_request_slot_changes` only sends mocks that have not started back
+   for reconfirmation; a mock under way keeps its window and its status.
+
+The new app works with the old functions (the cap is then stricter than the
+screen says, and the two other rules stay as they were), so the order of
+deploy and migration does not matter; apply the migration first when possible.
+
+### Not in this batch
+
+A request that expires is still not closed in the database (invitations sent
+from it stay pending and can only be declined). Reschedule proposals on Home
+and My Mocks, wording and naming are batch 3. Motion is batch 4.
+
+### How it is checked
+
+- Rule checks: `request-life` (expiry, places), `board-standing` (standing per
+  request, late withdrawal), `mock-phase`, and additions to `time-picker`
+  (7 days, days limited by an expiry, started times, same free times).
+- The three database rules were run against the production schema inside a
+  transaction that was rolled back.
+- Type check, lint, all rule checks, production build.
+- A temporary local page: each confirm step (question, failed call, way out),
+  the Browse card states, the edit form with a started time and an expiry.

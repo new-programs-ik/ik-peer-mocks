@@ -20,6 +20,7 @@ import { LEVELS } from "../levels";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
 import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
 import { focusFirstError } from "@/lib/focus-error";
+import { expiryFor } from "@/lib/request-life";
 
 
 type Prefill = {
@@ -109,7 +110,8 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           cross_country_ok: crossCountry,
           max_sessions: Number(maxSessions),
           status: "open",
-          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+          // 7 days from now, or when the last free time ends if that is later.
+          expires_at: expiryFor(Date.now(), slots.map((s) => s.end)),
         })
         .select("id")
         .single();

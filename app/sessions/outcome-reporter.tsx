@@ -9,6 +9,7 @@ import { NOTE_REMOVED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { tryAction, actionMessage } from "@/lib/safe-action";
 import { InlineMessage } from "@/components/ui/inline-message";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 
 // Plain words for the reasons the server can give.
 const OUTCOME_REASONS: Record<string, string> = {
@@ -21,13 +22,23 @@ const OUTCOME_REASONS: Record<string, string> = {
 // outcome is on record (`reported`) it collapses to a quiet "Report a
 // different outcome" link — the other person can still report, and
 // conflicting no-show reports cancel out.
-export function OutcomeReporter({ sessionId, reported = false }: { sessionId: string; reported?: boolean }) {
+export function OutcomeReporter({
+  sessionId,
+  reported = false,
+  peerName,
+}: {
+  sessionId: string;
+  reported?: boolean;
+  peerName?: string | null;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<"idle" | "other" | "collapsed">(reported ? "collapsed" : "idle");
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // A no-show weighs heavily on the other person, so it is asked for twice.
+  const [confirmingNoShow, setConfirmingNoShow] = useState(false);
 
   async function report(outcome: "happened" | "no_show" | "other") {
     setStatus("working");
@@ -40,6 +51,7 @@ export function OutcomeReporter({ sessionId, reported = false }: { sessionId: st
       // survives the server re-render.
       if (res.noteRemoved) setNotice(NOTE_REMOVED_MESSAGE);
       setStatus("idle");
+      setConfirmingNoShow(false);
       setMode("collapsed");
       router.refresh();
     } else {
@@ -89,12 +101,39 @@ export function OutcomeReporter({ sessionId, reported = false }: { sessionId: st
             </Button>
           </div>
         </div>
+      ) : confirmingNoShow ? (
+        <div className="mt-3">
+          <ConfirmInline
+            title={`Report that ${peerName ?? "your partner"} didn't show up?`}
+            body="A no-show counts heavily against their reliability. If they report the same about you, the two reports cancel out and neither of you is penalised."
+            confirmLabel="Yes, they didn't show"
+            busyLabel="Saving…"
+            cancelLabel="Go back"
+            busy={status === "working"}
+            error={status === "error" ? msg : null}
+            onConfirm={() => report("no_show")}
+            onCancel={() => {
+              setConfirmingNoShow(false);
+              setStatus("idle");
+              setMsg(null);
+            }}
+          />
+        </div>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="primary" size="sm" onClick={() => report("happened")} disabled={status === "working"}>
             It happened
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => report("no_show")} disabled={status === "working"}>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setStatus("idle");
+              setMsg(null);
+              setConfirmingNoShow(true);
+            }}
+            disabled={status === "working"}
+          >
             The other person didn&apos;t show
           </Button>
           <Button variant="subtle" size="sm" onClick={() => setMode("other")} disabled={status === "working"}>
@@ -103,7 +142,7 @@ export function OutcomeReporter({ sessionId, reported = false }: { sessionId: st
         </div>
       )}
 
-      {status === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}
+      {status === "error" && !confirmingNoShow && <InlineMessage className="mt-2">{msg}</InlineMessage>}
       {notice && <p className="mt-2 text-sm text-muted">{notice}</p>}
     </Card>
   );

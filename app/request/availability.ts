@@ -4,7 +4,9 @@ export const MIN_WINDOWS = 1; // at least one availability window is required
 export const MAX_WINDOWS = 5;
 export const MIN_MINUTES = 90; // an availability window must fit a 90-min session
 export const SESSION_MINUTES = 90; // a booked session is a fixed 90 minutes
-export const DAYS_AHEAD = 14;
+// Free times can be offered for today and the next 7 days: a request lives 7
+// days (lib/request-life.ts).
+export const DAYS_AHEAD = 7;
 export const EDIT_MIN_HOURS_AHEAD = 24;
 
 // Stored times sit on a quarter-hour (00, 15, 30 or 45).
@@ -227,13 +229,23 @@ export type DayOption = { ymd: string; label: string };
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 // Today and the next DAYS_AHEAD days: "Today", "Sat 12", "Sun 13", ...
-export function dayOptions(tz: string, nowMs: number = Date.now()): DayOption[] {
+// With `untilMs` (a request's expiry, when editing it) the list stops at the
+// last day on which a free time could still end by then: the earliest one on
+// offer starts at CUSTOM_START_HOURS[0] and lasts MIN_MINUTES.
+export function dayOptions(tz: string, nowMs: number = Date.now(), untilMs?: number | null): DayOption[] {
+  if (untilMs != null && untilMs <= nowMs) return []; // already expired: nothing to offer
   const [y, m, d] = wallParts(new Date(nowMs).toISOString(), tz).date.split("-").map(Number);
   const out: DayOption[] = [];
   for (let i = 0; i <= DAYS_AHEAD; i++) {
     const day = new Date(Date.UTC(y, m - 1, d + i));
+    const ymd = day.toISOString().slice(0, 10);
+    if (untilMs != null) {
+      const earliestEnd =
+        wallTimeToUtcMs(ymd, `${pad2(CUSTOM_START_HOURS[0])}:00`, tz) + MIN_MINUTES * 60 * 1000;
+      if (earliestEnd > untilMs) break;
+    }
     out.push({
-      ymd: day.toISOString().slice(0, 10),
+      ymd,
       label: i === 0 ? "Today" : `${WEEKDAYS[day.getUTCDay()]} ${day.getUTCDate()}`,
     });
   }
@@ -264,6 +276,20 @@ export function formatRange(startIso: string, endIso: string, tz: string): strin
   return `${start} – ${end}`;
 }
 
+// One moment in `tz`: "Mon, Dec 21, 9:00 AM".
+export function momentLabel(iso: string, tz: string): string {
+  return plainSpaces(
+    new Date(iso).toLocaleString("en-US", {
+      timeZone: tz,
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    }),
+  );
+}
+
 // A free time as real instants (UTC ms). An end at or before the start means
 // the next day (10 PM - 1 AM).
 function windowSpanMs(w: Window, tz: string): { startMs: number; endMs: number } {
@@ -280,6 +306,37 @@ export function overlapsAny(existing: Window[], w: Window, tz: string): boolean 
     const b = windowSpanMs(x, tz);
     return a.startMs < b.endMs && b.startMs < a.endMs;
   });
+}
+
+// Would this free time end after the instant `ms`? Used to keep times added
+// to a request inside the request's life.
+export function endsAfter(w: Window, tz: string, ms: number): boolean {
+  return windowSpanMs(w, tz).endMs > ms;
+}
+
+// Editing a request: stored free times that are still ahead, and those that
+// have already started (a time starting this very moment has started). The
+// started ones can no longer be changed, so the form leaves them out.
+export function splitByStarted<T extends { start_time: string }>(
+  slots: T[],
+  nowMs: number,
+): { upcoming: T[]; started: T[] } {
+  const upcoming: T[] = [];
+  const started: T[] = [];
+  for (const s of slots) {
+    (new Date(s.start_time).getTime() > nowMs ? upcoming : started).push(s);
+  }
+  return { upcoming, started };
+}
+
+const windowKey = (w: Window) => `${w.date}|${w.startH}:${w.startM}|${w.endH}:${w.endM}`;
+
+// Are these the same free times, in any order?
+export function sameWindows(a: Window[], b: Window[]): boolean {
+  if (a.length !== b.length) return false;
+  const x = a.map(windowKey).sort();
+  const y = b.map(windowKey).sort();
+  return x.every((k, i) => k === y[i]);
 }
 
 // Validate + convert windows to UTC slot ISO strings. Returns per-index errors.

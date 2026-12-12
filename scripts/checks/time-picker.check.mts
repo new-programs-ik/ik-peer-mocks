@@ -103,14 +103,75 @@ assert.equal(a.overlapsAny([], evening, LA), false);
 // ---- The day list, in the learner's own time zone ---------------------------
 const now = Date.parse("2026-12-12T07:30:00Z"); // 11:30 PM on Fri, Dec 11 in Los Angeles
 const days = a.dayOptions(LA, now);
-assert.equal(days.length, 15); // today plus the next 14 days
+assert.equal(a.DAYS_AHEAD, 7);
+assert.equal(days.length, 8); // today plus the next 7 days (a request lives 7 days)
 assert.deepEqual(days.slice(0, 3), [
   { ymd: "2026-12-11", label: "Today" },
   { ymd: "2026-12-12", label: "Sat 12" },
   { ymd: "2026-12-13", label: "Sun 13" },
 ]);
-assert.equal(days[14].ymd, "2026-12-25");
+assert.equal(days[7].ymd, "2026-12-18");
 assert.equal(a.dayOptions("Asia/Kolkata", now)[0].ymd, "2026-12-12"); // already Saturday in India
+
+// Editing a request: only days up to the request's expiry are offered.
+const until = Date.parse("2026-12-14T17:00:00Z"); // 9:00 AM on Mon, Dec 14 in Los Angeles
+assert.deepEqual(
+  a.dayOptions(LA, now, until).map((d: { ymd: string }) => d.ymd),
+  ["2026-12-11", "2026-12-12", "2026-12-13", "2026-12-14"],
+);
+// Expiry exactly at midnight: nothing can fit on the day that starts then.
+assert.deepEqual(
+  a.dayOptions(LA, now, Date.parse("2026-12-14T08:00:00Z")).map((d: { ymd: string }) => d.ymd),
+  ["2026-12-11", "2026-12-12", "2026-12-13"],
+);
+// A day is offered only if the earliest free time on it (6:00 - 7:30 AM) can
+// end by the expiry. Expiry at 7:00 AM Monday: nothing fits on Monday.
+assert.deepEqual(
+  a.dayOptions(LA, now, Date.parse("2026-12-14T15:00:00Z")).map((d: { ymd: string }) => d.ymd),
+  ["2026-12-11", "2026-12-12", "2026-12-13"],
+);
+// Expiry at 7:30 AM Monday: the earliest one just fits.
+assert.equal(a.dayOptions(LA, now, Date.parse("2026-12-14T15:30:00Z")).length, 4);
+// Expiry further out than the 7 days on offer changes nothing; none on record = no limit.
+assert.equal(a.dayOptions(LA, now, Date.parse("2027-01-31T00:00:00Z")).length, 8);
+assert.equal(a.dayOptions(LA, now, null).length, 8);
+// Already expired: no day to offer.
+assert.deepEqual(a.dayOptions(LA, now, now - 1000), []);
+
+// A new free time must end by the request's expiry.
+const sunEvening = a.makeWindow("2026-12-13", 17, 240); // ends 9 PM Sun = 05:00 UTC Mon
+assert.equal(a.endsAfter(sunEvening, LA, Date.parse("2026-12-14T05:00:00Z")), false); // ends exactly then: fine
+assert.equal(a.endsAfter(sunEvening, LA, Date.parse("2026-12-14T04:59:00Z")), true);
+assert.equal(a.endsAfter(a.makeWindow("2026-12-13", 22, 180), LA, Date.parse("2026-12-14T08:00:00Z")), true); // runs to 1 AM Mon
+assert.equal(a.endsAfter(a.makeWindow("2026-12-14", 8, 240), LA, until), true); // Mon 8 AM - 12 PM, expiry 9 AM
+
+// ---- Editing a request: free times that have already started ----------------
+// They are left out of the form (they can't be changed any more), so an edit
+// to the topic is never blocked by "this time has already started".
+const editNow = Date.parse("2026-12-15T18:00:00Z");
+const stored = [
+  { id: "a", start_time: "2026-12-14T17:00:00+00:00", status: "booked" }, // yesterday
+  { id: "b", start_time: "2026-12-15T17:00:00+00:00", status: "open" }, // started an hour ago
+  { id: "c", start_time: "2026-12-15T18:00:00+00:00", status: "open" }, // starts this very moment
+  { id: "d", start_time: "2026-12-16T17:00:00+00:00", status: "open" }, // tomorrow
+];
+const split = a.splitByStarted(stored, editNow);
+assert.deepEqual(split.started.map((x: { id: string }) => x.id), ["a", "b", "c"]);
+assert.deepEqual(split.upcoming.map((x: { id: string }) => x.id), ["d"]);
+assert.equal(split.upcoming[0], stored[3]); // the rows themselves, untouched
+assert.deepEqual(a.splitByStarted([], editNow), { upcoming: [], started: [] });
+
+// "Did the free times change?" compares what is listed, in any order.
+const w1 = a.makeWindow("2026-12-16", 17, 240);
+const w2 = a.makeWindow("2026-12-17", 8, 240);
+const w3 = a.makeWindow("2026-12-17", 12, 300);
+assert.equal(a.sameWindows([w1, w2], [w2, w1]), true);
+assert.equal(a.sameWindows([w1, w2], [{ ...w1 }, { ...w2 }]), true); // equal values, not the same objects
+assert.equal(a.sameWindows([], []), true);
+assert.equal(a.sameWindows([w1, w2], [w1]), false);
+assert.equal(a.sameWindows([w1, w2], [w1, w3]), false);
+assert.equal(a.sameWindows([w1, w1], [w1, w2]), false);
+assert.equal(a.sameWindows([w1], []), false);
 
 // A part of the day that has already started can't be picked.
 assert.equal(a.startsBefore("2026-12-11", 21, LA, now), true); // 9 PM tonight has passed

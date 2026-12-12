@@ -9,6 +9,8 @@ import { AvailabilityWindows } from "../../availability-picker";
 import {
   MIN_WINDOWS,
   MAX_WINDOWS,
+  endsAfter,
+  sameWindows,
   windowsToSlots,
   type Window,
 } from "../../availability";
@@ -33,8 +35,13 @@ type Prefill = {
   target_company: string;
   level: string;
   interview_types: string[];
+  // The free times still ahead (the ones this form can change).
   windows: Window[];
-  originalSlots: string[];
+  // Free times that have already started: not editable, shown as a note.
+  startedWindows: Window[];
+  startedLabels: string[];
+  // When the request expires; a free time added here must end by then.
+  expiresAt: string | null;
 };
 
 const sameSet = (a: string[], b: string[]) =>
@@ -103,15 +110,33 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     if (!topic.trim()) errs.topic = "Please say what you want to practice.";
     if (types.length === 0) errs.types = "Pick at least one interview type.";
 
-    const { slots, errors: winErrors } = windowsToSlots(windows, tz, {
-      minStartMs: Date.now(),
-      tooSoonMsg: "This time has already started. Remove it and pick a later one.",
-    });
-    errs.windows = winErrors;
-    if (windows.length < MIN_WINDOWS) {
-      errs.form = "Add at least one time when you're free.";
-    } else if (windows.length > MAX_WINDOWS) {
-      errs.form = `You can add up to ${MAX_WINDOWS} free times.`;
+    // The free times are only checked when they were changed. Left as they
+    // were, nothing about them is saved, so nothing about them can block a
+    // change to the topic or the notes.
+    const slotsChanged = !sameWindows(windows, prefill.windows);
+    let slots: { start: string; end: string }[] = [];
+    if (slotsChanged) {
+      const converted = windowsToSlots(windows, tz, {
+        minStartMs: Date.now(),
+        tooSoonMsg: "This time has already started. Remove it and pick a later one.",
+      });
+      slots = converted.slots;
+      errs.windows = converted.errors;
+      // A time added here must end before the request expires.
+      const expiryMs = prefill.expiresAt ? new Date(prefill.expiresAt).getTime() : null;
+      if (expiryMs !== null) {
+        windows.forEach((w, i) => {
+          const isNew = !prefill.windows.some((p) => sameWindows([p], [w]));
+          if (isNew && !errs.windows[i] && endsAfter(w, tz, expiryMs)) {
+            errs.windows[i] = "This ends after the request expires. Remove it and pick an earlier time.";
+          }
+        });
+      }
+      if (windows.length < MIN_WINDOWS) {
+        errs.form = "Add at least one time when you're free.";
+      } else if (windows.length > MAX_WINDOWS) {
+        errs.form = `You can add up to ${MAX_WINDOWS} free times.`;
+      }
     }
     if (errs.topic || errs.types || errs.form || Object.keys(errs.windows).length > 0) {
       setErrors(errs);
@@ -120,9 +145,6 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     }
     setErrors({ windows: {} });
 
-    const newSig = slots.map((s) => `${s.start}|${s.end}`).sort();
-    const oldSig = [...prefill.originalSlots].sort();
-    const slotsChanged = newSig.length !== oldSig.length || newSig.some((s, i) => s !== oldSig[i]);
     return { slots, slotsChanged, detailsDiff: detailsChanged() };
   }
 
@@ -260,6 +282,13 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
           Changing any time will cancel pending invitations and ask confirmed people to
           reconfirm. Detail-only changes just notify the people involved.
         </p>
+        {prefill.startedLabels.length > 0 && (
+          <p className="mt-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-muted">
+            Already started, so not listed below: {prefill.startedLabels.join("; ")}.{" "}
+            {prefill.startedLabels.length === 1 ? "It" : "They"} can&apos;t be changed here; if you change
+            your free times, {prefill.startedLabels.length === 1 ? "it is" : "they are"} no longer offered.
+          </p>
+        )}
         <div className="mt-3">
           <AvailabilityWindows
             windows={windows}
@@ -267,6 +296,8 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
             errors={errors.windows}
             tz={tz}
             maxWindows={MAX_WINDOWS}
+            latestEnd={prefill.expiresAt}
+            fixed={prefill.startedWindows}
           />
         </div>
       </div>

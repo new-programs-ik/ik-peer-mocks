@@ -91,6 +91,15 @@ export function countdownParts(startMs: number, endMs: number | null, nowMs: num
   return { big: String(days), label: "days to go", live: false };
 }
 
+// Where a booked mock is in time. From its end time on it has ended, even while
+// the database still says "scheduled" (the job that marks mocks completed runs
+// every 15 minutes).
+export type MockPhase = "upcoming" | "live" | "ended";
+export function mockPhase(startMs: number, endMs: number, nowMs: number): MockPhase {
+  if (nowMs >= endMs) return "ended";
+  return nowMs >= startMs ? "live" : "upcoming";
+}
+
 // Short labels for the last `weeks` Monday-based weeks, oldest first: "Nov 2",
 // …, and "This wk" for the current one (dates of each week's Monday, in tz).
 export function weekLabels(nowMs: number, tz: string, weeks = 7): string[] {

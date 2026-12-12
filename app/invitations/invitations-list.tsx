@@ -9,6 +9,7 @@ import { confirmInvitation, declineInvitation } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { tryAction, actionMessage } from "@/lib/safe-action";
 import { InlineMessage } from "@/components/ui/inline-message";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { domainDisplay } from "@/lib/domains";
@@ -54,6 +55,8 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
     "idle",
   );
   const [msg, setMsg] = useState<string | null>(null);
+  // Declining is final, so it is asked for twice (in the page).
+  const [confirmingDecline, setConfirmingDecline] = useState(false);
 
   const details = [
     domainDisplay(invitation.role_domain),
@@ -165,21 +168,49 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
         )}
       </div>
 
-      {status === "error" && <InlineMessage className="mt-3">{msg}</InlineMessage>}
+      {status === "error" && !confirmingDecline && <InlineMessage className="mt-3">{msg}</InlineMessage>}
 
-      <div className="mt-4 flex items-center gap-3">
-        <Button
-          variant="primary"
-          size="sm"
-          onClick={onConfirm}
-          disabled={status === "working" || !selectedStart}
-        >
-          {status === "working" ? "Working…" : "Confirm"}
-        </Button>
-        <Button variant="subtle" size="sm" onClick={onDecline} disabled={status === "working"}>
-          Decline
-        </Button>
-      </div>
+      {confirmingDecline ? (
+        <div className="mt-4">
+          <ConfirmInline
+            title="Decline this invitation?"
+            body={`This is final. ${invitation.inviter_name ?? "This peer"} can't invite you to this request again, and you can't raise a hand on it.`}
+            confirmLabel="Decline"
+            busyLabel="Declining…"
+            busy={status === "working"}
+            error={status === "error" ? msg : null}
+            onConfirm={onDecline}
+            onCancel={() => {
+              setConfirmingDecline(false);
+              setStatus("idle");
+              setMsg(null);
+            }}
+          />
+        </div>
+      ) : (
+        <div className="mt-4 flex items-center gap-3">
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={onConfirm}
+            disabled={status === "working" || !selectedStart}
+          >
+            {status === "working" ? "Working…" : "Confirm"}
+          </Button>
+          <Button
+            variant="subtle"
+            size="sm"
+            onClick={() => {
+              setStatus("idle");
+              setMsg(null);
+              setConfirmingDecline(true);
+            }}
+            disabled={status === "working"}
+          >
+            Decline
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }

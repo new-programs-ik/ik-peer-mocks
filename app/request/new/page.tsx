@@ -5,8 +5,8 @@ import { requireConsent } from "@/lib/consent";
 import RequestForm from "./request-form";
 import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
-
-const MAX_OPEN_REQUESTS = 3;
+import { OPEN_REQUEST_CAP as MAX_OPEN_REQUESTS, placesUsed } from "@/lib/request-life";
+import { serverClock } from "@/lib/training-stats";
 
 // Protected create-a-request page. Requires a learner row; if none, send the
 // user to onboarding (create mode) first.
@@ -37,15 +37,20 @@ export default async function NewRequest() {
     redirect("/consent?next=/request/new");
   }
 
-  // Cap: at most 3 OPEN requests at a time (own-row select; the DB trigger is the
-  // ultimate backstop). Show a friendly message instead of the form if at limit.
-  const { count: openCount } = await supabase
+  // Cap: at most 3 requests that are open and not expired (own-row select; the
+  // DB trigger is the ultimate backstop and counts the same way). Show a
+  // friendly message instead of the form if at the limit.
+  const { data: openRows } = await supabase
     .from("request")
-    .select("id", { count: "exact", head: true })
+    .select("status, expires_at")
     .eq("requester_id", learner.id)
     .eq("status", "open");
+  const openCount = placesUsed(
+    (openRows as { status: string | null; expires_at: string | null }[] | null) ?? [],
+    serverClock(),
+  );
 
-  if ((openCount ?? 0) >= MAX_OPEN_REQUESTS) {
+  if (openCount >= MAX_OPEN_REQUESTS) {
     return (
       <main className="mx-auto w-full max-w-lg px-6 py-16">
         <Card className="text-center">

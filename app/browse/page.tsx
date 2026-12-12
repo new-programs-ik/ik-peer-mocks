@@ -4,6 +4,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { PageContainer, PageHeader, EmptyState } from "@/components/ui/page";
 import { BoardList, type BoardRequest, type BusyInterval } from "../board/board-list";
 import { sortBoardCohortFirst } from "@/lib/peer-cohort";
+import { standingByRequest, type MyInvitationRow, type Standing } from "@/lib/board-standing";
 
 type SessionRow = { start_time: string; end_time: string };
 
@@ -24,6 +25,22 @@ export default async function BrowsePage() {
   const myCohortId = (learners[0].peer_cohort_id as string | null) ?? null;
   // Requests from the viewer's cohort first (spec 2026-12-11); rest unchanged.
   const requests = myCohortId ? await sortBoardCohortFirst(board, myCohortId) : board;
+
+  // Where I already stand on a request (hand raised, invited, booked), from my
+  // own invitations only: the database returns just the ones I am part of. This
+  // is what lets a raised hand be withdrawn from here.
+  let standing: Record<string, Standing> = {};
+  const myId = learners[0].id as string;
+  const pendingIds = requests.filter((r) => r.already_pending).map((r) => r.request_id);
+  if (pendingIds.length > 0) {
+    const { data: mine, error: mineError } = await supabase
+      .from("invitation")
+      .select("id, request_id, status, origin, inviter_learner_id, invitee_learner_id, proposed_start")
+      .in("request_id", pendingIds)
+      .in("status", ["pending", "accepted"]);
+    if (mineError) console.error("[browse] reading my invitations failed:", mineError.message);
+    else standing = standingByRequest((mine as MyInvitationRow[] | null) ?? [], myId);
+  }
 
   const { data: sessData } = await supabase.rpc("get_my_sessions");
   const busy: BusyInterval[] = ((sessData as SessionRow[] | null) ?? []).map((s) => ({
@@ -49,7 +66,7 @@ export default async function BrowsePage() {
           }
         />
       ) : (
-        <BoardList requests={requests} tz={tz} busy={busy} />
+        <BoardList requests={requests} tz={tz} busy={busy} standing={standing} />
       )}
     </PageContainer>
   );

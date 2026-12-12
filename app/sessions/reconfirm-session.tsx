@@ -8,6 +8,7 @@ import { reconfirmSession, declineReconfirmation } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { tryAction, actionMessage } from "@/lib/safe-action";
 import { InlineMessage } from "@/components/ui/inline-message";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { friendlyTz } from "../request/timezone";
 import { formatRange } from "../request/availability";
 import { SessionTimePicker } from "../request/session-time-picker";
@@ -48,6 +49,8 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
   const [selectedStart, setSelectedStart] = useState("");
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
+  // Declining cancels the mock for good, so it is asked for twice (in the page).
+  const [confirmingDecline, setConfirmingDecline] = useState(false);
 
   async function onReconfirm() {
     if (!selected || !selectedStart) return;
@@ -116,16 +119,45 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
         )}
       </div>
 
-      {status === "error" && <InlineMessage className="mt-3">{msg}</InlineMessage>}
+      {status === "error" && !confirmingDecline && <InlineMessage className="mt-3">{msg}</InlineMessage>}
 
-      <div className="mt-4 flex items-center gap-3">
-        <Button variant="primary" size="sm" onClick={onReconfirm} disabled={status === "working" || !selectedStart}>
-          {status === "working" ? "Working…" : "Reconfirm"}
-        </Button>
-        <Button variant="subtle" size="sm" onClick={onDecline} disabled={status === "working"}>
-          Decline
-        </Button>
-      </div>
+      {confirmingDecline ? (
+        <div className="mt-4">
+          <ConfirmInline
+            title="Decline and cancel this mock?"
+            body={`Your mock with ${item.other_name ?? "your peer"} will be cancelled. This can't be undone. It doesn't count against your reliability.`}
+            confirmLabel="Decline and cancel"
+            busyLabel="Cancelling…"
+            cancelLabel="Go back"
+            busy={status === "working"}
+            error={status === "error" ? msg : null}
+            onConfirm={onDecline}
+            onCancel={() => {
+              setConfirmingDecline(false);
+              setStatus("idle");
+              setMsg(null);
+            }}
+          />
+        </div>
+      ) : (
+        <div className="mt-4 flex items-center gap-3">
+          <Button variant="primary" size="sm" onClick={onReconfirm} disabled={status === "working" || !selectedStart}>
+            {status === "working" ? "Working…" : "Reconfirm"}
+          </Button>
+          <Button
+            variant="subtle"
+            size="sm"
+            onClick={() => {
+              setStatus("idle");
+              setMsg(null);
+              setConfirmingDecline(true);
+            }}
+            disabled={status === "working"}
+          >
+            Decline
+          </Button>
+        </div>
+      )}
     </Card>
   );
 }

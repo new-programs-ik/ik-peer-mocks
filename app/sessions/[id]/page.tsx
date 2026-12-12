@@ -7,7 +7,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { HeroBlock } from "@/components/ui/hero";
 import { Countdown } from "@/components/ui/countdown";
-import { serverClock } from "@/lib/training-stats";
+import { mockPhase, serverClock } from "@/lib/training-stats";
 import { friendlyTz } from "../../request/timezone";
 import { formatRange } from "../../request/availability";
 import { interviewTypeLabel } from "../../request/interview-types";
@@ -100,6 +100,10 @@ export default async function SessionDetailPage({
     fb = (fbData as SessionFeedback | null) ?? null;
   }
   const serverNow = serverClock();
+  // Upcoming, live or ended, by the clock. A mock stays "scheduled" in the
+  // database for up to 15 minutes after it ends, so the status alone can't say.
+  const phase = d ? mockPhase(new Date(d.start_time).getTime(), new Date(d.end_time).getTime(), serverNow) : "upcoming";
+  const ended = phase === "ended";
 
   // Scorecard for the feedback addressed to me (own-row read under the
   // feedback_select_party policy; null for feedback from before 0027).
@@ -158,7 +162,7 @@ export default async function SessionDetailPage({
           {d.status === "scheduled" ? (
             <HeroBlock
               className="mt-5"
-              eyebrow={new Date(d.start_time).getTime() <= serverNow ? "Live now" : "Scheduled"}
+              eyebrow={ended ? "Ended" : phase === "live" ? "Live now" : "Scheduled"}
               title={d.topic ?? "Mock interview"}
               sub={
                 <>
@@ -167,7 +171,11 @@ export default async function SessionDetailPage({
                 </>
               }
               actions={
-                d.meet_link ? (
+                ended ? (
+                  <span className="text-sm font-medium text-hero-muted">
+                    This mock&apos;s time has passed. Tell us how it went below.
+                  </span>
+                ) : d.meet_link ? (
                   <a href={d.meet_link} target="_blank" rel="noopener noreferrer" className={buttonClasses("inverse", "md")}>
                     Join Google Meet
                   </a>
@@ -233,7 +241,7 @@ export default async function SessionDetailPage({
           </Card>
 
           {/* Calendar state (scheduled, no Meet link yet) — Join lives in the hero */}
-          {d.status === "scheduled" && !d.meet_link && (
+          {d.status === "scheduled" && !ended && !d.meet_link && (
             <Card className="mt-4">
               <p className="text-sm text-muted">
                 Calendar invite pending — the Meet link hasn&apos;t been generated yet.
@@ -260,8 +268,10 @@ export default async function SessionDetailPage({
             </div>
           )}
 
-          {/* Change of plans: propose a new time + cancel, together in one box */}
-          {d.status === "scheduled" && (
+          {/* Change of plans: propose a new time + cancel, together in one box.
+              Not once the time has passed: cancelling a mock that already took
+              place would only cost reliability. */}
+          {d.status === "scheduled" && !ended && (
             <Card className="mt-4">
               <p className="font-display text-lg font-semibold text-foreground">Change of plans?</p>
               <p className="mt-0.5 text-xs text-subtle">
@@ -336,6 +346,7 @@ export default async function SessionDetailPage({
                 <OutcomeReporter
                   sessionId={d.session_id}
                   reported={d.outcome_reported || d.status === "no_show"}
+                  peerName={d.other_name}
                 />
               </div>
             )}

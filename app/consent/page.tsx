@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { safeNextPath } from "@/lib/safe-next";
+import { SetupBar } from "@/components/nav/setup-bar";
 import { ConsentChoices } from "./consent-choices";
 
 // Where to send the learner after they choose. Only same-site paths are allowed
@@ -48,8 +49,12 @@ export default async function ConsentPage({
   }
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
-      <ConsentChoices launchNoticeSeen={!!me.launch_notice_seen} next={next} />
-    </main>
+    <>
+      {/* This screen has no sidebar, so the strip is the way out (sign out). */}
+      <SetupBar email={user.email} />
+      <main className="mx-auto w-full max-w-2xl px-5 py-10 sm:py-14">
+        <ConsentChoices launchNoticeSeen={!!me.launch_notice_seen} next={next} />
+      </main>
+    </>
   );
 }

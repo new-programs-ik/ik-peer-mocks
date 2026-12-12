@@ -62,7 +62,7 @@ const LATE_CHANGES = [
   { what: "Cancelling within 24 hours", points: "−20" },
   { what: "Moving a mock within 24 hours", points: "−8" },
   { what: "Changing your request's times within 24 hours", points: "−6" },
-  { what: "Withdrawing an invite within 24 hours", points: "−6" },
+  { what: "Withdrawing an invitation or a raised hand within 24 hours", points: "−6" },
   { what: "Each finished mock", points: "+2 (up to +20)" },
 ];
 
@@ -73,11 +73,11 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: "How many requests can I have open?",
-    a: "Up to 3 at a time. Each request stays open for 7 days and can be booked by 1–3 different people (you choose). You can delete a request that was never booked; once it has had a booking, use “Close request” instead — no one new can book it, and mocks already booked stay booked.",
+    a: "Up to 3 at a time. Each request stays open for 7 days, or until its last free time ends if that is later, and can be booked by 1–3 different people (you choose). Once it expires it stops counting towards your 3. You can delete a request that was never booked; once it has had a booking, use “Close request” instead — no one new can book it, and mocks already booked stay booked.",
   },
   {
     q: "What are the rules for time windows?",
-    a: "Add 1 to 5 free times, up to 14 days ahead. Pick a day, then morning, afternoon, evening or night, or choose another start and how long you are free (at least 90 minutes, because a mock is 90 minutes). A free time can run past midnight. Whoever books picks a 90-minute start inside it, on the half hour. One free time becomes one booking.",
+    a: "Add 1 to 5 free times, up to 7 days ahead. Pick a day, then morning, afternoon, evening or night, or choose another start and how long you are free (at least 90 minutes, because a mock is 90 minutes). A free time can run past midnight. Whoever books picks a 90-minute start inside it, on the half hour. One free time becomes one booking.",
   },
   {
     q: "Who sees my name and LinkedIn?",
@@ -104,8 +104,12 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: "If you're in a cohort, use “Invite classmates” on Home or in Settings: copy your personal link, or email up to 10 people a day. Anyone who joins through it lands in your cohort.",
   },
   {
+    q: "Can I take back an invitation or a raised hand?",
+    a: "Yes, while it is still waiting for an answer. Withdraw an invitation from that person's card under “View suggestions” on My Requests, and a raised hand from the request's card on Browse. Doing it within 24 hours of the time involved counts against your reliability. Declining an invitation is final: you can't be invited to that request again or raise a hand on it, so the app asks you to confirm first.",
+  },
+  {
     q: "Can I reschedule or cancel?",
-    a: "Yes, from the session page under “Change of plans?”. A new time needs your partner to confirm. Cancelling asks for a quick reason, which your partner sees. Doing either within 24 hours of the mock counts against your reliability. If your partner cancels, your request opens again so someone else can book that time; if you cancel a mock on your own request, the request doesn't reopen.",
+    a: "Yes, from the session page under “Change of plans?”. A new time needs your partner to confirm. Cancelling asks for a quick reason, which your partner sees. Doing either within 24 hours of the mock counts against your reliability. If your partner cancels, your request opens again so someone else can book that time; if you cancel a mock on your own request, the request doesn't reopen. Once a mock's time has passed these options go away and the page asks how it went.",
   },
   {
     q: "What if my partner doesn't show up?",

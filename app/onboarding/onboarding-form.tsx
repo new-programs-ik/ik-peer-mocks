@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   LANGUAGES,
@@ -379,9 +380,14 @@ export default function OnboardingForm({
         >
           {saving ? "Saving…" : mode === "create" ? "Create profile" : "Confirm profile"}
         </button>
-        <a href="/dashboard" className="text-sm text-subtle hover:underline">
-          Cancel
-        </a>
+        {/* A first-time profile can't be skipped (Home would send them straight
+            back here), so there is nothing to cancel to: the way out is "Sign
+            out" at the top. When editing, Cancel returns to Settings. */}
+        {mode === "edit" && (
+          <Link href="/settings" className="text-sm text-subtle hover:underline">
+            Cancel
+          </Link>
+        )}
       </div>
     </form>
   );

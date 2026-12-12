@@ -4,6 +4,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/page";
 import { getRequestSignals } from "@/lib/request-signals";
 import { PastRequestRow, RequestCard, type RequestRow, type SlotRow } from "./request-card";
+import { holdsPlace } from "@/lib/request-life";
+import { serverClock } from "@/lib/training-stats";
 
 // Async server component (streamed under Suspense): loads the owner's requests +
 // their cheap live signals, orders active first, and renders the cards.
@@ -49,8 +51,12 @@ export async function RequestsList({ learnerId, tz }: { learnerId: string; tz: s
     reqList.map((r) => ({ id: r.id, cross_country_ok: r.cross_country_ok })),
   );
 
-  const active = reqList.filter((r) => r.status === "open");
-  const past = reqList.filter((r) => r.status !== "open");
+  // "Active" = open and not expired. An expired request stays "open" in the
+  // database (nothing closes it), but it can't be booked any more, so it is
+  // listed with the closed ones as "Expired".
+  const now = serverClock();
+  const active = reqList.filter((r) => holdsPlace(r, now));
+  const past = reqList.filter((r) => !holdsPlace(r, now));
 
   return (
     <div className="mt-6 space-y-8">
