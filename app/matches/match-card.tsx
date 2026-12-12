@@ -16,9 +16,13 @@ import type { UiMatch } from "./types";
 export function MatchesResults({
   matches,
   requestId,
+  invited = {},
 }: {
   matches: UiMatch[];
   requestId: string;
+  // Who is already invited to this request (learner id -> invitation id), as
+  // the server saw it when the list loaded.
+  invited?: Record<string, string>;
 }) {
   if (matches.length === 0) {
     return (
@@ -36,7 +40,12 @@ export function MatchesResults({
     <ul className="stagger mt-5 space-y-4">
       {matches.map((m, i) => (
         <li key={m.id} style={{ "--i": i } as React.CSSProperties}>
-          <MatchCard rank={i + 1} match={m} requestId={requestId} />
+          <MatchCard
+            rank={i + 1}
+            match={m}
+            requestId={requestId}
+            initialInvitationId={invited[m.id] ?? null}
+          />
         </li>
       ))}
     </ul>
@@ -99,16 +108,21 @@ function MatchCard({
   rank,
   match,
   requestId,
+  initialInvitationId = null,
 }: {
   rank: number;
   match: UiMatch;
   requestId: string;
+  // The pending invitation the server already holds for this person, if any.
+  initialInvitationId?: string | null;
 }) {
   const secondary = [domainDisplay(match.domain), levelLabel(match.seniority), match.country].filter(Boolean).join("  ·  ");
+  // Starts as "invited" when an invitation is already waiting for this person's
+  // reply, so a page reload doesn't bring the Invite button back.
   const [state, setState] = useState<"idle" | "inviting" | "invited" | "withdrawing" | "error">(
-    "idle",
+    initialInvitationId ? "invited" : "idle",
   );
-  const [invitationId, setInvitationId] = useState<string | null>(null);
+  const [invitationId, setInvitationId] = useState<string | null>(initialInvitationId);
   const [msg, setMsg] = useState<string | null>(null);
 
   async function onInvite() {

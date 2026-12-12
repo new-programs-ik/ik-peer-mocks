@@ -52,5 +52,8 @@ export type TieredResult =
       tiers: UiMatch[][]; // tier 0 = top 5, tier 1 = ranks 6–10, tier 2 = 11–15
       computedAt: string;
       canRevealMore: boolean;
+      // Already invited to this request and not answered yet: learner id ->
+      // invitation id (so a card can show "Invited" + Withdraw after a reload).
+      invited: Record<string, string>;
     }
   | { ok: false; kind: "not_found" | "error"; message?: string };

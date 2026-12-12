@@ -1383,4 +1383,21 @@ This file is the *how we work together* layer on top of it.
   `scripts/checks/time-picker.check.mts`. `TimeChip` is the shared button.
   `react-day-picker` was removed. Also: `lib/app-url.ts` `appUrl()` strips a
   trailing slash from `APP_URL` (email buttons used to carry `//invitations`).
+- **Three small fixes after the live test (2026-12-12; no DB change).**
+  (1) A suggestion card remembers an invitation: `getSuggestionTiers` also
+  returns `invited` (invitee learner id -> pending invitation id, read live
+  under the owner's session; RLS already lets a learner see invitations they
+  sent), `MatchCard` starts as "Invited / Withdraw" when its person is in it,
+  and `SuggestionsPanel` keeps the list mounted (`hidden`) when collapsed, so
+  neither a reload nor hiding the list brings the Invite button back. Still
+  not shown: a pending invitee who is no longer among the listed suggestions
+  (the card's "N invited, waiting for a reply" line still counts them).
+  (2) Reschedule: `SessionTimePicker` takes `currentStart`; that start is a
+  disabled "current" chip (`sameInstant` in `availability.ts` compares
+  instants, because the database writes "+00:00" and the picker ".000Z"), with
+  a one-line note when no other start is free. `propose_reschedule` itself
+  still accepts the current start (only reachable by a hand-made call).
+  (3) Email buttons use the app blue `#1A6FD1` (`BRAND` in
+  `lib/email/templates.ts`). Checks: `time-picker` (sameInstant) and
+  `invite-email` (button colour).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

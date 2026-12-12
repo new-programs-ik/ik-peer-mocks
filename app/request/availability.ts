@@ -178,6 +178,15 @@ export function sessionEndIso(startIso: string): string {
   return new Date(new Date(startIso).getTime() + SESSION_MINUTES * 60 * 1000).toISOString();
 }
 
+// Do two written times mean the same moment? The database writes "+00:00" and
+// the pickers ".000Z", so compare the instants, never the text. A missing or
+// unreadable time is never "the same".
+export function sameInstant(a: string | null | undefined, b: string | null | undefined): boolean {
+  if (!a || !b) return false;
+  const x = new Date(a).getTime();
+  return Number.isFinite(x) && x === new Date(b).getTime();
+}
+
 // --- Booking: the starts someone can tap inside a free window ----------------
 // value = UTC ISO; time ("6:30 PM") and day ("Tue, Dec 15") are in `tz`.
 export type StartChoice = { value: string; time: string; day: string };

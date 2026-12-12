@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MAX_VISIBLE_STARTS, formatRange, sessionEndIso, startChoices } from "./availability";
+import { MAX_VISIBLE_STARTS, formatRange, sameInstant, sessionEndIso, startChoices } from "./availability";
 import { TimeChip } from "./time-chip";
 
 export type PickableSlot = { id: string; start_time: string; end_time: string };
@@ -16,6 +16,7 @@ export function SessionTimePicker({
   start,
   onPick,
   summaryLabel = "Your mock",
+  currentStart = null,
 }: {
   slots: PickableSlot[];
   tz: string;
@@ -23,11 +24,20 @@ export function SessionTimePicker({
   start: string; // the chosen start, UTC ISO ("" = none yet)
   onPick: (slotId: string, startIso: string) => void;
   summaryLabel?: string;
+  // Rescheduling only: the mock's present start. It is shown greyed out, because
+  // "moving" a mock to the time it already has would change nothing.
+  currentStart?: string | null;
 }) {
   // "Now" is fixed when the picker appears, so the offered starts don't shift
   // while someone is choosing.
   const [now] = useState(() => Date.now());
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  // Rescheduling: is there anything to move to besides the time it already has?
+  const nothingElse =
+    !!currentStart &&
+    !slots.some((s) =>
+      startChoices(s.start_time, s.end_time, tz, now).some((c) => !sameInstant(c.value, currentStart)),
+    );
 
   return (
     <div>
@@ -48,16 +58,21 @@ export function SessionTimePicker({
                 </p>
               ) : (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  {visible.map((c) => (
-                    <TimeChip
-                      key={c.value}
-                      on={slotId === s.id && start === c.value}
-                      onClick={() => onPick(s.id, c.value)}
-                    >
-                      {/* After midnight in the viewer's zone: say which day. */}
-                      {c.day !== firstDay ? `${c.day.slice(0, 3)} ${c.time}` : c.time}
-                    </TimeChip>
-                  ))}
+                  {visible.map((c) => {
+                    const isCurrent = sameInstant(c.value, currentStart);
+                    // After midnight in the viewer's zone: say which day.
+                    const label = c.day !== firstDay ? `${c.day.slice(0, 3)} ${c.time}` : c.time;
+                    return (
+                      <TimeChip
+                        key={c.value}
+                        on={slotId === s.id && start === c.value}
+                        disabled={isCurrent}
+                        onClick={() => onPick(s.id, c.value)}
+                      >
+                        {isCurrent ? `${label} · current` : label}
+                      </TimeChip>
+                    );
+                  })}
                   {!showAll && (
                     <button
                       type="button"
@@ -73,6 +88,9 @@ export function SessionTimePicker({
           );
         })}
       </div>
+      {nothingElse && (
+        <p className="mt-3 text-xs text-muted">No other start time is free for this mock right now.</p>
+      )}
       {start && (
         <p className="mt-3 text-sm text-foreground">
           {summaryLabel}:{" "}

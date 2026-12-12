@@ -1,6 +1,7 @@
 // Simple, email-safe HTML+text templates (inline styles). Loosely on-brand.
 
-const BRAND = "#0e7490";
+// Same blue as the app's primary buttons (white text on it passes AA contrast).
+const BRAND = "#1A6FD1";
 
 export type Email = { subject: string; html: string; text: string };
 

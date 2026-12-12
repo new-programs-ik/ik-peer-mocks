@@ -19,6 +19,7 @@ export async function loadSuggestionTiers(
       tiers: view.tiers,
       computedAt: view.computedAt,
       canRevealMore: view.canRevealMore,
+      invited: view.invited,
     };
   }
   if (view.state === "error") {

@@ -31,6 +31,7 @@ export function ReschedulePanel({
   proposedByMe,
   otherName,
   windows,
+  currentStart,
   bare = false,
 }: {
   sessionId: string;
@@ -40,6 +41,8 @@ export function ReschedulePanel({
   proposedByMe: boolean;
   otherName: string | null;
   windows: Window[];
+  // The mock's present start, so the picker can grey that time out.
+  currentStart: string;
   // Render without its own card (the session page groups it with Cancel).
   bare?: boolean;
 }) {
@@ -139,6 +142,7 @@ export function ReschedulePanel({
                   setSelectedStart(iso);
                 }}
                 summaryLabel="New session"
+                currentStart={currentStart}
               />
             </div>
           </div>

@@ -65,8 +65,10 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
         {open ? "Hide suggestions" : "View suggestions"}
       </Button>
 
-      {open && (
-        <div className="mt-3">
+      {/* Once loaded, the list stays mounted while hidden: each card remembers
+          whether you invited that person, and unmounting would forget it. */}
+      {(open || result) && (
+        <div className="mt-3" hidden={!open}>
           {loading && !result ? (
             <MatchesSkeleton />
           ) : !result ? null : !result.ok ? (
@@ -82,7 +84,7 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
                 {asOf(result.computedAt)}
               </p>
 
-              <MatchesResults matches={visible} requestId={requestId} />
+              <MatchesResults matches={visible} requestId={requestId} invited={result.invited} />
 
               {result.canRevealMore ? (
                 <div className="mt-4 flex justify-center">

@@ -22,4 +22,10 @@ for (const body of [cold.html, cold.text]) {
 }
 assert.ok(cold.html.includes("https://x.app/invitations"));
 
+// Buttons use the app's blue (the old teal went with the redesign).
+for (const body of [member.html, cold.html]) {
+  assert.ok(body.includes("background:#1A6FD1"), "button is IK blue");
+  assert.ok(!body.includes("#0e7490"), "no old teal left");
+}
+
 console.log("invite-email checks passed");

@@ -29,9 +29,34 @@ export type TiersView =
       source: string;
       computedAt: string;
       canRevealMore: boolean;
+      // People already invited to this request who haven't answered yet:
+      // invitee learner id -> invitation id.
+      invited: Record<string, string>;
     }
   | { state: "not_found" }
   | { state: "error"; message: string };
+
+// The owner's own unanswered invitations for this request, read LIVE under the
+// owner's session (RLS lets a learner see invitations they sent). The cards use
+// it to say "Invited" and offer Withdraw after a page reload. It can never fail
+// the suggestions: on any error it is simply empty.
+async function pendingInvites(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  requestId: string,
+): Promise<Record<string, string>> {
+  const { data, error } = await supabase
+    .from("invitation")
+    .select("id, invitee_learner_id")
+    .eq("request_id", requestId)
+    .eq("status", "pending")
+    .eq("origin", "requester_invite");
+  if (error || !data) return {};
+  const out: Record<string, string> = {};
+  for (const row of data as Array<{ id: string; invitee_learner_id: string | null }>) {
+    if (row.invitee_learner_id) out[row.invitee_learner_id] = row.id;
+  }
+  return out;
+}
 
 // Ensure tiers 0..(wantTiers-1) are computed for this request, computing+caching
 // any missing ones on demand. Ownership enforced via the user's session client.
@@ -128,6 +153,7 @@ export async function getSuggestionTiers(
       source: "ai",
       computedAt: genComputedAt ?? new Date().toISOString(),
       canRevealMore: false,
+      invited: {},
     };
   }
 
@@ -140,5 +166,6 @@ export async function getSuggestionTiers(
     source: tiers[0].source,
     computedAt: genComputedAt ?? (cache?.computed_at as string),
     canRevealMore,
+    invited: await pendingInvites(supabase, requestId),
   };
 }

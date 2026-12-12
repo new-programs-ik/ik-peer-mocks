@@ -244,6 +244,7 @@ export default async function SessionDetailPage({
                 proposedByMe={d.reschedule_proposed_by_me}
                 otherName={d.other_name}
                 windows={[d.current_slot, ...d.slots].filter((s): s is Slot => s !== null)}
+                currentStart={d.start_time}
               />
             </div>
           )}
@@ -266,6 +267,7 @@ export default async function SessionDetailPage({
                     proposedByMe={d.reschedule_proposed_by_me}
                     otherName={d.other_name}
                     windows={[d.current_slot, ...d.slots].filter((s): s is Slot => s !== null)}
+                    currentStart={d.start_time}
                   />
                 )}
                 <CancelSession sessionId={d.session_id} />

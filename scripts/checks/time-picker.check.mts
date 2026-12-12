@@ -116,4 +116,13 @@ assert.equal(a.dayOptions("Asia/Kolkata", now)[0].ymd, "2026-12-12"); // already
 assert.equal(a.startsBefore("2026-12-11", 21, LA, now), true); // 9 PM tonight has passed
 assert.equal(a.startsBefore("2026-12-12", 8, LA, now), false); // tomorrow morning has not
 
+// Reschedule: the mock's current start is recognised however the time is written
+// (the database says "+00:00", the picker says ".000Z"), so it can be greyed out.
+assert.equal(a.sameInstant("2026-12-16T07:00:00+00:00", "2026-12-16T07:00:00.000Z"), true);
+assert.equal(a.sameInstant("2026-12-16T12:30:00+05:30", "2026-12-16T07:00:00.000Z"), true);
+assert.equal(a.sameInstant("2026-12-16T07:30:00+00:00", "2026-12-16T07:00:00.000Z"), false);
+assert.equal(a.sameInstant("", "2026-12-16T07:00:00.000Z"), false);
+assert.equal(a.sameInstant(null, "2026-12-16T07:00:00.000Z"), false);
+assert.equal(a.sameInstant("not a time", "not a time"), false);
+
 console.log("time-picker checks passed");
