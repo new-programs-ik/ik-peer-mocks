@@ -16,7 +16,7 @@ import { HIRE_SIGNALS, SKILLS, rubricFor, type HireSignal, type SkillKey } from 
 // Plain words for the reasons the server can give.
 const FEEDBACK_REASONS: Record<string, string> = {
   blocked: BLOCKED_MESSAGE,
-  already_submitted: "You've already left feedback for this session.",
+  already_submitted: "You've already left a scorecard for this mock.",
   not_completed: "This mock isn't marked as finished yet. Try again in a few minutes.",
   invalid_rating: "Pick an overall rating from 1 to 5.",
   not_your_session: "This isn't your mock.",
@@ -74,7 +74,7 @@ export function FeedbackForm({
 }) {
   const router = useRouter();
   const skills = rubricFor(interviewTypes);
-  const peer = peerName ?? "your peer";
+  const peer = peerName ?? "your partner";
   const [rating, setRating] = useState<number>(0);
   const [skillRatings, setSkillRatings] = useState<Partial<Record<SkillKey, number>>>({});
   const [hire, setHire] = useState<HireSignal | null>(null);
@@ -113,7 +113,7 @@ export function FeedbackForm({
     else {
       // Nothing typed is cleared: the scorecard stays as it is for another try.
       setStatus("error");
-      setMsg(actionMessage(res, FEEDBACK_REASONS, "Couldn't save your feedback. Please try again."));
+      setMsg(actionMessage(res, FEEDBACK_REASONS, "Couldn't save your scorecard. Please try again."));
     }
   }
 

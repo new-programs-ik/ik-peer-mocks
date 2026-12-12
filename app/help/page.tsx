@@ -4,6 +4,8 @@ import { buttonClasses } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page";
 import { Wordmark } from "@/components/nav/app-shell";
 import { ThemeToggle } from "@/components/nav/theme-toggle";
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
+import { OpenLinkedAnswer } from "./open-linked-answer";
 
 // Public help page: how the product works for learners, plus a "Behind the
 // scenes" section on the AI helpers and safeguards (also used to explain the
@@ -19,6 +21,7 @@ const CONTENTS = [
   { id: "numbers", label: "Your numbers" },
   { id: "faq", label: "FAQ" },
   { id: "behind", label: "Behind the scenes" },
+  { id: "contact", label: "Contact" },
 ];
 
 const STEPS = [
@@ -30,16 +33,16 @@ const STEPS = [
   {
     n: "02",
     title: "Post a request — or browse",
-    body: "Say what you want to practise (the interview types follow your role, from coding and system design to product sense and agentic AI) and add 1–5 time windows. Or browse peers' open requests and raise a hand on one.",
+    body: "Say what you want to practice (the interview types follow your role, from coding and system design to product sense and agentic AI) and add 1–5 free times. Or browse peers' open requests and raise a hand on one.",
   },
   {
     n: "03",
     title: "Get matched",
-    body: "The app suggests your best-fit partners with a match score and a one-line reason. Invite the ones you like — they pick a 90-minute slot from your windows.",
+    body: "The app suggests your best-fit partners with a match score and a one-line reason. Invite the ones you like; they pick a 90-minute start inside one of your free times.",
   },
   {
     n: "04",
-    title: "Book and practise",
+    title: "Book and practice",
     body: "When a mock is confirmed you both get an email and a Google Calendar invite with a Meet link. Each mock is 90 minutes, so you can each take a turn as the interviewer.",
   },
   {
@@ -66,17 +69,20 @@ const LATE_CHANGES = [
   { what: "Each finished mock", points: "+2 (up to +20)" },
 ];
 
-const FAQ: { q: string; a: React.ReactNode }[] = [
+// `id` lets other screens link straight to one answer (/help#faq-requests).
+const FAQ: { q: string; a: React.ReactNode; id?: string }[] = [
   {
     q: "Which time zone are times shown in?",
-    a: "Always your own. The pilot covers India (IST) and the US (Pacific, Mountain, Arizona, Central and Eastern). Your partner sees the same session in their time zone, and the session page shows both.",
+    a: "Always your own. The pilot covers India (IST) and the US (Pacific, Mountain, Arizona, Central and Eastern). Your partner sees the same mock in their time zone, and the mock's page shows both.",
   },
   {
+    id: "faq-requests",
     q: "How many requests can I have open?",
     a: "Up to 3 at a time. Each request stays open for 7 days, or until its last free time ends if that is later, and can be booked by 1–3 different people (you choose). Once it expires it stops counting towards your 3. You can delete a request that was never booked; once it has had a booking, use “Close request” instead — no one new can book it, and mocks already booked stay booked.",
   },
   {
-    q: "What are the rules for time windows?",
+    id: "faq-free-times",
+    q: "What are the rules for free times?",
     a: "Add 1 to 5 free times, up to 7 days ahead. Pick a day, then morning, afternoon, evening or night, or choose another start and how long you are free (at least 90 minutes, because a mock is 90 minutes). A free time can run past midnight. Whoever books picks a 90-minute start inside it, on the half hour. One free time becomes one booking.",
   },
   {
@@ -84,6 +90,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: "In named mode, peers see your name, role and LinkedIn in suggestions and on Browse. In anonymous mode you appear as “IK Learner” with no LinkedIn until a mock is booked — then your partner sees your name. Switch any time in Settings.",
   },
   {
+    id: "faq-suggestions",
     q: "How do suggestions work?",
     a: "First, simple rules remove anyone who can't be matched (yourself, people outside your country if you said so, people who've left or can't be reached). The rest are scored on role and domain (the biggest factor), skills, seniority, target company, language and a small reliability bonus. The AI then re-ranks the top 12 and explains its top 5. Tap “Show next 5” to see up to 15. IK pilot partners in your request's role are shown first (up to 3 per batch).",
   },
@@ -92,8 +99,8 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: "Learners picked by the IK team as reliable, well-prepared practice partners for this pilot. They're shown first in suggestions for requests in their role, with a badge. Everyone else is still suggested as usual.",
   },
   {
-    q: "What if a partner wasn't useful to practise with?",
-    a: "After a completed mock, the session page asks privately whether your partner was useful. Your partner never sees your answer. You can say why, and choose not to be suggested to each other again. People several partners found not useful rank lower in suggestions and are reviewed by the IK team.",
+    q: "What if a partner wasn't useful to practice with?",
+    a: "After a completed mock, its page asks privately whether your partner was useful. Your partner never sees your answer. You can say why, and choose not to be suggested to each other again. People several partners found not useful rank lower in suggestions and are reviewed by the IK team.",
   },
   {
     q: "What's a cohort?",
@@ -108,16 +115,17 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
     a: "Yes, while it is still waiting for an answer. Withdraw an invitation from that person's card under “View suggestions” on My Requests, and a raised hand from the request's card on Browse. Doing it within 24 hours of the time involved counts against your reliability. Declining an invitation is final: you can't be invited to that request again or raise a hand on it, so the app asks you to confirm first.",
   },
   {
-    q: "Can I reschedule or cancel?",
-    a: "Yes, from the session page under “Change of plans?”. A new time needs your partner to confirm. Cancelling asks for a quick reason, which your partner sees. Doing either within 24 hours of the mock counts against your reliability. If your partner cancels, your request opens again so someone else can book that time; if you cancel a mock on your own request, the request doesn't reopen. Once a mock's time has passed these options go away and the page asks how it went.",
+    id: "faq-move-cancel",
+    q: "Can I move (reschedule) or cancel a mock?",
+    a: "Yes, from the mock's page under “Change of plans?”. A new time needs your partner to confirm. Cancelling asks for a quick reason, which your partner sees. Doing either within 24 hours of the mock counts against your reliability. If your partner cancels, your request opens again so someone else can book that time; if you cancel a mock on your own request, the request doesn't reopen. Once a mock's time has passed these options go away and the page asks how it went.",
   },
   {
     q: "What if my partner doesn't show up?",
-    a: "After the session time, the session page asks “How did this go?”. Report a no-show there. If you both report each other, it's treated as a dispute: neither of you is penalised, and an admin can review it.",
+    a: "After the mock's time, its page asks “How did this go?”. Report a no-show there (you'll be asked to confirm). If you both report each other, it's treated as a dispute: neither of you is penalised, and an admin can review it.",
   },
   {
-    q: "I didn't get the invite email or Meet link.",
-    a: "Check spam for mail from new-programs@interviewkickstart.com. The Meet link is always on the session page too; if it's missing, use “Create calendar invite” there.",
+    q: "I didn't get the invitation email or the Meet link.",
+    a: `Check spam for mail from ${SUPPORT_EMAIL}. The Meet link is always on the mock's page too; if it's missing, use “Create calendar invite” there.`,
   },
   {
     q: "Is anything I write checked?",
@@ -144,7 +152,7 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
 const AGENTS = [
   {
     name: "Profile summary",
-    what: "Reads a learner's profile and writes a one-line summary, their seniority and specialties, so partners can see who they're practising with.",
+    what: "Reads a learner's profile and writes a one-line summary, their seniority and specialties, so partners can see who they're practicing with.",
     guard: "Uses only what the learner entered; their own role choices always win.",
   },
   {
@@ -275,11 +283,12 @@ export default async function HelpPage() {
         </section>
 
         {/* 3 — FAQ */}
+        <OpenLinkedAnswer />
         <section id="faq" className="mt-16 scroll-mt-20">
           <SectionHead eyebrow="Questions" title="Frequently asked" />
           <div className="mt-6 divide-y divide-border border-y border-border">
             {FAQ.map((f) => (
-              <details key={f.q} className="group py-1">
+              <details key={f.q} id={f.id} className="group scroll-mt-20 py-1">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium text-foreground [&::-webkit-details-marker]:hidden">
                   {f.q}
                   <span
@@ -327,9 +336,22 @@ export default async function HelpPage() {
           </ul>
         </section>
 
+        {/* 5 — Contact */}
+        <section id="contact" className="mt-16 scroll-mt-20">
+          <SectionHead eyebrow="Contact" title="Still stuck?" />
+          <p className="mt-2 max-w-2xl text-muted">
+            Email{" "}
+            <a href={SUPPORT_MAILTO} className="font-semibold text-primary hover:underline">
+              {SUPPORT_EMAIL}
+            </a>{" "}
+            and the IK programs team will help. Say what you were trying to do; if a page showed an error, include
+            the reference code printed on it.
+          </p>
+        </section>
+
         {/* Next step */}
         <section className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t-2 border-foreground pt-6">
-          <p className="font-display text-xl font-semibold text-foreground">Ready for a rep?</p>
+          <p className="font-display text-xl font-semibold text-foreground">Ready for your next mock?</p>
           {user ? (
             <div className="flex flex-wrap gap-3">
               <Link href="/request/new" className={buttonClasses("primary", "md")}>

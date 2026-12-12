@@ -163,3 +163,66 @@ and My Mocks, wording and naming are batch 3. Motion is batch 4.
 - Type check, lint, all rule checks, production build.
 - A temporary local page: each confirm step (question, failed call, way out),
   the Browse card states, the edit form with a started time and an expiry.
+
+---
+
+## Batch 3: one name per thing, and clearer status (built 2026-12-13)
+
+### What was wrong
+
+- The same thing had several names. Counted in learner-facing text: "session"
+  46 times against "mock" 102; "window", "slot" and "availability" against
+  "free time"; "hand-raise" against "raised hand"; "requester" for the person
+  who posted a request; "feedback" and "scorecard" for the same form; "your
+  peer" and "your partner" for the person in a booked mock; UK "practise" in
+  three places against US "practice" everywhere else.
+- A partner's proposed new time for a booked mock was shown only on that
+  mock's own page. Nothing on Home, My Mocks or the badge said an answer was
+  waiting.
+- My Mocks always opened on Invitations, even when that tab was empty and the
+  thing needing attention was on another tab. The mock page's back link always
+  led to Upcoming, also from a finished or cancelled mock.
+- The big number on a suggestion card had no label, and neither had the
+  reliability pill. Nothing in the app said who to contact for help.
+- After saving the profile, Home gave no sign that it had been saved.
+
+### The words (learner-facing text; routes and code names are unchanged)
+
+| Thing | Name | Retired |
+| --- | --- | --- |
+| The booked 90-minute meeting | mock (long form: mock interview) | session |
+| A stretch of time offered on a request | free time | window, time window, slot, availability |
+| Volunteering for someone's request | raise a hand / raised hand | hand-raise |
+| The person who posted a request | their name, or "the person who posted it" | requester |
+| The person in a booked or finished mock | partner | peer (peer stays for other learners in general) |
+| The form filled in after a mock, and what it produces | scorecard | feedback (stays as an ordinary word for the written notes) |
+| Asking someone to a request | invitation (noun), invite (verb) | invite as a noun |
+| Moving a booked mock | propose a new time / new time | reschedule (kept once in Help as a search word) |
+| Spelling | practice (US) | practise |
+
+"Calendar invite" and "invite classmates" are different things and keep their
+names. "Rep" stays as the training metaphor in a few headings; the sentence
+under each says "mock".
+
+### What changed
+
+| Area | Change |
+| --- | --- |
+| Words | The table above, applied to the app, the emails, the calendar event text, Help and the Code of Conduct (wording only). `scripts/checks/wording.check.mts` scans learner-facing text for the retired words. |
+| New time proposed | `lib/mock-proposals.ts` reads the viewer's own mocks with a pending proposal. My Mocks shows it on the mock's row ("… proposed a new time", or "You proposed … waiting"), Home lists "New times to answer", and the My Mocks badge counts the ones waiting for the viewer. |
+| My Mocks | `lib/mocks-tabs.ts`: with no tab in the link, it opens on the first tab where something is waiting (invitations, then things to answer on Upcoming, then scorecards owed), else where the mocks are. The mock page's back link goes to the tab that mock is on. |
+| Suggestions | The score is labelled "Match" and "/100"; the reliability pill says "Reliability". |
+| Help | Short "how this works" links (new tab) where a rule decides something: reliability, suggestions, free times, the limit of three. FAQ items can be linked to. |
+| Support | `lib/support.ts` holds the contact address. It is on Help ("Still stuck?"), the error page and the suspended-account notice. |
+| Profile | Home confirms "Your profile has been saved." |
+
+### Not in this batch
+
+No rule, route, database or email-sending change. Motion is batch 4.
+
+### How it is checked
+
+- Rule checks: `wording` (retired words), `mocks-tabs` (default tab, back
+  link), `mock-proposals` (who has to answer).
+- Type check, lint, all rule checks, production build.
+- A temporary local page for the new rows, labels and links.

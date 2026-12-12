@@ -10,6 +10,7 @@ import { RequestsList } from "./requests-list";
 import { RequestsSkeleton } from "./requests-skeleton";
 import { OPEN_REQUEST_CAP as OPEN_CAP, placesUsed } from "@/lib/request-life";
 import { serverClock } from "@/lib/training-stats";
+import { HelpLink } from "@/components/ui/help-link";
 
 export default async function RequestsPage({
   searchParams,
@@ -70,7 +71,8 @@ export default async function RequestsPage({
         <Card className="mt-4 border-warning/30 bg-conf-fair-soft">
           <p className="text-sm text-conf-fair">
             You have {OPEN_CAP} open requests, the maximum. Close or delete one, or wait for one to
-            be booked or to expire, before posting another.
+            be booked or to expire, before posting another.{" "}
+            <HelpLink to="faq-requests">How requests work</HelpLink>
           </p>
         </Card>
       )}

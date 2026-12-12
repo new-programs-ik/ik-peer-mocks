@@ -59,7 +59,7 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
     return {
       ok: false,
       field: "timezone",
-      message: "Please choose a timezone that matches your country.",
+      message: "Please choose a time zone that matches your country.",
     };
   }
 

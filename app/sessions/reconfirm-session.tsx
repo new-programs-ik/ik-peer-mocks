@@ -27,8 +27,8 @@ const REASONS: Record<string, string> = {
   request_full: "This request just filled up.",
   slot_in_past: "That time has already passed.",
   time_conflict: "That time is no longer available.",
-  not_reconfirmable: "This session no longer needs reconfirming.",
-  not_your_session: "This isn't your session.",
+  not_reconfirmable: "This mock no longer needs reconfirming.",
+  not_your_session: "This isn't your mock.",
 };
 
 export function ReconfirmList({ items, tz }: { items: ReconfirmItem[]; tz: string }) {
@@ -89,12 +89,12 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
   return (
     <Card className="border-conf-fair-soft">
       <h3 className="text-base font-semibold text-foreground">
-        Reconfirm with {item.other_name ?? "your peer"}
+        Reconfirm with {item.other_name ?? "your partner"}
       </h3>
       {item.topic && <p className="mt-1 text-sm font-medium text-foreground">{item.topic}</p>}
       <p className="mt-1 text-xs text-subtle">
-        Was: {formatRange(item.original_start, item.original_end, tz)} — the requester changed the
-        times.
+        Was: {formatRange(item.original_start, item.original_end, tz)}. The times on the request
+        have changed since.
       </p>
 
       <div className="mt-4">
@@ -125,7 +125,7 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
         <div className="mt-4">
           <ConfirmInline
             title="Decline and cancel this mock?"
-            body={`Your mock with ${item.other_name ?? "your peer"} will be cancelled. This can't be undone. It doesn't count against your reliability.`}
+            body={`Your mock with ${item.other_name ?? "your partner"} will be cancelled. This can't be undone. It doesn't count against your reliability.`}
             confirmLabel="Decline and cancel"
             busyLabel="Cancelling…"
             cancelLabel="Go back"

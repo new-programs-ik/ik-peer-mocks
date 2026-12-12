@@ -18,6 +18,8 @@ import { RetryCalendar } from "../retry-calendar";
 import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
 import { ReschedulePanel } from "../reschedule";
 import { isUuid } from "@/lib/cohorts";
+import { tabForMockStatus } from "@/lib/mocks-tabs";
+import { HelpLink } from "@/components/ui/help-link";
 import { OutcomeReporter } from "../outcome-reporter";
 import { FeedbackForm } from "../feedback-form";
 import { ReceivedFeedbackCard, type ReceivedFeedback, type ReceivedScorecard } from "../received-feedback";
@@ -137,7 +139,7 @@ export default async function SessionDetailPage({
   return (
     <main className="animate-page mx-auto w-full max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
       <Link
-        href="/mocks?tab=upcoming"
+        href={`/mocks?tab=${tabForMockStatus(d?.status)}`}
         className="inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
       >
         <svg viewBox="0 0 20 20" fill="currentColor" className="h-4 w-4" aria-hidden="true">
@@ -152,9 +154,9 @@ export default async function SessionDetailPage({
 
       {!d ? (
         <Card className="mt-6 text-center">
-          <h1 className="text-base font-semibold text-foreground">Session not found</h1>
+          <h1 className="text-base font-semibold text-foreground">Mock not found</h1>
           <p className="mt-2 text-sm text-muted">
-            This session doesn&apos;t exist, or you&apos;re not a participant.
+            This mock doesn&apos;t exist, or you&apos;re not one of the two people in it.
           </p>
         </Card>
       ) : (
@@ -166,7 +168,7 @@ export default async function SessionDetailPage({
               title={d.topic ?? "Mock interview"}
               sub={
                 <>
-                  with <span className="font-semibold text-on-hero">{d.other_name ?? "your peer"}</span> ·{" "}
+                  with <span className="font-semibold text-on-hero">{d.other_name ?? "your partner"}</span> ·{" "}
                   {formatRange(d.start_time, d.end_time, d.viewer_timezone || "UTC")}
                 </>
               }
@@ -202,7 +204,7 @@ export default async function SessionDetailPage({
               <div className="min-w-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Your partner</p>
                 <h2 className="mt-0.5 font-display text-xl font-semibold text-foreground">
-                  {d.other_name ?? "your peer"}
+                  {d.other_name ?? "Your partner"}
                 </h2>
                 {d.other_summary && <p className="mt-1 text-sm text-muted">{d.other_summary}</p>}
               </div>
@@ -216,7 +218,7 @@ export default async function SessionDetailPage({
                 </dd>
                 {d.other_timezone && d.other_timezone !== d.viewer_timezone && (
                   <dd className="text-xs text-subtle">
-                    {d.other_name ?? "Their"}&apos;s timezone: {friendlyTz(d.other_timezone)}
+                    {d.other_name ?? "Your partner"}&apos;s time zone: {friendlyTz(d.other_timezone)}
                   </dd>
                 )}
               </div>
@@ -244,7 +246,7 @@ export default async function SessionDetailPage({
           {d.status === "scheduled" && !ended && !d.meet_link && (
             <Card className="mt-4">
               <p className="text-sm text-muted">
-                Calendar invite pending — the Meet link hasn&apos;t been generated yet.
+                The calendar invite isn&apos;t ready yet, so there is no Meet link so far.
               </p>
               <div className="mt-3">
                 <RetryCalendar sessionId={d.session_id} />
@@ -275,7 +277,8 @@ export default async function SessionDetailPage({
             <Card className="mt-4">
               <p className="font-display text-lg font-semibold text-foreground">Change of plans?</p>
               <p className="mt-0.5 text-xs text-subtle">
-                Doing either within 24 hours of the session counts against your reliability.
+                Doing either within 24 hours of the mock counts against your reliability.{" "}
+                <HelpLink to="numbers">How reliability works</HelpLink>
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-3">
                 {d.reschedule_status !== "proposed" && (
@@ -318,7 +321,7 @@ export default async function SessionDetailPage({
           {d.status === "cancelled" && (
             <Card className="mt-4">
               <p className="text-sm text-muted">
-                {d.cancelled_by_me ? "You cancelled this session." : `${d.other_name ?? "Your peer"} cancelled this session.`}
+                {d.cancelled_by_me ? "You cancelled this mock." : `${d.other_name ?? "Your partner"} cancelled this mock.`}
                 {d.cancel_reason ? ` Reason: “${d.cancel_reason}”` : ""}
               </p>
             </Card>
@@ -332,7 +335,7 @@ export default async function SessionDetailPage({
                   <Card>
                     <p className="text-sm text-muted">
                       {d.status === "no_show" && d.no_show_is_other
-                        ? `${d.other_name ?? "Your peer"} was marked as a no-show.`
+                        ? `${d.other_name ?? "Your partner"} was marked as a no-show.`
                         : d.status === "no_show" && d.no_show_is_me
                           ? "You were marked as a no-show."
                           : d.outcome_disputed
@@ -369,8 +372,8 @@ export default async function SessionDetailPage({
           {fb && !fb.can_leave && fb.i_left_feedback && (
             <Card className="mt-4">
               <p className="text-sm text-muted">
-                You left feedback for {d.other_name ?? "your peer"}. Thanks — they can read it on this
-                session&apos;s page.
+                You left a scorecard for {d.other_name ?? "your partner"}. Thanks! They can read it on
+                this mock&apos;s page.
               </p>
             </Card>
           )}

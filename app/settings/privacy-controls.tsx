@@ -51,7 +51,7 @@ export function PrivacyControls({ currentMode }: { currentMode: string }) {
           Code of Conduct
         </Link>
         . Anonymous means your name is hidden while peers browse; it&apos;s revealed to a partner
-        once a session is booked.
+        once a mock is booked.
       </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">

@@ -40,7 +40,7 @@ export function invitationReceived(p: {
   if (p.neverJoined) {
     const subject = `${p.inviterName} invited you to a mock interview on IK Peer Mocks`;
     const what =
-      "IK Peer Mocks is Interview Kickstart's tool for learners and alumni to practise interviews with each other: 90-minute mock sessions over Google Meet. It is in a pilot, and you already have a profile there, created from your IK onboarding details.";
+      "IK Peer Mocks is Interview Kickstart's tool for learners and alumni to practice interviews with each other: 90-minute mock interviews over Google Meet. It is in a pilot, and you already have a profile there, created from your IK onboarding details.";
     const how = "To see the invitation, sign in with this email address and pick a time that suits you.";
     const out =
       "Not interested? You can ignore this email. If you would rather not get invitations like this, reply to this email and we will take you off the list.";
@@ -89,13 +89,13 @@ export function invitationAccepted(p: {
     `<p>Good news —</p>
      <p><strong>${esc(p.partnerName)}</strong> confirmed your mock interview${esc(topicLine)}.</p>
      <p style="margin:8px 0;"><strong>When:</strong> ${esc(p.timeText)}</p>
-     ${button(`${p.appUrl}/sessions`, "View your sessions")}`,
+     ${button(`${p.appUrl}/sessions`, "View your mocks")}`,
   );
   const text = `${p.partnerName} confirmed your mock interview${topicLine}.
 
 When: ${p.timeText}
 
-View your sessions:
+View your mocks:
 ${p.appUrl}/sessions`;
   return { subject, html, text };
 }
@@ -123,14 +123,14 @@ ${p.appUrl}/invitations`;
 }
 
 export function handraiseDeclined(p: { topic: string | null; appUrl: string }): Email {
-  const subject = `Your hand-raise wasn't booked this time`;
+  const subject = `Your raised hand wasn't booked this time`;
   const topicLine = p.topic ? ` (“${p.topic}”)` : "";
   const html = layout(
     `<p>Hi,</p>
-     <p>The requester didn't book your hand-raise${esc(topicLine)} this time. You can browse other open requests and raise a hand elsewhere.</p>
+     <p>The person who posted the request didn't book your raised hand${esc(topicLine)} this time. You can browse other open requests and raise a hand elsewhere.</p>
      ${button(`${p.appUrl}/board`, "Browse open requests")}`,
   );
-  const text = `The requester didn't book your hand-raise${topicLine} this time. Browse other open requests:
+  const text = `The person who posted the request didn't book your raised hand${topicLine} this time. Browse other open requests:
 ${p.appUrl}/board`;
   return { subject, html, text };
 }
@@ -147,12 +147,12 @@ export function requestUpdated(p: {
     const html = layout(
       `<p>Hi,</p>
        <p><strong>${esc(p.requesterName)}</strong> changed the times for the mock-interview request${esc(topicLine)}.</p>
-       <p>If you had a confirmed session, it now needs to be <strong>reconfirmed</strong> — open the app to pick one of the new times (or decline). If you had a pending invitation, it was withdrawn pending the new times.</p>
-       ${button(`${p.appUrl}/sessions`, "Reconfirm your session")}`,
+       <p>If you had a mock booked, it now needs to be <strong>reconfirmed</strong>: open the app to pick one of the new times, or decline. If you had an invitation waiting, it was withdrawn.</p>
+       ${button(`${p.appUrl}/sessions`, "Reconfirm your mock")}`,
     );
     const text = `${p.requesterName} changed the times for the mock-interview request${topicLine}.
 
-If you had a confirmed session, it now needs to be reconfirmed — pick one of the new times (or decline). If you had a pending invitation, it was withdrawn pending the new times.
+If you had a mock booked, it now needs to be reconfirmed: pick one of the new times, or decline. If you had an invitation waiting, it was withdrawn.
 
 Reconfirm here:
 ${p.appUrl}/sessions`;
@@ -185,12 +185,12 @@ export function rescheduleProposed(p: {
     `<p>Hi,</p>
      <p><strong>${esc(p.proposerName)}</strong> proposed a new time for your mock interview${esc(topicLine)}:</p>
      <p style="margin:8px 0;"><strong>Proposed:</strong> ${esc(p.timeText)}</p>
-     <p>Your session stays at the current time until you confirm. Open the session to confirm or reject.</p>
+     <p>Your mock stays at its current time until you confirm. Open the mock to confirm the new time or keep the current one.</p>
      ${button(`${p.appUrl}/sessions/${p.sessionId}`, "Review the new time")}`,
   );
   const text = `${p.proposerName} proposed a new time for your mock interview${topicLine}: ${p.timeText}.
 
-Your session stays at the current time until you confirm. Confirm or reject:
+Your mock stays at its current time until you confirm. Confirm the new time or keep the current one:
 ${p.appUrl}/sessions/${p.sessionId}`;
   return { subject, html, text };
 }
@@ -201,16 +201,16 @@ export function rescheduleConfirmed(p: {
   appUrl: string;
   sessionId: string;
 }): Email {
-  const subject = `Your mock interview was rescheduled`;
+  const subject = `Your mock interview has a new time`;
   const topicLine = p.topic ? ` (“${p.topic}”)` : "";
   const html = layout(
     `<p>Hi,</p>
-     <p>Your mock interview${esc(topicLine)} was rescheduled to:</p>
+     <p>Your mock interview${esc(topicLine)} has moved to:</p>
      <p style="margin:8px 0;"><strong>${esc(p.timeText)}</strong></p>
      <p>The calendar invite has been updated.</p>
-     ${button(`${p.appUrl}/sessions/${p.sessionId}`, "View your session")}`,
+     ${button(`${p.appUrl}/sessions/${p.sessionId}`, "View your mock")}`,
   );
-  const text = `Your mock interview${topicLine} was rescheduled to: ${p.timeText}. The calendar invite was updated.
+  const text = `Your mock interview${topicLine} has moved to: ${p.timeText}. The calendar invite was updated.
 
 ${p.appUrl}/sessions/${p.sessionId}`;
   return { subject, html, text };
@@ -224,19 +224,19 @@ export function feedbackReceived(p: {
   appUrl: string;
   sessionId: string;
 }): Email {
-  const subject = `You received feedback from your mock interview`;
+  const subject = `You received a scorecard from your mock interview`;
   const topicLine = p.topic ? ` (“${p.topic}”)` : "";
   const stars = "★".repeat(p.rating) + "☆".repeat(5 - p.rating);
   // Preserve the reviewer's / polished line breaks in HTML.
   const bodyHtml = esc(p.body).replace(/\n/g, "<br/>");
   const html = layout(
     `<p>Hi,</p>
-     <p><strong>${esc(p.reviewerName)}</strong> left you feedback from your mock interview${esc(topicLine)}.</p>
+     <p><strong>${esc(p.reviewerName)}</strong> left you a scorecard from your mock interview${esc(topicLine)}.</p>
      <p style="margin:8px 0;"><strong>Rating:</strong> ${stars} (${p.rating}/5)</p>
      <p style="margin:12px 0;white-space:pre-line;">${bodyHtml}</p>
-     ${button(`${p.appUrl}/sessions/${p.sessionId}`, "View feedback")}`,
+     ${button(`${p.appUrl}/sessions/${p.sessionId}`, "View scorecard")}`,
   );
-  const text = `${p.reviewerName} left you feedback from your mock interview${topicLine}.
+  const text = `${p.reviewerName} left you a scorecard from your mock interview${topicLine}.
 
 Rating: ${p.rating}/5
 
@@ -253,27 +253,27 @@ export function sessionCancelled(p: {
   timeText: string;
   reason: string;
   appUrl: string;
-  // Closing line. Omitted (undefined) → the generic "slot freed" line (admin /
+  // Closing line. Omitted (undefined) → the generic "free time is open again" line (admin /
   // leave-the-platform callers); null → no closing line; string → that line.
   note?: string | null;
 }): Email {
   const subject = `Your mock interview was cancelled`;
   const topicLine = p.topic ? ` (“${p.topic}”)` : "";
-  const note = p.note === undefined ? "The time slot has been freed, so it can be booked again." : p.note;
+  const note = p.note === undefined ? "That free time is open again, so someone else can book it." : p.note;
   const html = layout(
     `<p>Heads up —</p>
      <p><strong>${esc(p.cancellerName)}</strong> cancelled your mock interview${esc(topicLine)}.</p>
      <p style="margin:8px 0;"><strong>Original time:</strong> ${esc(p.timeText)}</p>
      <p style="margin:8px 0;"><strong>Reason:</strong> ${esc(p.reason)}</p>
      ${note ? `<p>${esc(note)}</p>` : ""}
-     ${button(`${p.appUrl}/sessions`, "View your sessions")}`,
+     ${button(`${p.appUrl}/sessions`, "View your mocks")}`,
   );
   const text = `${p.cancellerName} cancelled your mock interview${topicLine}.
 
 Original time: ${p.timeText}
 Reason: ${p.reason}
 ${note ? `\n${note}\n` : ""}
-View your sessions:
+View your mocks:
 ${p.appUrl}/sessions`;
   return { subject, html, text };
 }
@@ -282,7 +282,7 @@ ${p.appUrl}/sessions`;
 // content, so nothing to moderate). Different footer: the recipient may not use
 // the app yet.
 export function cohortInvite(p: { inviterName: string; cohortName: string; joinUrl: string }): Email {
-  const subject = `${p.inviterName} invited you to practise mock interviews`;
+  const subject = `${p.inviterName} invited you to practice mock interviews`;
   const html = layout(
     `<p>Hi,</p>
      <p><strong>${esc(p.inviterName)}</strong> invited you to join <strong>${esc(p.cohortName)}</strong> on IK Peer Mocks — 90-minute mock interviews with Interview Kickstart peers, matched to your role and time zone.</p>

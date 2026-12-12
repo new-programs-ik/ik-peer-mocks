@@ -15,14 +15,14 @@ import { formatRange, sessionEndIso } from "../request/availability";
 type Window = { id: string; start_time: string; end_time: string };
 
 const REASONS: Record<string, string> = {
-  slot_unavailable: "That window is no longer available.",
+  slot_unavailable: "That free time is no longer available.",
   slot_in_past: "That time has already passed.",
-  invalid_start: "That start doesn't fit a 90-minute session.",
-  time_conflict: "That time overlaps another scheduled session.",
-  already_proposed: "A reschedule is already proposed.",
-  must_be_other_party: "The other participant needs to confirm it.",
-  no_proposal: "There's no active proposal.",
-  not_reschedulable: "This session can't be rescheduled.",
+  invalid_start: "That start doesn't fit a 90-minute mock.",
+  time_conflict: "That time overlaps another mock one of you has booked.",
+  already_proposed: "A new time is already proposed.",
+  must_be_other_party: "Your partner has to answer this one.",
+  no_proposal: "There's no new time waiting for an answer any more.",
+  not_reschedulable: "This mock can't be moved to a new time.",
 };
 
 export function ReschedulePanel({
@@ -45,7 +45,7 @@ export function ReschedulePanel({
   windows: Window[];
   // The mock's present start, so the picker can grey that time out.
   currentStart: string;
-  // Render without its own card (the session page groups it with Cancel).
+  // Render without its own card (the mock page groups it with Cancel).
   bare?: boolean;
 }) {
   const router = useRouter();
@@ -90,15 +90,22 @@ export function ReschedulePanel({
   if (rescheduleStatus === "proposed" && proposedStart) {
     return (
       <Card className="border-conf-fair-soft">
-        <p className="text-sm font-medium text-foreground">Reschedule proposed</p>
+        <p className="text-sm font-medium text-foreground">
+          {proposedByMe ? "You proposed a new time" : `${otherName ?? "Your partner"} proposed a new time`}
+        </p>
         <p className="mt-1 text-sm text-muted">
           New time: {formatRange(proposedStart, sessionEndIso(proposedStart), tz)}
+        </p>
+        <p className="mt-1 text-xs text-subtle">
+          {proposedByMe
+            ? "Until it is confirmed, the mock stays at its current time."
+            : "The mock stays at its current time until you confirm it."}
         </p>
         {status === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}
         {proposedByMe ? (
           <div className="mt-3 flex items-center gap-3">
             <span className="text-sm text-muted">
-              Waiting for {otherName ?? "the other person"} to confirm.
+              Waiting for {otherName ?? "your partner"} to confirm.
             </span>
             <Button variant="subtle" size="sm" onClick={onReject} disabled={status === "working"}>
               Withdraw
@@ -110,7 +117,7 @@ export function ReschedulePanel({
               {status === "working" ? "Working…" : "Confirm new time"}
             </Button>
             <Button variant="subtle" size="sm" onClick={onReject} disabled={status === "working"}>
-              Reject
+              Keep current time
             </Button>
           </div>
         )}
@@ -126,8 +133,8 @@ export function ReschedulePanel({
         <>
           <p className="text-sm font-medium text-foreground">Propose a new time</p>
           <p className="mt-1 text-xs text-muted">
-            The other person must confirm — the session stays at its current time until then.
-            Proposing within 24 hours of the session counts against your reliability.
+            Your partner has to confirm it; until then the mock stays at its current time.
+            Proposing within 24 hours of the mock counts against your reliability.
           </p>
 
           <div className="mt-3">
@@ -144,7 +151,7 @@ export function ReschedulePanel({
                   setSelected(id);
                   setSelectedStart(iso);
                 }}
-                summaryLabel="New session"
+                summaryLabel="New time"
                 currentStart={currentStart}
               />
             </div>
@@ -162,7 +169,7 @@ export function ReschedulePanel({
               {status === "working" ? "Proposing…" : "Propose"}
             </Button>
             <Button variant="subtle" size="sm" onClick={() => setOpen(false)} disabled={status === "working"}>
-              Cancel
+              Keep current time
             </Button>
           </div>
         </>

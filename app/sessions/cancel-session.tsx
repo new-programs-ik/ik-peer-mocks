@@ -9,12 +9,13 @@ import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { tryAction, actionMessage } from "@/lib/safe-action";
 import { InlineMessage } from "@/components/ui/inline-message";
+import { HelpLink } from "@/components/ui/help-link";
 import { RequiredMark } from "@/components/ui/field";
 
 const REASONS: Record<string, string> = {
   reason_required: "Please add a short reason.",
-  not_cancellable: "This session was just cancelled.",
-  not_your_session: "This isn't your session.",
+  not_cancellable: "This mock was just cancelled.",
+  not_your_session: "This isn't your mock.",
   no_learner: "Please sign in again.",
   blocked: BLOCKED_MESSAGE,
 };
@@ -58,17 +59,17 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
         onClick={() => setOpen(true)}
         className="text-sm text-danger transition-opacity hover:opacity-80"
       >
-        Cancel session
+        Cancel mock
       </button>
     );
   }
 
   return (
     <div className="w-full rounded-md border border-border bg-surface-muted p-3">
-      <p className="text-sm font-medium text-foreground">Cancel this session?</p>
+      <p className="text-sm font-medium text-foreground">Cancel this mock?</p>
       <p className="mt-1 text-xs text-muted">
-        Cancelling within 24 hours of the session counts against your reliability. The other person
-        will see your reason.
+        Cancelling within 24 hours of the mock counts against your reliability. Your partner will
+        see your reason. <HelpLink to="numbers">How reliability works</HelpLink>
       </p>
       <p className="mt-3 text-xs font-medium text-subtle">
         Reason<RequiredMark />
@@ -132,7 +133,7 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
           }}
           disabled={status === "working"}
         >
-          Keep session
+          Keep mock
         </Button>
       </div>
     </div>

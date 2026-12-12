@@ -46,10 +46,10 @@ export default async function RootLayout({
   if (user) {
     // Same server-side admin check as Step 1 (own-row is_admin) — resolved before
     // the shell renders, so the Admin item never flickers for non-admins.
-    const { data: learners } = await supabase.from("learner").select("full_name, is_admin").limit(1);
+    const { data: learners } = await supabase.from("learner").select("id, full_name, is_admin").limit(1);
     userName = (learners?.[0]?.full_name as string | null) ?? null;
     isAdmin = learners?.[0]?.is_admin === true;
-    counts = await getNavCounts(supabase);
+    counts = await getNavCounts(supabase, (learners?.[0]?.id as string | undefined) ?? null);
   }
 
   return (

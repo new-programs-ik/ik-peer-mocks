@@ -62,22 +62,22 @@ export default function CodeOfConductPage() {
           </p>
         </Section>
 
-        <Section title="How sessions work">
+        <Section title="How mocks work">
           <p>
-            A session is designed as 90 minutes — roughly 45 minutes each way, so you each
-            interview the other. You post availability windows; a partner picks a start time, and
-            the session is booked. We create a calendar event with a Google Meet link and email
-            both of you. You can reschedule or cancel from the app.
+            A mock is designed as 90 minutes — roughly 45 minutes each way, so you each
+            interview the other. You post your free times; a partner picks a start time, and
+            the mock is booked. We create a calendar event with a Google Meet link and email
+            both of you. You can propose a new time or cancel from the app.
           </p>
         </Section>
 
         <Section title="How we expect you to behave">
           <ul className="list-disc space-y-1.5 pl-5">
             <li>Be respectful and professional at all times.</li>
-            <li>Show up to sessions you confirm.</li>
+            <li>Show up to the mocks you confirm.</li>
             <li>
-              Cancel or reschedule in good time. We expect at least <strong>24 hours&apos;</strong>{" "}
-              notice; cancelling, withdrawing, or rescheduling late — or not showing up — lowers
+              Cancel or move a mock in good time. We expect at least <strong>24 hours&apos;</strong>{" "}
+              notice; cancelling, withdrawing, or moving a mock late — or not showing up — lowers
               your reliability score.
             </li>
             <li>
@@ -97,17 +97,17 @@ export default function CodeOfConductPage() {
 
         <Section title="Reliability score">
           <p>
-            Your reliability score reflects how dependable you are as a partner. Completed sessions
-            help it; no-shows, late cancellations, late withdrawals, and late reschedules lower it.
+            Your reliability score reflects how dependable you are as a partner. Completed mocks
+            help it; no-shows, late cancellations, late withdrawals, and late time changes lower it.
             The score (and a simple tier such as Excellent / Good / Mixed / Low, or “New” if you
             have no history yet) is shown to peers as part of matching. Newcomers start neutral and
             are never penalized just for being new.
           </p>
         </Section>
 
-        <Section title="Feedback">
+        <Section title="Scorecards">
           <p>
-            After a completed session you can leave your partner a rating and written feedback. An
+            After a completed mock you can leave your partner a scorecard: ratings and written feedback. An
             AI assistant polishes your written notes into a clear, constructive version. Your
             partner sees both the polished version and exactly what you wrote, plus your rating.
             Inappropriate content is screened and blocked before it is saved or shown.
@@ -124,7 +124,7 @@ export default function CodeOfConductPage() {
             <li>
               <strong>Participate anonymously</strong> — you&apos;re still matchable and can do
               mocks, but while people are browsing you appear as a generic label (“IK Learner”)
-              with your name hidden. Once a session is booked, your real name and email are shared
+              with your name hidden. Once a mock is booked, your real name and email are shared
               with that one partner so you can meet (the calendar invite shows real names). This
               option requires accepting this Code of Conduct.
             </li>
@@ -136,18 +136,18 @@ export default function CodeOfConductPage() {
         </Section>
 
         <Section title="Your rights & deleting your data">
-          <p>You can change your mode or delete your data at any time in Settings. Deletion is instant. First, any upcoming confirmed sessions are cancelled and your partners are notified. Then you choose one of:</p>
+          <p>You can change your mode or delete your data at any time in Settings. Deletion is instant. First, any mocks you have booked are cancelled and your partners are notified. Then you choose one of:</p>
           <ul className="list-disc space-y-1.5 pl-5">
             <li>
               <strong>Anonymize &amp; leave</strong> — your identity (name, email, profile text) is
               erased and you&apos;re removed from matching, but a blank placeholder (“Former
-              member”) remains so your past partners&apos; session and feedback records stay
+              member”) remains so your past partners&apos; mock and scorecard records stay
               intact.
             </li>
             <li>
               <strong>Full erase</strong> — additionally deletes your personal profile and
               reliability data and scrubs your requests. Where data is shared with another person
-              (a session you both attended), your side is anonymized rather than deleted so we
+              (a mock you both attended), your side is anonymized rather than deleted so we
               don&apos;t destroy the other person&apos;s record.
             </li>
           </ul>

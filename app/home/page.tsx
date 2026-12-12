@@ -24,9 +24,9 @@ import {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ joined?: string }>;
+  searchParams: Promise<{ joined?: string; updated?: string }>;
 }) {
-  const { joined } = await searchParams;
+  const { joined, updated } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -83,6 +83,16 @@ export default async function HomePage({
       <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
         {greeting}
       </h1>
+
+      {/* Arriving from the profile form: say that the save went through. */}
+      {updated === "1" && (
+        <p
+          role="status"
+          className="mt-4 rounded-md border border-conf-high-soft bg-conf-high-soft px-4 py-3 text-sm text-conf-high"
+        >
+          Your profile has been saved.
+        </p>
+      )}
 
       {myCohort && (
         <div className="mt-3">

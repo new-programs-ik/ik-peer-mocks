@@ -147,7 +147,7 @@ export default function OnboardingForm({
     if (!(PILOT_COUNTRIES as readonly string[]).includes(form.country)) {
       errs.country = "Please choose your country.";
     } else if (!isTimezoneConsistent(form.country, form.timezone)) {
-      errs.timezone = "Please choose a timezone that matches your country.";
+      errs.timezone = "Please choose a time zone that matches your country.";
     }
     if (!normalizeLinkedIn(form.linkedin_url).ok) {
       errs.linkedin_url = "Please add your LinkedIn profile URL to continue.";
@@ -254,7 +254,7 @@ export default function OnboardingForm({
         </select>
       </Field>
 
-      <Field label="Timezone" error={errors.timezone} required htmlFor="pf-timezone">
+      <Field label="Time zone" error={errors.timezone} required htmlFor="pf-timezone">
         {form.country === "India" ? (
           <div className="mt-1 rounded-md border border-border-strong bg-surface-muted px-3 py-2 text-sm">
             IST — India (Kolkata)
@@ -262,7 +262,7 @@ export default function OnboardingForm({
           </div>
         ) : form.country === "United States" ? (
           <select {...controlProps("timezone", errors.timezone)} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} aria-required className={selectClass}>
-            <option className={optionClass} value="">Select your US timezone…</option>
+            <option className={optionClass} value="">Select your US time zone…</option>
             {US_TIMEZONES.map((o) => (
               <option key={o.iana} className={optionClass} value={o.iana}>{o.label}</option>
             ))}

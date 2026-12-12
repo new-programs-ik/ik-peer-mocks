@@ -1,5 +1,6 @@
 import type { createClient } from "@/utils/supabase/server";
 import { average, weekLabels, weekStreak, weeklyCounts } from "./training-stats";
+import { countToAnswer, readMockProposals } from "./mock-proposals";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -46,6 +47,8 @@ export type HomeData = {
     invitations: number;
     handraises: number;
     reconfirms: number;
+    // New times a partner proposed for a booked mock, waiting for an answer.
+    newTimes: number;
     feedbackOwed: CompletedRow[];
   };
   upcoming: UpcomingSession[];
@@ -97,6 +100,7 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     fbRes,
     reqCountRes,
     boardRes,
+    proposals,
   ] = await Promise.all([
     supabase.rpc("get_my_sessions"),
     supabase.rpc("get_my_pending_invitations"),
@@ -112,6 +116,7 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       .limit(200),
     supabase.from("request").select("id", { count: "exact", head: true }),
     supabase.rpc("get_open_board"),
+    readMockProposals(supabase, me.id),
   ]);
 
   const upcomingAll = ((sessRes.data as UpcomingSession[] | null) ?? [])
@@ -188,6 +193,7 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       invitations: invitations.length,
       handraises: handraises.length,
       reconfirms: reconfirms.length,
+      newTimes: countToAnswer(proposals),
       feedbackOwed,
     },
     upcoming: upcomingAll,

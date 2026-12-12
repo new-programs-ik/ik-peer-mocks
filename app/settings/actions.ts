@@ -39,7 +39,7 @@ async function notifyCancelledPartners(r: {
   if (!leaver) return;
   for (const sid of ids) {
     try {
-      await notifySessionCancelled(sid, leaver, "The other participant left IK Peer Mocks.");
+      await notifySessionCancelled(sid, leaver, "Your partner left IK Peer Mocks.");
     } catch (e) {
       console.error("[email] notify(leave-cancel) failed:", e);
     }

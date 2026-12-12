@@ -102,8 +102,9 @@ export default async function EditRequest({
       <div className="w-full max-w-lg">
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">Edit your request</h1>
         <p className="mt-2 text-sm text-subtle">
-          Update the details or your time windows. Changing any time will ask invited and
-          confirmed people to reconfirm; detail-only changes just notify them.
+          Update the details or your free times. Changing the free times cancels invitations
+          still waiting and asks anyone already booked to pick a new time; changing only the
+          details just lets them know.
         </p>
       </div>
       <div className="mt-8 w-full max-w-lg">

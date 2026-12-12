@@ -1,22 +1,27 @@
 import type { createClient } from "@/utils/supabase/server";
+import { countToAnswer, readMockProposals } from "./mock-proposals";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
 export type NavCounts = {
-  // Actionable items surfaced on the "My Mocks" destination: pending invitations
-  // + incoming hand-raises + sessions needing reconfirmation + feedback owed.
+  // Things waiting for the person on "My Mocks": pending invitations + raised
+  // hands on their requests + mocks to reconfirm + new times a partner proposed
+  // + scorecards owed.
   mocks: number;
 };
 
 // Read-only badge counts for the nav. Reuses the existing SECURITY DEFINER read
 // functions (each scoped to the caller). Returns zeros when signed out / no row.
-export async function getNavCounts(supabase: ServerClient): Promise<NavCounts> {
+// `myId` (the caller's learner id) is needed to tell a new time their partner
+// proposed from one they proposed themselves; without it those are not counted.
+export async function getNavCounts(supabase: ServerClient, myId?: string | null): Promise<NavCounts> {
   try {
-    const [invites, handraises, reconfirms, completed] = await Promise.all([
+    const [invites, handraises, reconfirms, completed, proposals] = await Promise.all([
       supabase.rpc("get_my_pending_invitations"),
       supabase.rpc("get_my_incoming_handraises"),
       supabase.rpc("get_my_reconfirm_sessions"),
       supabase.rpc("get_my_completed_sessions"),
+      myId ? readMockProposals(supabase, myId) : Promise.resolve({}),
     ]);
 
     const len = (d: unknown) => (Array.isArray(d) ? d.length : 0);
@@ -27,7 +32,8 @@ export async function getNavCounts(supabase: ServerClient): Promise<NavCounts> {
       : 0;
 
     return {
-      mocks: len(invites.data) + len(handraises.data) + len(reconfirms.data) + feedbackOwed,
+      mocks:
+        len(invites.data) + len(handraises.data) + len(reconfirms.data) + countToAnswer(proposals) + feedbackOwed,
     };
   } catch {
     return { mocks: 0 };

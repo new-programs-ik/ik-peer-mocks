@@ -112,7 +112,7 @@ function InvitationCard({ invitation, tz }: { invitation: PendingInvitation; tz:
         </span>
         <h3 className="mt-3 font-display text-xl font-semibold text-foreground">Booked. Rep locked in.</h3>
         <p className="mt-1 text-sm text-muted">
-          Your session with {invitation.inviter_name ?? "your peer"} is scheduled.
+          Your mock with {invitation.inviter_name ?? "your partner"} is booked.
         </p>
         <div className="mt-4">
           <Link href="/mocks?tab=upcoming" className="text-sm font-medium text-primary hover:underline">

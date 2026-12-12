@@ -24,7 +24,7 @@ export async function RequestsList({ learnerId, tz }: { learnerId: string; tz: s
     return (
       <EmptyState
         title="No requests yet"
-        description="Post a request with your availability and we'll line up peers you can practice with."
+        description="Post a request with your free times and we'll line up peers you can practice with."
         action={
           <Link href="/request/new" className={buttonClasses("primary", "sm")}>
             Post a request

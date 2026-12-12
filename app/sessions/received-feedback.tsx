@@ -86,7 +86,7 @@ export function ReceivedFeedbackCard({
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Scorecard</p>
           <h2 className="mt-0.5 font-display text-xl font-semibold text-foreground">
-            From {fb.reviewer_name ?? "your peer"}
+            From {fb.reviewer_name ?? "your partner"}
           </h2>
           {hire && (
             <p className="mt-2 text-sm text-muted">

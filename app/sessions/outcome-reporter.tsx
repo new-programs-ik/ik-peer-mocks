@@ -134,7 +134,7 @@ export function OutcomeReporter({
             }}
             disabled={status === "working"}
           >
-            The other person didn&apos;t show
+            My partner didn&apos;t show
           </Button>
           <Button variant="subtle" size="sm" onClick={() => setMode("other")} disabled={status === "working"}>
             It didn&apos;t happen / other

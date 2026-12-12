@@ -106,7 +106,7 @@ function BoardCard({
 }) {
   const router = useRouter();
   const details = [domainDisplay(request.role_domain), levelLabel(request.level)].filter(Boolean).join("  ·  ");
-  const owner = request.requester_name ?? "the requester";
+  const owner = request.requester_name ?? "the person who posted it";
   const [selected, setSelected] = useState("");
   const [selectedStart, setSelectedStart] = useState("");
   const [state, setState] = useState<"idle" | "raising" | "error">("idle");
@@ -230,7 +230,7 @@ function BoardCard({
             </p>
           ) : mine?.kind === "invited" ? (
             <p className="mt-4 text-sm font-medium text-conf-high">
-              {request.requester_name ?? "The requester"} invited you to this request.{" "}
+              {request.requester_name ?? "The person who posted it"} invited you to this request.{" "}
               <Link href="/mocks?tab=invitations" className="text-primary hover:underline">
                 Answer in My Mocks
               </Link>
@@ -304,8 +304,8 @@ function BoardCard({
 
               {conflictWarning && (
                 <p className="mt-2 text-xs text-warning">
-                  Heads up: this overlaps a session you already have. You can still raise a hand,
-                  but it can&apos;t be booked if it conflicts.
+                  Heads up: this overlaps a mock you already have booked. You can still raise a
+                  hand, but it can&apos;t be booked if the two clash.
                 </p>
               )}
               {state === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}

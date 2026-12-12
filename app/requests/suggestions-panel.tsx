@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
 import { compareSuggestions } from "@/lib/matching/cohort-order";
+import { HelpLink } from "@/components/ui/help-link";
 import type { TieredResult } from "../matches/types";
 
 function asOf(iso: string): string {
@@ -99,7 +100,7 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
             <>
               <p className="text-xs text-subtle">
                 {result.source === "ai" ? "Ranked by AI" : "Ranked automatically"} · as of{" "}
-                {asOf(result.computedAt)}
+                {asOf(result.computedAt)} · <HelpLink to="faq-suggestions">How suggestions work</HelpLink>
               </p>
 
               <MatchesResults matches={visible} requestId={requestId} invited={result.invited} />

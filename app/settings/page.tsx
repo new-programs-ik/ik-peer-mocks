@@ -46,7 +46,7 @@ export default async function SettingsPage() {
         <Card className="mt-3">
           <h3 className="text-base font-semibold text-foreground">Your profile</h3>
           <p className="mt-1 text-sm text-muted">
-            Update your role, skills, experience, and availability details.
+            Update your name, role, skills, experience and time zone.
           </p>
           <Link href="/onboarding" className={`${buttonClasses("secondary", "sm")} mt-4`}>
             Edit profile

@@ -152,7 +152,7 @@ export function RequestCard({
 
       {/* Zone 2 — Details (availability, local time) */}
       <div className="mt-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Your availability</p>
+        <p className="text-xs font-semibold uppercase tracking-wide text-subtle">Your free times</p>
         <AvailabilityChips windows={liveSlots} tz={tz} className="mt-2" />
       </div>
 

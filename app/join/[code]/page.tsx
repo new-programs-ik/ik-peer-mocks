@@ -62,7 +62,7 @@ export default async function JoinPage({
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">You&apos;re invited</p>
         <h1 className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground">Join {cohort.name}</h1>
         <p className="mt-2 text-sm text-muted">
-          Practise 90-minute mock interviews with your cohort and other IK learners. Sign in to join.
+          Practice 90-minute mock interviews with your cohort and other IK learners. Sign in to join.
         </p>
         <JoinIntent code={code} by={by} />
         <SignInButton />

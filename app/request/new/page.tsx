@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { buttonClasses } from "@/components/ui/button";
 import { OPEN_REQUEST_CAP as MAX_OPEN_REQUESTS, placesUsed } from "@/lib/request-life";
 import { serverClock } from "@/lib/training-stats";
+import { HelpLink } from "@/components/ui/help-link";
 
 // Protected create-a-request page. Requires a learner row; if none, send the
 // user to onboarding (create mode) first.
@@ -59,8 +60,8 @@ export default async function NewRequest() {
           </h1>
           <p className="mt-3 text-sm text-muted">
             You can have up to {MAX_OPEN_REQUESTS} open mock-interview requests at a time.
-            Close or delete one — or wait for it to be booked or to expire — to free up a
-            slot, then come back to post another.
+            Close or delete one, or wait for one to be booked or to expire, then come back to
+            post another. <HelpLink to="faq-requests">How requests work</HelpLink>
           </p>
           <div className="mt-6 flex justify-center">
             <Link href="/requests" className={buttonClasses("primary", "sm")}>

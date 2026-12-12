@@ -362,7 +362,7 @@ export function windowsToSlots(
     }
     const { startMs, endMs } = windowSpanMs(w, tz);
     if (endMs - startMs < MIN_MINUTES * 60 * 1000) {
-      errors[i] = `Window must be at least ${MIN_MINUTES} minutes.`;
+      errors[i] = `A free time must be at least ${MIN_MINUTES} minutes long.`;
       return;
     }
     if (startMs < minStartMs) {

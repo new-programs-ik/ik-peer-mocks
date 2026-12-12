@@ -107,7 +107,7 @@ export function ConsentChoices({
           <h3 className="text-base font-semibold text-foreground">Participate anonymously</h3>
           <p className="mt-1 text-sm text-muted">
             You stay matchable and can do mocks, but while people are browsing you show as a generic
-            label (“IK Learner”) with your name hidden. Once a session is booked, your real name and
+            label (“IK Learner”) with your name hidden. Once a mock is booked, your real name and
             email are shared with that one partner (and the calendar invite shows real names).
           </p>
           <label className="mt-3 flex items-center gap-2 text-sm text-foreground">

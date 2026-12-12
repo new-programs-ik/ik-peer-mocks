@@ -44,8 +44,8 @@ async function buildEventContent(
     .eq("id", se.request_id)
     .single();
 
-  const reqName = (reqL?.full_name as string | null) ?? "Requester";
-  const parName = (parL?.full_name as string | null) ?? "Partner";
+  const reqName = (reqL?.full_name as string | null) ?? "IK Learner";
+  const parName = (parL?.full_name as string | null) ?? "IK Learner";
   const types = ((req?.interview_types as string[] | null) ?? []).map(interviewTypeLabel).join(", ");
   const summary = req?.topic
     ? `Mock interview: ${req.topic}`
@@ -61,7 +61,7 @@ async function buildEventContent(
     types ? `Interview types: ${types}` : null,
     req?.description ? `\nFocus notes:\n${req.description}` : null,
     ``,
-    `Session page: ${getAppUrl()}/sessions/${sessionId}`,
+    `Mock page: ${getAppUrl()}/sessions/${sessionId}`,
     `(The Google Meet join link is attached to this event.)`,
   ]
     .filter((l) => l !== null)

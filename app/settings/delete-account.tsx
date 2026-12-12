@@ -60,8 +60,8 @@ export function DeleteAccount() {
     <Card>
       <h3 className="text-base font-semibold text-foreground">Delete my account</h3>
       <p className="mt-1 text-sm text-muted">
-        Any upcoming confirmed sessions will be cancelled and your partners notified. This is
-        instant and can&apos;t be undone. Choose how much to remove:
+        Any mocks you have booked will be cancelled and your partners told. This is instant and
+        can&apos;t be undone. Choose how much to remove:
       </p>
 
       <div className="mt-4 space-y-3">
@@ -91,7 +91,7 @@ export function DeleteAccount() {
           <p className="text-sm font-medium text-foreground">Full erase</p>
           <p className="mt-1 text-xs text-muted">
             Everything above, plus deletes your personal profile and reliability data and scrubs
-            your requests. Where data is shared with a partner (a session you both attended), your
+            your requests. Where data is shared with a partner (a mock you both attended), your
             side is anonymized rather than deleted so their record isn&apos;t destroyed.
           </p>
           {chosen === "erase" ? (

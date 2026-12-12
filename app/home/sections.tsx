@@ -8,6 +8,7 @@ import { WeekStrip } from "@/components/ui/week-strip";
 import { DateBlock } from "@/components/ui/date-block";
 import { formatRange } from "../request/availability";
 import type { HomeData, NextAction, UpcomingSession } from "@/lib/home-data";
+import { HelpLink } from "@/components/ui/help-link";
 
 // Home sections, kept separate from the page so each state can be reviewed on
 // its own. Order on the page: hero → needs you → quick actions → training →
@@ -20,7 +21,7 @@ export function ConsentBar() {
     <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-md border border-border border-l-4 border-l-primary bg-surface px-5 py-4">
       <div>
         <p className="font-semibold text-foreground">Choose how you&apos;d like to take part</p>
-        <p className="mt-0.5 text-sm text-muted">A one-time choice before you book or accept sessions.</p>
+        <p className="mt-0.5 text-sm text-muted">A one-time choice before you book or accept mocks.</p>
       </div>
       <Link href="/consent" className={buttonClasses("primary", "sm")}>
         Review and choose
@@ -38,7 +39,7 @@ export function NextMockHero({ s, tz, serverNow }: { s: UpcomingSession; tz: str
       title={s.topic ?? "Mock interview"}
       sub={
         <>
-          with <span className="font-semibold text-on-hero">{s.other_name ?? "your peer"}</span> ·{" "}
+          with <span className="font-semibold text-on-hero">{s.other_name ?? "your partner"}</span> ·{" "}
           {formatRange(s.start_time, s.end_time, tz)}
         </>
       }
@@ -50,7 +51,7 @@ export function NextMockHero({ s, tz, serverNow }: { s: UpcomingSession; tz: str
             </a>
           ) : (
             <Link href={`/sessions/${s.session_id}`} className={buttonClasses("inverse", "md")}>
-              Open session
+              Open mock
             </Link>
           )}
           <Link href={`/sessions/${s.session_id}`} className={heroLinkClass}>
@@ -80,7 +81,7 @@ export function ActionHero({ action, openRequests }: { action: NextAction; openR
       <HeroBlock
         eyebrow="Waiting for you"
         title={action.count === 1 ? action.label : `${action.count} people want to practice with you`}
-        sub="Pick a time to lock in your next rep."
+        sub="Pick a time to book your next mock."
         actions={
           <Link href="/mocks?tab=invitations" className={buttonClasses("inverse", "md")}>
             Review invitations
@@ -95,7 +96,7 @@ export function ActionHero({ action, openRequests }: { action: NextAction; openR
       <HeroBlock
         eyebrow="Action needed"
         title="A time changed. Reconfirm to keep your mock."
-        sub="Pick a new slot from the updated times."
+        sub="Pick a new time from the updated free times."
         actions={
           <Link href="/mocks?tab=upcoming" className={buttonClasses("inverse", "md")}>
             Reconfirm now
@@ -198,7 +199,10 @@ export function Scoreboard({ progress: p }: { progress: HomeData["progress"] }) 
   const tier = p.reliabilityTier ?? "New";
   return (
     <section aria-labelledby="scoreboard-h">
-      <SectionTitle id="scoreboard-h">Your training</SectionTitle>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <SectionTitle id="scoreboard-h">Your training</SectionTitle>
+        <HelpLink to="numbers">What these numbers mean</HelpLink>
+      </div>
       <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-4">
         <Stat value={p.completedTotal} pad={2} label={p.completedTotal === 1 ? "mock done" : "mocks done"} />
         <Stat value={p.avgRating} decimals={1} label={p.ratingCount > 0 ? "average rating" : "no ratings yet"} />
@@ -219,7 +223,8 @@ export function NeedsYou({ attention: a }: { attention: HomeData["attention"] })
   const items: { label: string; href: string; n: number }[] = [
     { label: "Invitations to respond to", href: "/mocks?tab=invitations", n: a.invitations },
     { label: "Hands raised on your requests", href: "/mocks?tab=invitations", n: a.handraises },
-    { label: "Sessions to reconfirm", href: "/mocks?tab=upcoming", n: a.reconfirms },
+    { label: "Mocks to reconfirm", href: "/mocks?tab=upcoming", n: a.reconfirms },
+    { label: "New times to answer", href: "/mocks?tab=upcoming", n: a.newTimes },
     { label: "Scorecards to write", href: "/mocks?tab=past", n: a.feedbackOwed.length },
   ].filter((i) => i.n > 0);
 
@@ -274,7 +279,7 @@ export function Upcoming({ sessions, tz }: { sessions: UpcomingSession[]; tz: st
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold text-foreground">{s.topic ?? "Mock interview"}</span>
                 <span className="block truncate text-sm text-muted">
-                  with {s.other_name ?? "your peer"} · {formatRange(s.start_time, s.end_time, tz)}
+                  with {s.other_name ?? "your partner"} · {formatRange(s.start_time, s.end_time, tz)}
                 </span>
               </span>
               <span className="text-subtle transition-transform group-hover:translate-x-1" aria-hidden="true">
@@ -301,7 +306,7 @@ export function FirstRun({ openRequests }: { openRequests: number }) {
       <HeroBlock
         eyebrow="Rep one"
         title="Your first mock is one request away"
-        sub="Peers matched to your role and level. 90-minute sessions. A scorecard after every rep."
+        sub="Peers matched to your role and level. 90-minute mocks. A scorecard after every one."
         actions={
           <>
             <Link href="/request/new" className={buttonClasses("inverse", "md")}>

@@ -7,9 +7,9 @@ import SignInButton from "./sign-in-button";
 
 // Facts shown on the landing panel — all true of how the product works.
 const FACTS = [
-  { big: "90", label: "minute mock sessions" },
+  { big: "90", label: "minute mock interviews" },
   { big: "1:1", label: "with a peer matched to your role" },
-  { big: "2×", label: "feedback — you give, you get" },
+  { big: "2×", label: "scorecards: you give one, you get one" },
 ];
 
 export default async function Home({

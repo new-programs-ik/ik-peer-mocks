@@ -151,7 +151,7 @@ export async function notifyInvitationAccepted(sessionId: string): Promise<void>
     if (!to) return;
     const tz = (requester?.timezone as string | null) || "UTC";
     const t = invitationAccepted({
-      partnerName: (partner?.full_name as string | null) ?? "Your peer",
+      partnerName: (partner?.full_name as string | null) ?? "Your partner",
       topic: (req?.topic as string | null) ?? null,
       timeText: formatWhen(se.start_time as string, se.end_time as string, tz),
       appUrl: getAppUrl(),
@@ -240,7 +240,7 @@ export async function notifyHandraiseConfirmed(sessionId: string): Promise<void>
     if (!to) return;
     const tz = (volunteer?.timezone as string | null) || "UTC";
     const t = invitationAccepted({
-      partnerName: (owner?.full_name as string | null) ?? "The requester",
+      partnerName: (owner?.full_name as string | null) ?? "Your partner",
       topic: (req?.topic as string | null) ?? null,
       timeText: formatWhen(se.start_time as string, se.end_time as string, tz),
       appUrl: getAppUrl(),
@@ -310,7 +310,7 @@ export async function notifyRescheduleProposed(
     const start = se.reschedule_proposed_start as string;
     const end = new Date(new Date(start).getTime() + 90 * 60 * 1000).toISOString();
     const t = rescheduleProposed({
-      proposerName: (proposer?.full_name as string | null) ?? "Your peer",
+      proposerName: (proposer?.full_name as string | null) ?? "Your partner",
       topic: (req?.topic as string | null) ?? null,
       timeText: formatWhen(start, end, tz),
       appUrl: getAppUrl(),
@@ -410,7 +410,7 @@ export async function notifyFeedbackReceived(feedbackId: string): Promise<void> 
     if (!to) return;
     const body = (fb.polished_text as string | null) || rawFeedbackBody(fb);
     const t = feedbackReceived({
-      reviewerName: (reviewer?.full_name as string | null) ?? "Your peer",
+      reviewerName: (reviewer?.full_name as string | null) ?? "Your partner",
       topic: (req?.topic as string | null) ?? null,
       rating: fb.rating as number,
       body,
@@ -496,7 +496,7 @@ export async function notifySessionCancelled(
     if (!to) return;
     const tz = (other?.timezone as string | null) || "UTC";
     const t = sessionCancelled({
-      cancellerName: (canceller?.full_name as string | null) ?? "Your peer",
+      cancellerName: (canceller?.full_name as string | null) ?? "Your partner",
       topic: (req?.topic as string | null) ?? null,
       timeText: formatWhen(se.start_time as string, se.end_time as string, tz),
       reason,

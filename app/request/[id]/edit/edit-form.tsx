@@ -24,6 +24,7 @@ import { RequiredMark, RequiredNote } from "@/components/ui/field";
 import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { tryAction, actionMessage, CONNECTION_MESSAGE } from "@/lib/safe-action";
 import { focusFirstError } from "@/lib/focus-error";
+import { HelpLink } from "@/components/ui/help-link";
 
 
 type Prefill = {
@@ -276,11 +277,12 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
           When are you free? Add 1 to {MAX_WINDOWS} times<RequiredMark />
         </label>
         <p className="mt-1 text-xs text-subtle">
-          Times are in your timezone: <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
+          Times are in your time zone: <span className="font-medium">{friendlyTz(tz)}</span> ({tz}) ·{" "}
+          <HelpLink to="faq-free-times">Rules for free times</HelpLink>
         </p>
         <p className="mt-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-muted">
-          Changing any time will cancel pending invitations and ask confirmed people to
-          reconfirm. Detail-only changes just notify the people involved.
+          Changing your free times cancels invitations still waiting and asks anyone already
+          booked to pick a new time. Changing only the details just lets them know.
         </p>
         {prefill.startedLabels.length > 0 && (
           <p className="mt-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-muted">

@@ -1484,4 +1484,38 @@ This file is the *how we work together* layer on top of it.
   `board-standing`, `mock-phase`, more in `time-picker`. Still open: nothing
   closes an expired request in the database (its pending invitations can only
   be declined).
+- **Usability pass, batch 3: one name per thing, and clearer status
+  (2026-12-13; no DB change).** Same spec, section "Batch 3". **Words** (in
+  everything a learner reads: the app, emails, calendar text, Help, Code of
+  Conduct; routes and code names are unchanged): the booked meeting is a
+  **mock** (never "session"); a stretch of time on a request is a **free
+  time** (never window / slot / availability); **raised hand** (never
+  hand-raise); the person in a booked or finished mock is your **partner**
+  ("peer" = other learners in general); the form after a mock is a
+  **scorecard**; an **invitation** is the noun, "invite" the verb ("calendar
+  invite" and "invite classmates" are different things and keep their names);
+  moving a mock is **propose a new time**; "the person who posted it" instead
+  of requester; US spelling ("practice", "time zone"). "Rep" stays only as the
+  training metaphor in a few headings. `scripts/checks/wording.check.mts`
+  scans learner-facing text (quoted strings and text between tags, comments,
+  log messages and links excluded) for the retired words: **new copy must use
+  these names or the check fails.** **Status:** `lib/mock-proposals.ts`
+  (`readMockProposals`, `proposalsByMock`, `countToAnswer`) reads the viewer's
+  own booked mocks with a new time waiting; My Mocks shows it on the mock's row
+  (who proposed, the time, "Answer it"), Home lists "New times to answer"
+  (`attention.newTimes`), and the My Mocks badge counts the ones waiting for
+  the viewer (`getNavCounts(supabase, myId)`; the layout passes the learner
+  id). `lib/mocks-tabs.ts`: with no `?tab=`, My Mocks opens on the first tab
+  where something is waiting (`defaultMocksTab`), and the mock page's back link
+  goes to the tab that mock is on (`tabForMockStatus`). On a proposed new time
+  the receiver's buttons are "Confirm new time" / "Keep current time".
+  **Clarity:** suggestion cards label the score ("Match", "/100") and the pill
+  ("Reliability: …, n mocks done"); `components/ui/help-link.tsx` `HelpLink`
+  opens one part of Help in a new tab (reliability, suggestions, free times,
+  the limit of three); Help's FAQ answers have ids and
+  `app/help/open-linked-answer.tsx` opens the one a link points at;
+  `lib/support.ts` (`SUPPORT_EMAIL`) is the one contact address, shown on Help
+  ("Still stuck?"), the error page and the suspended-account notice; Home says
+  "Your profile has been saved." after the profile form. Checks: `wording`,
+  `mocks-tabs`, `mock-proposals`.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

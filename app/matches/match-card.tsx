@@ -107,8 +107,8 @@ function ReliabilityBadge({ tier, completed }: { tier: string | null; completed:
   const style = RELIABILITY_STYLE[label] ?? RELIABILITY_STYLE.New;
   return (
     <span className={cn("inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-[11px] font-semibold", style)}>
-      {label}
-      {completed && completed > 0 ? ` · ${completed} session${completed === 1 ? "" : "s"}` : ""}
+      Reliability: {label}
+      {completed && completed > 0 ? ` · ${completed} mock${completed === 1 ? "" : "s"} done` : ""}
     </span>
   );
 }
@@ -189,8 +189,13 @@ function MatchCard({
               </h3>
               {secondary && <p className="mt-0.5 text-sm text-muted">{secondary}</p>}
             </div>
+            {/* The match score, labelled: a bare number says nothing on its own. */}
             <div className="shrink-0 text-right leading-none">
-              <span className="num block text-4xl font-semibold text-primary">{match.finalScore}</span>
+              <span className="block text-[11px] font-semibold uppercase tracking-wide text-subtle">Match</span>
+              <span className="num mt-1 block text-4xl font-semibold text-primary">
+                {match.finalScore}
+                <span className="text-sm font-medium text-subtle">/100</span>
+              </span>
               <span className="mt-1.5 block">
                 <Badge level={match.confidence} />
               </span>
@@ -214,7 +219,7 @@ function MatchCard({
             {match.joined === false && (
               <span
                 className="inline-flex items-center rounded-sm bg-surface-muted px-2 py-0.5 text-[11px] font-semibold text-subtle"
-                title="They haven't signed in to IK Peer Mocks yet — they'll get an email invite and may not reply"
+                title="They haven't signed in to IK Peer Mocks yet. They'll get your invitation by email and may not reply."
               >
                 Hasn&apos;t joined yet
               </span>

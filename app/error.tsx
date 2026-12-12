@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page";
 import { ensureTheme } from "@/lib/theme";
+import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
 
 // Shown when a page fails to load or render, in place of the framework's own
 // technical screen. Says what happened in plain words and offers two ways
@@ -36,7 +37,14 @@ export default function ErrorPage({
             Go to Home
           </Link>
         </div>
-        {error?.digest && <p className="mt-6 text-xs text-subtle">Reference: {error.digest}</p>}
+        <p className="mx-auto mt-6 max-w-sm text-xs text-subtle">
+          Still stuck? Email{" "}
+          <a href={SUPPORT_MAILTO} className="font-medium text-primary hover:underline">
+            {SUPPORT_EMAIL}
+          </a>
+          {error?.digest ? " and include the reference below." : "."}
+        </p>
+        {error?.digest && <p className="mt-2 text-xs text-subtle">Reference: {error.digest}</p>}
       </div>
     </PageContainer>
   );

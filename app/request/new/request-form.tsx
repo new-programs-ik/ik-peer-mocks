@@ -21,6 +21,8 @@ import { RequiredMark, RequiredNote } from "@/components/ui/field";
 import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
 import { focusFirstError } from "@/lib/focus-error";
 import { expiryFor } from "@/lib/request-life";
+import { HelpLink } from "@/components/ui/help-link";
+import { SUPPORT_EMAIL } from "@/lib/support";
 
 
 type Prefill = {
@@ -123,7 +125,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           return true;
         }
         if (msg.includes("account_suspended")) {
-          return "Your account is suspended, so you can't post a request. Please contact your program team.";
+          return `Your account is suspended, so you can't post a request. If you think that's a mistake, email ${SUPPORT_EMAIL}.`;
         }
         if (msg.includes("open_request_limit_reached")) {
           return "You already have 3 open requests — the maximum. Close or delete one (or wait for it to be booked or expire) before posting another.";
@@ -241,8 +243,8 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           How many people can book this request?
         </label>
         <p className="mt-0.5 text-xs text-subtle">
-          Each booking is a separate 90-minute mock with a different partner, in one of your time
-          windows. Most people pick 1.
+          Each booking is a separate 90-minute mock with a different partner, in one of your free
+          times. Most people pick 1.
         </p>
         <select value={maxSessions} onChange={(e) => setMaxSessions(e.target.value)} className={`${selectClass} w-auto`}>
           <option className={optionClass} value="1">1 person</option>
@@ -274,12 +276,13 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           When are you free? Add 1 to {MAX_WINDOWS} times<RequiredMark />
         </label>
         <p className="mt-1 text-xs text-subtle">
-          Times are in your timezone:{" "}
-          <span className="font-medium">{friendlyTz(tz)}</span> ({tz})
+          Times are in your time zone:{" "}
+          <span className="font-medium">{friendlyTz(tz)}</span> ({tz}) ·{" "}
+          <HelpLink to="faq-free-times">Rules for free times</HelpLink>
         </p>
         <p className="mt-2 rounded-md bg-surface-muted px-3 py-2 text-xs text-muted">
-          Sessions are designed as 90 minutes — about 45 minutes each, so you both
-          interview one another. You and your match can agree to run shorter or longer.
+          A mock is 90 minutes: about 45 minutes each, so you both interview one another. You
+          and your partner can agree to run shorter or longer.
         </p>
         <div className="mt-3">
           <AvailabilityWindows

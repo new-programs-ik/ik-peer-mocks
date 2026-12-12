@@ -1,12 +1,13 @@
 // Client-safe helpers for the two gates every participating action can hit
-// (no imports, so node-run checks can load it too):
+// (its only import is a plain .ts file, so node-run checks can load it too):
 //   * 'consent_required'  -> the person has to agree to the rules first. They
 //     are sent to the consent screen and brought back to where they were.
 //   * 'account_suspended' -> a normal failed result. `actionMessage` in
 //     lib/safe-action.ts supplies SUSPENDED_MESSAGE, and the screen shows it in
 //     place (it used to be a browser alert that left the button stuck).
-export const SUSPENDED_MESSAGE =
-  "Your account is suspended, so this action isn't available. Please contact your program team.";
+import { SUPPORT_EMAIL } from "./support.ts";
+
+export const SUSPENDED_MESSAGE = `Your account is suspended, so this isn't available. If you think that's a mistake, email ${SUPPORT_EMAIL}.`;
 
 // The consent screen, with the way back. /consent only accepts a path on this
 // site for `next` (lib/safe-next.ts), so a tampered value falls back to Home.

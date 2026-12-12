@@ -31,8 +31,8 @@ const REASONS: Record<string, string> = {
   slot_unavailable: "That proposed time is no longer available.",
   request_full: "This request just filled up.",
   slot_in_past: "That proposed time has already passed.",
-  time_conflict: "That time overlaps another scheduled session.",
-  invitation_not_active: "This hand-raise is no longer active.",
+  time_conflict: "That time overlaps another mock one of you has booked.",
+  invitation_not_active: "This raised hand is no longer active.",
   not_owner: "This isn't your request.",
 };
 
