@@ -31,9 +31,38 @@ export function invitationReceived(p: {
   inviterName: string;
   topic: string | null;
   appUrl: string;
+  // The invitee has a profile (imported from IK onboarding) but has never
+  // signed in: say what this is, how to get in and how to opt out.
+  neverJoined?: boolean;
 }): Email {
-  const subject = `${p.inviterName} invited you to a mock interview`;
   const topicLine = p.topic ? ` to practice “${p.topic}”` : "";
+  if (p.neverJoined) {
+    const subject = `${p.inviterName} invited you to a mock interview on IK Peer Mocks`;
+    const what =
+      "IK Peer Mocks is Interview Kickstart's tool for learners and alumni to practise interviews with each other: 90-minute mock sessions over Google Meet. It is in a pilot, and you already have a profile there, created from your IK onboarding details.";
+    const how = "To see the invitation, sign in with this email address and pick a time that suits you.";
+    const out =
+      "Not interested? You can ignore this email. If you would rather not get invitations like this, reply to this email and we will take you off the list.";
+    const html = layout(
+      `<p>Hi,</p>
+     <p><strong>${esc(p.inviterName)}</strong> invited you to a mock interview${esc(topicLine)}.</p>
+     <p>${esc(what)}</p>
+     <p>${esc(how)}</p>
+     ${button(`${p.appUrl}/invitations`, "View invitation")}
+     <p style="font-size:13px;color:#475569;">${esc(out)}</p>`,
+      "You're receiving this because you're an Interview Kickstart learner or alum and an IK Peer Mocks member invited you.",
+    );
+    const text = `${p.inviterName} invited you to a mock interview${topicLine}.
+
+${what}
+
+${how}
+${p.appUrl}/invitations
+
+${out}`;
+    return { subject, html, text };
+  }
+  const subject = `${p.inviterName} invited you to a mock interview`;
   const html = layout(
     `<p>Hi,</p>
      <p><strong>${esc(p.inviterName)}</strong> invited you to a mock interview${esc(topicLine)}.</p>

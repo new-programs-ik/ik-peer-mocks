@@ -4,7 +4,7 @@ import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireConsent } from "@/lib/consent";
-import { notifyRequestUpdated } from "@/lib/email/notify";
+import { notifyRequestUpdated, type AffectedPerson } from "@/lib/email/notify";
 import { syncCancelEventsForRequest } from "@/lib/calendar/sync";
 
 // Drop the cached suggestions so the next "View suggestions" recomputes.
@@ -19,8 +19,6 @@ async function invalidateSuggestionsCache(requestId: string) {
 
 export type EditResult = { ok: boolean; reason?: string; message?: string; editedLate?: boolean };
 
-type Affected = { email: string | null; name: string | null };
-
 export type RequestDetails = {
   topic: string;
   role_domain: string | null;
@@ -30,9 +28,16 @@ export type RequestDetails = {
   description: string | null;
 };
 
-async function requesterName(supabase: Awaited<ReturnType<typeof createClient>>): Promise<string> {
-  const { data } = await supabase.from("learner").select("full_name").limit(1);
-  return (data?.[0]?.full_name as string | null) ?? "The requester";
+// The caller's own name and privacy mode (own-row read). The email helper
+// decides per recipient whether the real name may be shown.
+async function requesterIdentity(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+): Promise<{ name: string | null; participationMode: string | null }> {
+  const { data } = await supabase.from("learner").select("full_name, participation_mode").limit(1);
+  return {
+    name: (data?.[0]?.full_name as string | null) ?? null,
+    participationMode: (data?.[0]?.participation_mode as string | null) ?? null,
+  };
 }
 
 // DETAIL-ONLY change -> notify affected people; nothing revoked.
@@ -53,13 +58,13 @@ export async function updateRequestDetails(
     p_description: fields.description,
   });
   if (error) return { ok: false, reason: "error", message: error.message };
-  const r = data as { ok: boolean; reason?: string; topic?: string | null; affected?: Affected[] };
+  const r = data as { ok: boolean; reason?: string; topic?: string | null; affected?: AffectedPerson[] };
   if (r.ok) {
     await invalidateSuggestionsCache(requestId);
-    const name = await requesterName(supabase);
+    const requester = await requesterIdentity(supabase);
     after(async () => {
       try {
-        await notifyRequestUpdated(r.affected ?? [], "notify", name, r.topic ?? null);
+        await notifyRequestUpdated(r.affected ?? [], "notify", requester, r.topic ?? null);
       } catch (e) {
         console.error("[email] notify(update_request_details) failed:", e);
       }
@@ -86,18 +91,18 @@ export async function applyRequestSlotChanges(
     ok: boolean;
     reason?: string;
     topic?: string | null;
-    affected?: Affected[];
+    affected?: AffectedPerson[];
     edited_late?: boolean;
   };
   if (r.ok) {
     await invalidateSuggestionsCache(requestId);
     // Old times are gone -> cancel calendar events for the revoked sessions.
     // Calendar + email run after the response is sent (best-effort).
-    const name = await requesterName(supabase);
+    const requester = await requesterIdentity(supabase);
     after(async () => {
       await syncCancelEventsForRequest(requestId);
       try {
-        await notifyRequestUpdated(r.affected ?? [], "reconfirm", name, r.topic ?? null);
+        await notifyRequestUpdated(r.affected ?? [], "reconfirm", requester, r.topic ?? null);
       } catch (e) {
         console.error("[email] notify(apply_request_slot_changes) failed:", e);
       }

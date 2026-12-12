@@ -3,6 +3,7 @@
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { requireConsent } from "@/lib/consent";
+import { displayNameFor } from "@/lib/display-name";
 import {
   notifyInvitationReceived,
   notifyInvitationAccepted,
@@ -48,8 +49,13 @@ export async function createInvitation(
   // Best-effort email to the invitee, sent after the response (never
   // blocks/fails the action).
   if (r.ok) {
-    const { data: me } = await supabase.from("learner").select("full_name").limit(1);
-    const inviterName = (me?.[0]?.full_name as string | null) ?? null;
+    // The invitee has not booked yet, so an anonymous inviter stays anonymous.
+    const { data: me } = await supabase.from("learner").select("full_name, participation_mode").limit(1);
+    const inviterName = displayNameFor({
+      realName: (me?.[0]?.full_name as string | null) ?? null,
+      participationMode: (me?.[0]?.participation_mode as string | null) ?? null,
+      revealed: false,
+    });
     after(async () => {
       try {
         await notifyInvitationReceived(inviteeLearnerId, requestId, inviterName);

@@ -3,6 +3,7 @@
 // throw — failures are logged so a slow/failed send can't affect the booking.
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { displayNameFor } from "@/lib/display-name";
 import { sendEmail } from "./client";
 import {
   invitationReceived,
@@ -16,23 +17,53 @@ import {
   feedbackReceived,
 } from "./templates";
 
-type Affected = { email: string | null; name: string | null };
+// A mock session is always 90 minutes.
+const SESSION_MINUTES = 90;
+
+// Who a request edit affects, as the database returns it: learner ids only,
+// never emails (0033). "booked" = they already had a session with the requester.
+export type AffectedPerson = { id: string; booked: boolean };
 
 // request_updated -> each affected person (notify-only or reconfirm variant).
+// Emails are looked up here, on the server. Someone who only had a pending
+// invitation has not booked yet, so an anonymous requester stays anonymous.
 export async function notifyRequestUpdated(
-  affected: Affected[],
+  affected: AffectedPerson[],
   variant: "notify" | "reconfirm",
-  requesterName: string,
+  requester: { name: string | null; participationMode: string | null },
   topic: string | null,
 ): Promise<void> {
-  const t = requestUpdated({ variant, requesterName, topic, appUrl: getAppUrl() });
-  for (const a of affected) {
-    if (!a.email) continue;
-    try {
-      await sendEmail({ to: a.email, subject: t.subject, html: t.html, text: t.text });
-    } catch (err) {
-      console.error("[email] request_updated failed:", err instanceof Error ? err.message : err);
+  const people = (affected ?? []).filter((a) => a && typeof a.id === "string");
+  if (people.length === 0) return;
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin
+      .from("learner")
+      .select("id, email")
+      .in(
+        "id",
+        people.map((a) => a.id),
+      );
+    const emailById = new Map(
+      ((data as { id: string; email: string | null }[] | null) ?? []).map((l) => [l.id, l.email]),
+    );
+    for (const a of people) {
+      const to = emailById.get(a.id);
+      if (!to) continue;
+      const t = requestUpdated({
+        variant,
+        requesterName: displayNameFor({
+          realName: requester.name,
+          participationMode: requester.participationMode,
+          revealed: a.booked === true,
+        }),
+        topic,
+        appUrl: getAppUrl(),
+      });
+      await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
     }
+  } catch (err) {
+    console.error("[email] request_updated failed:", err instanceof Error ? err.message : err);
   }
 }
 
@@ -71,7 +102,7 @@ export async function notifyInvitationReceived(
     const admin = createAdminClient();
     const { data: invitee } = await admin
       .from("learner")
-      .select("email")
+      .select("email, auth_user_id")
       .eq("id", inviteeLearnerId)
       .single();
     const { data: req } = await admin
@@ -85,6 +116,8 @@ export async function notifyInvitationReceived(
       inviterName: inviterName ?? "A peer",
       topic: (req?.topic as string | null) ?? null,
       appUrl: getAppUrl(),
+      // Never signed in: the email explains what IK Peer Mocks is.
+      neverJoined: !invitee?.auth_user_id,
     });
     await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
   } catch (err) {
@@ -138,7 +171,7 @@ export async function notifyHandraiseReceived(invitationId: string): Promise<voi
     const admin = createAdminClient();
     const { data: inv } = await admin
       .from("invitation")
-      .select("inviter_learner_id, invitee_learner_id, request_id, proposed_slot_id")
+      .select("inviter_learner_id, invitee_learner_id, request_id, proposed_slot_id, proposed_start")
       .eq("id", invitationId)
       .single();
     if (!inv) return;
@@ -149,7 +182,7 @@ export async function notifyHandraiseReceived(invitationId: string): Promise<voi
       .single();
     const { data: volunteer } = await admin
       .from("learner")
-      .select("full_name")
+      .select("full_name, participation_mode")
       .eq("id", inv.inviter_learner_id)
       .single();
     const { data: req } = await admin.from("request").select("topic").eq("id", inv.request_id).single();
@@ -161,10 +194,21 @@ export async function notifyHandraiseReceived(invitationId: string): Promise<voi
     const to = owner?.email as string | undefined;
     if (!to || !slot) return;
     const tz = (owner?.timezone as string | null) || "UTC";
+    // The proposal is the 90 minutes the volunteer chose, not the whole window.
+    const chosen = (inv.proposed_start as string | null) ?? null;
+    const startIso = chosen ?? (slot.start_time as string);
+    const endIso = chosen
+      ? new Date(new Date(chosen).getTime() + SESSION_MINUTES * 60_000).toISOString()
+      : (slot.end_time as string);
     const t = handraiseReceived({
-      volunteerName: (volunteer?.full_name as string | null) ?? "A peer",
+      // No booking exists yet, so an anonymous volunteer stays anonymous.
+      volunteerName: displayNameFor({
+        realName: (volunteer?.full_name as string | null) ?? null,
+        participationMode: (volunteer?.participation_mode as string | null) ?? null,
+        revealed: false,
+      }),
       topic: (req?.topic as string | null) ?? null,
-      timeText: formatWhen(slot.start_time as string, slot.end_time as string, tz),
+      timeText: formatWhen(startIso, endIso, tz),
       appUrl: getAppUrl(),
     });
     await sendEmail({ to, subject: t.subject, html: t.html, text: t.text });
