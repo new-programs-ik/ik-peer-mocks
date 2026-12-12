@@ -1400,4 +1400,41 @@ This file is the *how we work together* layer on top of it.
   (3) Email buttons use the app blue `#1A6FD1` (`BRAND` in
   `lib/email/templates.ts`). Checks: `time-picker` (sameInstant) and
   `invite-email` (button colour).
+- **Usability pass, batch 1: never stuck, never lost (2026-12-12; no DB change).**
+  Spec `docs/superpowers/specs/2026-12-12-usability-pass-design.md` (an audit
+  against Nielsen's ten heuristics; four batches). Rules every screen now
+  follows: (1) a click handler that calls the server goes through
+  `tryAction()` (`lib/safe-action.ts`), which answers `null` instead of
+  throwing when the call itself fails, so a button can't stay on "Working…";
+  the sentence to show comes from `actionMessage(res, known, fallback)`
+  (connection message, suspension notice, the screen's own text for a known
+  reason, else its fallback, and never the server's text). (2) Server actions
+  answer a failed database call with `failed("<rpc>", error)`
+  (`lib/action-error.ts`): the real message is logged, none is returned.
+  (3) `maybeConsentRedirect` only handles "agree to the rules first" and now
+  returns the person to where they were (`/consent?next=…`); a suspended
+  account is an ordinary failed result shown in place. (4) No browser
+  `alert()` / `confirm()`: a weighty step uses `ConfirmInline`
+  (`components/ui/confirm-inline.tsx`; focus moves to it; its buttons are
+  `type="button"` so it is safe inside a form) with the new Button
+  `variant="danger"` (token `--on-danger`) — used for delete / close request,
+  withdraw an invitation and changing a request's times. (5) A message that
+  appears after an action is an `InlineMessage`
+  (`components/ui/inline-message.tsx`: errors `role="alert"`, the rest
+  `role="status"`). (6) A failed form submit calls `focusFirstError(form)`
+  (`lib/focus-error.ts`): the first `aria-invalid` field, `role="alert"`
+  banner or `data-field-error` line is scrolled into view and focused, and a
+  one-line hint sits by the submit button; the profile form's labels are
+  linked to their controls (`controlProps`). New pages: `app/error.tsx`
+  (uses the framework's `retry`; shows the reference code, never the error
+  text; `ensureTheme()` keeps the theme), `app/not-found.tsx`,
+  `app/global-error.tsx` (self-contained styles). My Mocks and the mock page
+  throw to the error page when their data can't be read instead of showing
+  "nothing here" / "not found" (a non-UUID mock id is still "not found").
+  Also: the Settings privacy switch no longer stays greyed out after a change
+  ("Saved."); "Create calendar invite" says when the invite is still not ready
+  (`retryCalendar` returns `ready`); suggestions keep the cards on screen if
+  "Show next 5" fails and retry when reopened after an error; the sign-in
+  screen maps the email-link errors to plain sentences and the Google button
+  shows it is working. Check: `scripts/checks/safe-action.check.mts`.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

@@ -53,6 +53,7 @@
   --success-soft: #e7f6ee;
   --warning: #a15c07;
   --danger: #d0302f;
+  --on-danger: #ffffff; /* 5.0:1 on --danger */
 
   /* confidence (soft tint bg + accessible fg): High green / Med blue / Fair amber / Low gray */
   --conf-high: #0f6b45;
@@ -99,6 +100,7 @@
   --success-soft: rgba(61, 214, 140, 0.14);
   --warning: #f2b544;
   --danger: #f87171;
+  --on-danger: #2b0a0a; /* 6.5:1 on the lighter dark-theme red */
 
   --conf-high: #6ee7b7;
   --conf-high-soft: rgba(16, 185, 129, 0.16);
@@ -138,6 +140,7 @@
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
 
   --color-conf-high: var(--conf-high);
   --color-conf-high-soft: var(--conf-high-soft);

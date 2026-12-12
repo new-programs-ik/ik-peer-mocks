@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { createInvitation, rescindInvitation } from "../invitations/actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
 import { domainDisplay } from "@/lib/domains";
 import { levelLabel } from "../request/levels";
 import type { UiMatch } from "./types";
@@ -64,6 +67,12 @@ const INVITE_REASONS: Record<string, string> = {
   no_learner: "Sign in to invite",
 };
 
+const WITHDRAW_REASONS: Record<string, string> = {
+  invitation_not_active: "They've already replied, or this invitation was cancelled, so there's nothing to withdraw.",
+  not_inviter: "Only the person who sent this invitation can withdraw it.",
+  no_learner: "Please sign in again.",
+};
+
 // Subtle reliability pill (secondary to the confidence badge). "New" for no history.
 const RELIABILITY_STYLE: Record<string, string> = {
   Excellent: "bg-conf-high-soft text-conf-high",
@@ -117,45 +126,50 @@ function MatchCard({
   initialInvitationId?: string | null;
 }) {
   const secondary = [domainDisplay(match.domain), levelLabel(match.seniority), match.country].filter(Boolean).join("  ·  ");
-  // Starts as "invited" when an invitation is already waiting for this person's
-  // reply, so a page reload doesn't bring the Invite button back.
-  const [state, setState] = useState<"idle" | "inviting" | "invited" | "withdrawing" | "error">(
-    initialInvitationId ? "invited" : "idle",
-  );
+  // The pending invitation for this person, if any. It alone decides whether the
+  // card says "Invited", and it starts from what the server holds, so a page
+  // reload doesn't bring the Invite button back.
   const [invitationId, setInvitationId] = useState<string | null>(initialInvitationId);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [phase, setPhase] = useState<"idle" | "inviting" | "confirming" | "withdrawing">("idle");
+  const [msg, setMsg] = useState<{ tone: "error" | "info"; text: string } | null>(null);
+  const [withdrawProblem, setWithdrawProblem] = useState<string | null>(null);
 
   async function onInvite() {
-    setState("inviting");
+    setPhase("inviting");
     setMsg(null);
-    const res = await createInvitation(requestId, match.id);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) {
+    const res = await tryAction(() => createInvitation(requestId, match.id));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    setPhase("idle");
+    if (res?.ok) {
       setInvitationId(res.invitationId ?? null);
-      setState("invited");
     } else {
-      setState("error");
-      setMsg(INVITE_REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't send invite");
+      setMsg({
+        tone: "error",
+        text: actionMessage(res, INVITE_REASONS, "Couldn't send the invitation. Please try again."),
+      });
     }
   }
 
+  // Runs after the in-page "Withdraw this invitation?" step is confirmed.
   async function onWithdraw() {
     if (!invitationId) return;
-    const ok = window.confirm(
-      "Withdraw this invitation?\n\nWithdrawing within 24 hours of your proposed times counts against your reliability.",
-    );
-    if (!ok) return;
-    setState("withdrawing");
-    setMsg(null);
-    const res = await rescindInvitation(invitationId);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) {
+    setPhase("withdrawing");
+    setWithdrawProblem(null);
+    const res = await tryAction(() => rescindInvitation(invitationId));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) {
       setInvitationId(null);
-      setState("idle");
-      setMsg("Invitation withdrawn.");
+      setPhase("idle");
+      setMsg({ tone: "info", text: "Invitation withdrawn." });
+    } else if (res?.reason === "invitation_not_active") {
+      // Nothing left to withdraw: stop showing it as pending and say why.
+      setInvitationId(null);
+      setPhase("idle");
+      setMsg({ tone: "info", text: WITHDRAW_REASONS.invitation_not_active });
     } else {
-      setState("error");
-      setMsg(res.message ?? "Couldn't withdraw");
+      // Stay on the question so they can try again or keep the invitation.
+      setPhase("confirming");
+      setWithdrawProblem(actionMessage(res, WITHDRAW_REASONS, "Couldn't withdraw it. Please try again."));
     }
   }
 
@@ -221,29 +235,48 @@ function MatchCard({
             </div>
           )}
 
-          <div className="mt-4 flex items-center justify-end gap-3">
-            {msg && (
-              <span className={state === "error" ? "text-xs text-danger" : "text-xs text-muted"}>
-                {msg}
-              </span>
-            )}
-            {state === "invited" ? (
-              <>
-                <span className="text-xs font-medium text-conf-high">Invited ✓</span>
-                <Button variant="subtle" size="sm" onClick={onWithdraw}>
-                  Withdraw
+          {phase === "confirming" || phase === "withdrawing" ? (
+            <div className="mt-4">
+              <ConfirmInline
+                title="Withdraw this invitation?"
+                body="Withdrawing within 24 hours of the times you offered counts against your reliability."
+                confirmLabel="Withdraw"
+                busyLabel="Withdrawing…"
+                busy={phase === "withdrawing"}
+                error={withdrawProblem}
+                onConfirm={onWithdraw}
+                onCancel={() => {
+                  setWithdrawProblem(null);
+                  setPhase("idle");
+                }}
+              />
+            </div>
+          ) : (
+            <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
+              <InlineMessage tone={msg?.tone} size="xs">
+                {msg?.text}
+              </InlineMessage>
+              {invitationId ? (
+                <>
+                  <span className="text-xs font-medium text-conf-high">Invited ✓</span>
+                  <Button
+                    variant="subtle"
+                    size="sm"
+                    onClick={() => {
+                      setMsg(null);
+                      setPhase("confirming");
+                    }}
+                  >
+                    Withdraw
+                  </Button>
+                </>
+              ) : (
+                <Button variant="primary" size="sm" onClick={onInvite} disabled={phase === "inviting"}>
+                  {phase === "inviting" ? "Inviting…" : "Invite"}
                 </Button>
-              </>
-            ) : state === "withdrawing" ? (
-              <Button variant="subtle" size="sm" disabled>
-                Withdrawing…
-              </Button>
-            ) : (
-              <Button variant="primary" size="sm" onClick={onInvite} disabled={state === "inviting"}>
-                {state === "inviting" ? "Inviting…" : "Invite"}
-              </Button>
-            )}
-          </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Card>

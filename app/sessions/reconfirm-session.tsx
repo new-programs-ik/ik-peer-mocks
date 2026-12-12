@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { reconfirmSession, declineReconfirmation } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { friendlyTz } from "../request/timezone";
 import { formatRange } from "../request/availability";
 import { SessionTimePicker } from "../request/session-time-picker";
@@ -51,29 +53,33 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
     if (!selected || !selectedStart) return;
     setStatus("working");
     setMsg(null);
-    const res = await reconfirmSession(item.session_id, selected, selectedStart);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) {
+    const res = await tryAction(() => reconfirmSession(item.session_id, selected, selectedStart));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) {
       router.refresh();
     } else {
       setStatus("error");
-      setMsg(REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't reconfirm.");
-      setSelected("");
-      setSelectedStart("");
-      router.refresh();
+      setMsg(actionMessage(res, REASONS, "Couldn't reconfirm. Please try again."));
+      // The server answered with a reason: the times on offer may have changed.
+      // (With no answer at all, keep their choice so they can simply retry.)
+      if (res) {
+        setSelected("");
+        setSelectedStart("");
+        router.refresh();
+      }
     }
   }
 
   async function onDecline() {
     setStatus("working");
     setMsg(null);
-    const res = await declineReconfirmation(item.session_id);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) router.refresh();
+    const res = await tryAction(() => declineReconfirmation(item.session_id));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) router.refresh();
     else {
       setStatus("error");
-      setMsg(res.message ?? "Couldn't decline.");
-      router.refresh();
+      setMsg(actionMessage(res, REASONS, "Couldn't decline. Please try again."));
+      if (res) router.refresh();
     }
   }
 
@@ -110,7 +116,7 @@ function ReconfirmCard({ item, tz }: { item: ReconfirmItem; tz: string }) {
         )}
       </div>
 
-      {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+      {status === "error" && <InlineMessage className="mt-3">{msg}</InlineMessage>}
 
       <div className="mt-4 flex items-center gap-3">
         <Button variant="primary" size="sm" onClick={onReconfirm} disabled={status === "working" || !selectedStart}>

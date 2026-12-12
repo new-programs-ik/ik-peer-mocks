@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { maybeConsentRedirect, SUSPENDED_MESSAGE } from "@/lib/consent-redirect";
+import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { INVITES_PER_DAY } from "@/lib/cohorts";
 import { inviteClassmates, type InviteResult } from "./actions";
 
@@ -14,20 +16,35 @@ export function InviteClassmates({ cohortName, inviteUrl }: { cohortName: string
   const [emails, setEmails] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<InviteResult | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
 
   async function copy() {
     if (!inviteUrl) return;
-    await navigator.clipboard.writeText(inviteUrl);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // The browser refused. The link is on screen, so it can be copied by hand.
+      setProblem("Couldn't copy it for you. Select the link above and copy it.");
+    }
   }
 
   async function send() {
     setBusy(true);
     setResult(null);
-    const r = await inviteClassmates(emails);
+    setProblem(null);
+    const r = await tryAction(() => inviteClassmates(emails));
     setBusy(false);
+    if (!r) {
+      setProblem(CONNECTION_MESSAGE);
+      return;
+    }
     if (maybeConsentRedirect(r.reason)) return;
+    if (r.reason === "account_suspended") {
+      setProblem(SUSPENDED_MESSAGE);
+      return;
+    }
     setResult(r);
     if (r.ok) setEmails("");
   }
@@ -76,13 +93,14 @@ export function InviteClassmates({ cohortName, inviteUrl }: { cohortName: string
             value={emails}
             onChange={(e) => setEmails(e.target.value)}
             placeholder="name@example.com"
-            className="mt-2 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+            className="mt-2 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-primary/30"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <Button variant="primary" size="sm" disabled={busy || !emails.trim()} onClick={send}>
               {busy ? "Sending…" : "Send invites"}
             </Button>
             {result && <InviteSummary r={result} />}
+            <InlineMessage>{problem}</InlineMessage>
           </div>
         </div>
       )}
@@ -96,5 +114,9 @@ function InviteSummary({ r }: { r: InviteResult }) {
   if (r.sent.length) parts.push(`Sent to ${r.sent.length} ${r.sent.length === 1 ? "person" : "people"}.`);
   if (r.invalid.length) parts.push(`Skipped (not valid): ${r.invalid.join(", ")}.`);
   if (r.overLimit.length) parts.push(`Not sent (daily limit): ${r.overLimit.join(", ")}.`);
-  return <p className={r.ok ? "text-xs text-muted" : "text-xs text-danger"}>{parts.join(" ")}</p>;
+  return (
+    <p role={r.ok ? "status" : "alert"} className={r.ok ? "text-xs text-muted" : "text-xs text-danger"}>
+      {parts.join(" ")}
+    </p>
+  );
 }

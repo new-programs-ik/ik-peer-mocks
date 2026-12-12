@@ -66,6 +66,11 @@ export default async function MocksPage({
     supabase.rpc("get_my_cancelled_sessions"),
   ]);
 
+  // If any section could not be read, say so (the error page offers "Try again")
+  // instead of showing "nothing here", which reads as "your mock is gone".
+  const unread = [pInv, pHr, pSess, pRecon, pComp, pCanc].find((r) => r.error);
+  if (unread?.error) throw new Error(`Could not load My Mocks: ${unread.error.message}`);
+
   const invitations = (pInv.data as PendingInvitation[] | null) ?? [];
   const handraises = (pHr.data as IncomingHandraise[] | null) ?? [];
   const sessions = (pSess.data as SessionRow[] | null) ?? [];

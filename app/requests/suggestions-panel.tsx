@@ -5,6 +5,8 @@ import { loadSuggestionTiers } from "../matches/actions";
 import { MatchesResults } from "../matches/match-card";
 import { MatchesSkeleton } from "../matches/matches-skeleton";
 import { Button } from "@/components/ui/button";
+import { InlineMessage } from "@/components/ui/inline-message";
+import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
 import { compareSuggestions } from "@/lib/matching/cohort-order";
 import type { TieredResult } from "../matches/types";
 
@@ -31,20 +33,31 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
   const [result, setResult] = useState<TieredResult | null>(null);
   const [loading, setLoading] = useState(false); // initial open
   const [revealing, setRevealing] = useState(false); // a "next tier" in flight
+  // "Show next 5" failed while cards are already on screen.
+  const [revealProblem, setRevealProblem] = useState<string | null>(null);
 
   async function fetchTiers(wantTiers: number, kind: "open" | "reveal") {
     if (kind === "open") setLoading(true);
     else setRevealing(true);
-    const res = await loadSuggestionTiers(requestId, wantTiers);
-    setResult(res);
+    setRevealProblem(null);
+    const res = await tryAction(() => loadSuggestionTiers(requestId, wantTiers));
     setLoading(false);
     setRevealing(false);
+    if (res?.ok) {
+      setResult(res);
+    } else if (kind === "reveal" && result?.ok) {
+      // Keep the cards already shown: only the next batch did not arrive.
+      setRevealProblem(res && res.kind === "error" && res.message ? res.message : CONNECTION_MESSAGE);
+    } else {
+      setResult(res ?? { ok: false, kind: "error", message: CONNECTION_MESSAGE });
+    }
   }
 
   function toggle() {
     const next = !open;
     setOpen(next);
-    if (next && !result) void fetchTiers(1, "open");
+    // First open, or the last attempt failed: (re)load.
+    if (next && (!result || !result.ok)) void fetchTiers(1, "open");
   }
 
   // Each "Show next 5" batch is scored by its own AI pass, so a later card can
@@ -72,11 +85,16 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
           {loading && !result ? (
             <MatchesSkeleton />
           ) : !result ? null : !result.ok ? (
-            <p className="text-sm text-muted">
-              {result.kind === "not_found"
-                ? "Couldn't load suggestions for this request."
-                : result.message}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <InlineMessage>
+                {result.kind === "not_found"
+                  ? "Couldn't load suggestions for this request."
+                  : (result.message ?? "We couldn't load suggestions just now.")}
+              </InlineMessage>
+              <Button variant="secondary" size="sm" onClick={() => fetchTiers(1, "open")} disabled={loading}>
+                {loading ? "Loading…" : "Try again"}
+              </Button>
+            </div>
           ) : (
             <>
               <p className="text-xs text-subtle">
@@ -87,7 +105,7 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
               <MatchesResults matches={visible} requestId={requestId} invited={result.invited} />
 
               {result.canRevealMore ? (
-                <div className="mt-4 flex justify-center">
+                <div className="mt-4 flex flex-col items-center">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -96,6 +114,7 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
                   >
                     {revealing ? "Finding more…" : "Show next 5"}
                   </Button>
+                  <InlineMessage className="mt-2">{revealProblem}</InlineMessage>
                 </div>
               ) : (
                 visible.length > 5 && (

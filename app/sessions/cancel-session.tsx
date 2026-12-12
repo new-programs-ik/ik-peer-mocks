@@ -7,6 +7,8 @@ import { cn } from "@/components/ui/cn";
 import { cancelSession } from "./actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { RequiredMark } from "@/components/ui/field";
 
 const REASONS: Record<string, string> = {
@@ -38,14 +40,14 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
     if (!ready) return;
     setStatus("working");
     setMsg(null);
-    const res = await cancelSession(sessionId, reason);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) {
+    const res = await tryAction(() => cancelSession(sessionId, reason));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) {
       router.refresh(); // moves it to "Recently cancelled"
     } else {
       setStatus("error");
-      setMsg(REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't cancel.");
-      if (res.reason === "not_cancellable") router.refresh();
+      setMsg(actionMessage(res, REASONS, "Couldn't cancel. Please try again."));
+      if (res?.reason === "not_cancellable") router.refresh();
     }
   }
 
@@ -115,9 +117,9 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
           />
         </>
       )}
-      {status === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
+      {status === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}
       <div className="mt-3 flex items-center gap-3">
-        <Button variant="primary" size="sm" onClick={onConfirm} disabled={status === "working" || !ready}>
+        <Button variant="danger" size="sm" onClick={onConfirm} disabled={status === "working" || !ready}>
           {status === "working" ? "Cancelling…" : "Confirm cancellation"}
         </Button>
         <Button

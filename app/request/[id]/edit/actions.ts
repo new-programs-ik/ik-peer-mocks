@@ -1,5 +1,6 @@
 "use server";
 
+import { failed } from "@/lib/action-error";
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -57,7 +58,7 @@ export async function updateRequestDetails(
     p_interview_types: fields.interview_types,
     p_description: fields.description,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("update_request_details", error);
   const r = data as { ok: boolean; reason?: string; topic?: string | null; affected?: AffectedPerson[] };
   if (r.ok) {
     await invalidateSuggestionsCache(requestId);
@@ -86,7 +87,7 @@ export async function applyRequestSlotChanges(
     p_request_id: requestId,
     p_slots: slots,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("apply_request_slot_changes", error);
   const r = data as {
     ok: boolean;
     reason?: string;

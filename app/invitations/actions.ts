@@ -1,5 +1,6 @@
 "use server";
 
+import { failed } from "@/lib/action-error";
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { requireConsent } from "@/lib/consent";
@@ -43,7 +44,7 @@ export async function createInvitation(
     p_request_id: requestId,
     p_invitee_learner_id: inviteeLearnerId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("create_invitation", error);
   const r = data as RpcResult;
 
   // Best-effort email to the invitee, sent after the response (never
@@ -81,7 +82,7 @@ export async function confirmInvitation(
     p_slot_id: slotId,
     p_start: start,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("confirm_invitation", error);
   const r = data as RpcResult;
 
   // Best-effort calendar event + email (the requester gets the booking notice).
@@ -110,7 +111,7 @@ export async function confirmHandraise(invitationId: string): Promise<ActionResu
   const { data, error } = await supabase.rpc("confirm_handraise", {
     p_invitation_id: invitationId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("confirm_handraise", error);
   const r = data as RpcResult;
   if (r.ok && r.session_id) {
     const sessionId = r.session_id;
@@ -134,7 +135,7 @@ export async function declineHandraise(invitationId: string): Promise<ActionResu
   const { data, error } = await supabase.rpc("decline_handraise", {
     p_invitation_id: invitationId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("decline_handraise", error);
   const r = data as RpcResult;
   if (r.ok) {
     after(async () => {
@@ -155,7 +156,7 @@ export async function declineInvitation(invitationId: string): Promise<ActionRes
   const { data, error } = await supabase.rpc("decline_invitation", {
     p_invitation_id: invitationId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("decline_invitation", error);
   const r = data as RpcResult;
   return { ok: r.ok, reason: r.reason };
 }
@@ -167,7 +168,7 @@ export async function rescindInvitation(invitationId: string): Promise<ActionRes
   const { data, error } = await supabase.rpc("rescind_invitation", {
     p_invitation_id: invitationId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("rescind_invitation", error);
   const r = data as RpcResult;
   return { ok: r.ok, reason: r.reason, rescindedLate: r.rescinded_late };
 }

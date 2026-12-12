@@ -205,7 +205,7 @@ export function AvailabilityWindows({
                   ×
                 </button>
               </div>
-              {errors[i] && <p className="mt-1 text-xs text-danger">{errors[i]}</p>}
+              {errors[i] && <p data-field-error className="mt-1 text-xs text-danger">{errors[i]}</p>}
             </li>
           ))}
         </ul>

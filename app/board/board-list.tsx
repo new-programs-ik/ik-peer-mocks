@@ -7,6 +7,8 @@ import { Tag } from "@/components/ui/tag";
 import { Avatar } from "@/components/ui/avatar";
 import { raiseHand } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { sessionEndIso } from "../request/availability";
@@ -83,13 +85,13 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
     if (!selected || !selectedStart) return;
     setState("raising");
     setMsg(null);
-    const res = await raiseHand(request.request_id, selected, selectedStart);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) {
+    const res = await tryAction(() => raiseHand(request.request_id, selected, selectedStart));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) {
       setState("raised");
     } else {
       setState("error");
-      setMsg(REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't raise a hand.");
+      setMsg(actionMessage(res, REASONS, "Couldn't raise a hand. Please try again."));
     }
   }
 
@@ -150,7 +152,7 @@ function BoardCard({ request, tz, busy }: { request: BoardRequest; tz: string; b
                   but it can&apos;t be booked if it conflicts.
                 </p>
               )}
-              {state === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
+              {state === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}
 
               <div className="mt-4">
                 <Button

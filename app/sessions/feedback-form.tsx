@@ -8,8 +8,19 @@ import { cn } from "@/components/ui/cn";
 import { submitFeedback } from "./actions";
 import { BLOCKED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
 import { HIRE_SIGNALS, SKILLS, rubricFor, type HireSignal, type SkillKey } from "@/lib/feedback-rubric";
+
+// Plain words for the reasons the server can give.
+const FEEDBACK_REASONS: Record<string, string> = {
+  blocked: BLOCKED_MESSAGE,
+  already_submitted: "You've already left feedback for this session.",
+  not_completed: "This mock isn't marked as finished yet. Try again in a few minutes.",
+  invalid_rating: "Pick an overall rating from 1 to 5.",
+  not_your_session: "This isn't your mock.",
+};
 
 const FIELD =
   "w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -86,26 +97,23 @@ export function FeedbackForm({
     }
     setStatus("working");
     setMsg(null);
-    const res = await submitFeedback(sessionId, {
-      rating,
-      strengths: strengths.trim(),
-      improvements: improvements.trim(),
-      advice: "",
-      overall: "",
-      skillRatings,
-      hireSignal: hire,
-    });
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) router.refresh();
+    const res = await tryAction(() =>
+      submitFeedback(sessionId, {
+        rating,
+        strengths: strengths.trim(),
+        improvements: improvements.trim(),
+        advice: "",
+        overall: "",
+        skillRatings,
+        hireSignal: hire,
+      }),
+    );
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) router.refresh();
     else {
+      // Nothing typed is cleared: the scorecard stays as it is for another try.
       setStatus("error");
-      setMsg(
-        res.reason === "blocked"
-          ? BLOCKED_MESSAGE
-          : res.reason === "already_submitted"
-            ? "You've already left feedback for this session."
-            : res.message ?? "Couldn't save your feedback — please try again.",
-      );
+      setMsg(actionMessage(res, FEEDBACK_REASONS, "Couldn't save your feedback. Please try again."));
     }
   }
 
@@ -210,7 +218,7 @@ export function FeedbackForm({
         <Button variant="primary" onClick={onSubmit} disabled={status === "working"}>
           {status === "working" ? "Sending…" : "Submit scorecard"}
         </Button>
-        {status === "error" && msg && <span className="text-sm text-danger">{msg}</span>}
+        {status === "error" && <InlineMessage>{msg}</InlineMessage>}
       </div>
     </Card>
   );

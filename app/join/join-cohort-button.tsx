@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { joinCohortAction } from "./actions";
+import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 
 export function JoinCohortButton({
   code,
@@ -37,10 +39,11 @@ export function JoinCohortButton({
   async function go() {
     setBusy(true);
     setMsg(null);
-    const r = await joinCohortAction(code, by, mode === "move");
+    const r = await tryAction(() => joinCohortAction(code, by, mode === "move"));
     setBusy(false);
-    if (r.ok) router.push("/home?joined=1");
-    else setMsg(r.message ?? "Couldn't join. Please try again.");
+    if (r?.ok) router.push("/home?joined=1");
+    // The join messages are written for learners (app/join/actions.ts).
+    else setMsg(r ? (r.message ?? "Couldn't join. Please try again.") : CONNECTION_MESSAGE);
   }
 
   return (
@@ -59,7 +62,7 @@ export function JoinCohortButton({
           Stay in {currentName ?? "my cohort"}
         </Link>
       )}
-      {msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+      <InlineMessage className="mt-3">{msg}</InlineMessage>
     </div>
   );
 }

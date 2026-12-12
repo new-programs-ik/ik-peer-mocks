@@ -1,19 +1,23 @@
-// Client-safe helper used by every participating action handler. When a server
-// action is blocked by the participation gate, this turns the typed reason into a
-// friendly outcome and returns true so the caller can stop handling the result:
-//   * 'consent_required'  -> send the user to the consent screen.
-//   * 'account_suspended' -> show a friendly suspension notice (no redirect).
+// Client-safe helpers for the two gates every participating action can hit
+// (no imports, so node-run checks can load it too):
+//   * 'consent_required'  -> the person has to agree to the rules first. They
+//     are sent to the consent screen and brought back to where they were.
+//   * 'account_suspended' -> a normal failed result. `actionMessage` in
+//     lib/safe-action.ts supplies SUSPENDED_MESSAGE, and the screen shows it in
+//     place (it used to be a browser alert that left the button stuck).
 export const SUSPENDED_MESSAGE =
   "Your account is suspended, so this action isn't available. Please contact your program team.";
 
+// The consent screen, with the way back. /consent only accepts a path on this
+// site for `next` (lib/safe-next.ts), so a tampered value falls back to Home.
+export function consentUrl(from: string): string {
+  return `/consent?next=${encodeURIComponent(from)}`;
+}
+
+// Returns true only when the page is leaving for the consent screen, so the
+// caller can stop handling the result.
 export function maybeConsentRedirect(reason?: string): boolean {
-  if (reason === "consent_required") {
-    window.location.href = "/consent";
-    return true;
-  }
-  if (reason === "account_suspended") {
-    if (typeof window !== "undefined") window.alert(SUSPENDED_MESSAGE);
-    return true;
-  }
-  return false;
+  if (reason !== "consent_required" || typeof window === "undefined") return false;
+  window.location.href = consentUrl(window.location.pathname + window.location.search);
+  return true;
 }

@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { proposeReschedule, confirmReschedule, rejectReschedule } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { SessionTimePicker } from "../request/session-time-picker";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
@@ -54,34 +56,35 @@ export function ReschedulePanel({
   const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
 
-  function fail(reason?: string, message?: string) {
-    if (maybeConsentRedirect(reason)) return;
+  // `res` is null when the call never got an answer (see tryAction).
+  function fail(res: { reason?: string } | null) {
+    if (res && maybeConsentRedirect(res.reason)) return;
     setStatus("error");
-    setMsg(REASONS[reason ?? ""] ?? message ?? "Something went wrong.");
-    router.refresh();
+    setMsg(actionMessage(res, REASONS, "That didn't go through. Please try again."));
+    if (res) router.refresh();
   }
 
   async function onPropose() {
     if (!selected || !selectedStart) return;
     setStatus("working");
     setMsg(null);
-    const res = await proposeReschedule(sessionId, selected, selectedStart);
-    if (res.ok) router.refresh();
-    else fail(res.reason, res.message);
+    const res = await tryAction(() => proposeReschedule(sessionId, selected, selectedStart));
+    if (res?.ok) router.refresh();
+    else fail(res);
   }
   async function onConfirm() {
     setStatus("working");
     setMsg(null);
-    const res = await confirmReschedule(sessionId);
-    if (res.ok) router.refresh();
-    else fail(res.reason, res.message);
+    const res = await tryAction(() => confirmReschedule(sessionId));
+    if (res?.ok) router.refresh();
+    else fail(res);
   }
   async function onReject() {
     setStatus("working");
     setMsg(null);
-    const res = await rejectReschedule(sessionId);
-    if (res.ok) router.refresh();
-    else fail(res.reason, res.message);
+    const res = await tryAction(() => rejectReschedule(sessionId));
+    if (res?.ok) router.refresh();
+    else fail(res);
   }
 
   if (rescheduleStatus === "proposed" && proposedStart) {
@@ -91,7 +94,7 @@ export function ReschedulePanel({
         <p className="mt-1 text-sm text-muted">
           New time: {formatRange(proposedStart, sessionEndIso(proposedStart), tz)}
         </p>
-        {status === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
+        {status === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}
         {proposedByMe ? (
           <div className="mt-3 flex items-center gap-3">
             <span className="text-sm text-muted">
@@ -147,7 +150,7 @@ export function ReschedulePanel({
             </div>
           </div>
 
-          {status === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
+          {status === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}
 
           <div className="mt-4 flex items-center gap-3">
             <Button

@@ -1,5 +1,6 @@
 "use server";
 
+import { failed } from "@/lib/action-error";
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -51,7 +52,7 @@ export async function cancelSession(
     p_session_id: sessionId,
     p_reason: reason,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("cancel_session", error);
   const r = data as {
     ok: boolean;
     reason?: string;
@@ -104,7 +105,7 @@ export async function reconfirmSession(
     p_slot_id: slotId,
     p_start: start,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("reconfirm_session", error);
   const r = data as { ok: boolean; reason?: string };
   // Reconfirmed to a new time -> create a fresh calendar event (old one was
   // cancelled when the request was edited).
@@ -119,7 +120,7 @@ export async function declineReconfirmation(sessionId: string): Promise<Reconfir
   const { data, error } = await supabase.rpc("decline_reconfirmation", {
     p_session_id: sessionId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("decline_reconfirmation", error);
   const r = data as { ok: boolean; reason?: string };
   return { ok: r.ok, reason: r.reason };
 }
@@ -128,13 +129,16 @@ export async function declineReconfirmation(sessionId: string): Promise<Reconfir
 // didn't generate on booking). Idempotent — skips if an event already exists.
 // Only a participant may ask, and only for a mock that is still on (the detail
 // read returns nothing to anyone else).
-export async function retryCalendar(sessionId: string): Promise<{ ok: boolean }> {
+// `ready` says whether the invite (with its Meet link) exists now, so the button
+// can say "still not ready" instead of showing nothing when Google is slow.
+export async function retryCalendar(sessionId: string): Promise<{ ok: boolean; ready?: boolean }> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("get_session_detail", { p_session_id: sessionId });
   const detail = data as { status?: string } | null;
   if (!detail || detail.status !== "scheduled") return { ok: false };
   await syncCreateForSession(sessionId);
-  return { ok: true };
+  const { data: after } = await supabase.rpc("get_session_detail", { p_session_id: sessionId });
+  return { ok: true, ready: !!(after as { meet_link?: string | null } | null)?.meet_link };
 }
 
 // Participant reports how a past session went (happened / no_show / other).
@@ -169,7 +173,7 @@ export async function reportSessionOutcome(
     p_outcome: outcome,
     p_note: safeNote,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("report_session_outcome", error);
   const r = data as { ok: boolean; reason?: string };
   return { ok: r.ok, reason: r.reason, noteRemoved };
 }
@@ -228,7 +232,7 @@ export async function submitFeedback(
     p_advice: fields.advice,
     p_overall: fields.overall,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("submit_feedback", error);
   const r = data as {
     ok: boolean;
     reason?: string;
@@ -311,7 +315,7 @@ export async function proposeReschedule(
     p_slot_id: slotId,
     p_start: start,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("propose_reschedule", error);
   const r = data as { ok: boolean; reason?: string };
   if (r.ok) {
     const me = await callerLearnerId(supabase);
@@ -335,7 +339,7 @@ export async function confirmReschedule(sessionId: string): Promise<ReconfirmRes
   const { data, error } = await supabase.rpc("confirm_reschedule", {
     p_session_id: sessionId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("confirm_reschedule", error);
   const r = data as { ok: boolean; reason?: string };
   if (r.ok) {
     const me = await callerLearnerId(supabase);
@@ -358,7 +362,7 @@ export async function rejectReschedule(sessionId: string): Promise<ReconfirmResu
   const { data, error } = await supabase.rpc("reject_reschedule", {
     p_session_id: sessionId,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("reject_reschedule", error);
   const r = data as { ok: boolean; reason?: string };
   return { ok: r.ok, reason: r.reason };
 }

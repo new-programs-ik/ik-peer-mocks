@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   LANGUAGES,
@@ -25,6 +25,8 @@ import {
 } from "@/lib/domains";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
 import { readableName } from "@/lib/display-name";
+import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
+import { focusFirstError } from "@/lib/focus-error";
 
 // Canonical primary-domain taxonomy values (labels rendered via domainLabel).
 const DOMAINS = DOMAIN_VALUES as readonly string[];
@@ -101,6 +103,7 @@ export default function OnboardingForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   function set(field: string, value: string | boolean) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -168,6 +171,7 @@ export default function OnboardingForm({
 
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
+      focusFirstError(formRef.current);
       return;
     }
     setErrors({});
@@ -180,41 +184,49 @@ export default function OnboardingForm({
     const orNull = (v: string) => (v.trim() === "" ? null : v.trim());
 
     // Authoritative validation + save happen server-side (saveProfile).
-    const res = await saveProfile({
-      full_name: form.full_name.trim(),
-      country: form.country,
-      timezone: form.timezone,
-      linkedin_url: form.linkedin_url,
-      primary_language: form.primary_language.trim(),
-      language_skill: form.language_skill === "" ? null : Number(form.language_skill),
-      total_experience_years: totalExp,
-      primary_domain: form.primary_domain,
-      primary_domain_years: domainYears,
-      secondary_domain: form.secondary_domain || null,
-      role_domain: form.role_domain || null,
-      wants_switch: form.wants_switch,
-      target_domain: form.target_domain || null,
-      recent_company: orNull(form.recent_company),
-      recent_title: orNull(form.recent_title),
-      recent_level: orNull(form.recent_level),
-      target_companies: toList(form.target_companies),
-      tech_stack: toList(form.tech_stack),
-      education: orNull(form.education),
-    });
+    const res = await tryAction(() =>
+      saveProfile({
+        full_name: form.full_name.trim(),
+        country: form.country,
+        timezone: form.timezone,
+        linkedin_url: form.linkedin_url,
+        primary_language: form.primary_language.trim(),
+        language_skill: form.language_skill === "" ? null : Number(form.language_skill),
+        total_experience_years: totalExp,
+        primary_domain: form.primary_domain,
+        primary_domain_years: domainYears,
+        secondary_domain: form.secondary_domain || null,
+        role_domain: form.role_domain || null,
+        wants_switch: form.wants_switch,
+        target_domain: form.target_domain || null,
+        recent_company: orNull(form.recent_company),
+        recent_title: orNull(form.recent_title),
+        recent_level: orNull(form.recent_level),
+        target_companies: toList(form.target_companies),
+        tech_stack: toList(form.tech_stack),
+        education: orNull(form.education),
+      }),
+    );
 
-    if (!res.ok) {
+    if (!res || !res.ok) {
       setSaving(false);
-      if (res.field) setErrors({ [res.field]: res.message });
+      if (!res) setFormError(CONNECTION_MESSAGE); // the call never got an answer
+      else if (res.field) setErrors({ [res.field]: res.message });
       else setFormError(res.message);
+      focusFirstError(formRef.current);
       return;
     }
     router.push("/home?updated=1");
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
+    <form ref={formRef} onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
       {formError && (
-        <p className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <p
+          role="alert"
+          tabIndex={-1}
+          className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger outline-none"
+        >
           {formError}
         </p>
       )}
@@ -232,8 +244,8 @@ export default function OnboardingForm({
 
       <Text label="Full name" field="full_name" value={form.full_name} set={set} error={errors.full_name} required />
 
-      <Field label="Country" error={errors.country} required>
-        <select value={form.country} onChange={(e) => setCountry(e.target.value)} aria-required className={selectClass}>
+      <Field label="Country" error={errors.country} required htmlFor="pf-country">
+        <select {...controlProps("country", errors.country)} value={form.country} onChange={(e) => setCountry(e.target.value)} aria-required className={selectClass}>
           <option className={optionClass} value="">Select…</option>
           {PILOT_COUNTRIES.map((c) => (
             <option key={c} className={optionClass} value={c}>{c}</option>
@@ -241,14 +253,14 @@ export default function OnboardingForm({
         </select>
       </Field>
 
-      <Field label="Timezone" error={errors.timezone} required>
+      <Field label="Timezone" error={errors.timezone} required htmlFor="pf-timezone">
         {form.country === "India" ? (
           <div className="mt-1 rounded-md border border-border-strong bg-surface-muted px-3 py-2 text-sm">
             IST — India (Kolkata)
             <span className="ml-2 text-xs text-subtle">set automatically</span>
           </div>
         ) : form.country === "United States" ? (
-          <select value={form.timezone} onChange={(e) => set("timezone", e.target.value)} aria-required className={selectClass}>
+          <select {...controlProps("timezone", errors.timezone)} value={form.timezone} onChange={(e) => set("timezone", e.target.value)} aria-required className={selectClass}>
             <option className={optionClass} value="">Select your US timezone…</option>
             {US_TIMEZONES.map((o) => (
               <option key={o.iana} className={optionClass} value={o.iana}>{o.label}</option>
@@ -355,6 +367,10 @@ export default function OnboardingForm({
         <EducationPicker value={form.education} onChange={(v) => set("education", v)} />
       </Field>
 
+      {(formError || Object.values(errors).some(Boolean)) && (
+        <p className="text-sm text-danger">Something above needs fixing before this can be saved.</p>
+      )}
+
       <div className="flex items-center gap-4 pt-2">
         <button
           type="submit"
@@ -418,23 +434,40 @@ function Field({
   label,
   error,
   required,
+  htmlFor,
   children,
 }: {
   label: string;
   error?: string;
   required?: boolean;
+  // The id of the control this label names, so tapping the label focuses the
+  // control and screen readers read the two together.
+  htmlFor?: string;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <label className="block text-sm font-medium">
+      <label htmlFor={htmlFor} className="block text-sm font-medium">
         {label}
         {required && <RequiredMark />}
       </label>
       {children}
-      {error && <p className="mt-1 text-xs text-danger">{error}</p>}
+      {error && (
+        <p id={htmlFor ? `${htmlFor}-error` : undefined} data-field-error className="mt-1 text-xs text-danger">
+          {error}
+        </p>
+      )}
     </div>
   );
+}
+
+// What a control needs so its label, its error and assistive tech line up.
+function controlProps(field: string, error?: string) {
+  return {
+    id: `pf-${field}`,
+    "aria-invalid": error ? (true as const) : undefined,
+    "aria-describedby": error ? `pf-${field}-error` : undefined,
+  };
 }
 
 type SetFn = (field: string, value: string | boolean) => void;
@@ -455,9 +488,10 @@ function Text({
   required?: boolean;
 }) {
   return (
-    <Field label={label} error={error} required={required}>
+    <Field label={label} error={error} required={required} htmlFor={`pf-${field}`}>
       <input
         type="text"
+        {...controlProps(field, error)}
         value={value}
         onChange={(e) => set(field, e.target.value)}
         aria-required={required || undefined}
@@ -481,9 +515,10 @@ function NumberField({
   error?: string;
 }) {
   return (
-    <Field label={label} error={error}>
+    <Field label={label} error={error} htmlFor={`pf-${field}`}>
       <input
         type="number"
+        {...controlProps(field, error)}
         min={0}
         value={value}
         onChange={(e) => set(field, e.target.value)}
@@ -521,8 +556,9 @@ function SelectField({
   const opts = value && !options.includes(value) ? [value, ...options] : options;
   const show = labelFor ?? ((v: string) => v);
   return (
-    <Field label={label} error={error} required={required}>
+    <Field label={label} error={error} required={required} htmlFor={`pf-${field}`}>
       <select
+        {...controlProps(field, error)}
         value={value}
         onChange={(e) => set(field, e.target.value)}
         aria-required={required || undefined}

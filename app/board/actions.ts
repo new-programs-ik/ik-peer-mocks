@@ -1,5 +1,6 @@
 "use server";
 
+import { failed } from "@/lib/action-error";
 import { after } from "next/server";
 import { createClient } from "@/utils/supabase/server";
 import { requireConsent } from "@/lib/consent";
@@ -26,7 +27,7 @@ export async function raiseHand(
     p_slot_id: slotId,
     p_start: start,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("raise_hand", error);
   const r = data as { ok: boolean; reason?: string; invitation_id?: string };
 
   // Email the request owner after the response is sent (best-effort).

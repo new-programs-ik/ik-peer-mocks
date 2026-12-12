@@ -120,7 +120,10 @@ export async function getSuggestionTiers(
     }
   } catch (err) {
     if (tiers.length === 0) {
-      return { state: "error", message: err instanceof Error ? err.message : String(err) };
+      // The real cause is for the logs; the panel shows a plain sentence and
+      // tries again the next time it is opened.
+      console.error("[suggestions] could not build the list:", err instanceof Error ? err.message : err);
+      return { state: "error", message: "We couldn't load suggestions just now. Try again in a moment." };
     }
     // Keep whatever we already have if a later tier fails.
   }

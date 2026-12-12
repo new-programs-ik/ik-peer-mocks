@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { recordConsent } from "./actions";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 
 const MODE_LABEL: Record<string, string> = {
   named: "Participating (name shown)",
@@ -16,17 +18,22 @@ const MODE_LABEL: Record<string, string> = {
 export function PrivacyControls({ currentMode }: { currentMode: string }) {
   const router = useRouter();
   const [accepted, setAccepted] = useState(false);
-  const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "working" | "saved" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
 
   async function setMode(mode: "named" | "anonymous") {
     setStatus("working");
     setMsg(null);
-    const res = await recordConsent(mode);
-    if (res.ok) router.refresh();
-    else {
+    const res = await tryAction(() => recordConsent(mode));
+    if (res?.ok) {
+      // Unlock the controls again and say it worked; the page data refreshes
+      // underneath. (They used to stay greyed out until a reload.)
+      setStatus("saved");
+      setAccepted(false);
+      router.refresh();
+    } else {
       setStatus("error");
-      setMsg(res.message ?? "Couldn't update — please try again.");
+      setMsg(actionMessage(res, {}, "Couldn't update your choice. Please try again."));
     }
   }
 
@@ -76,7 +83,12 @@ export function PrivacyControls({ currentMode }: { currentMode: string }) {
         )}
       </div>
 
-      {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+      {status === "error" && <InlineMessage className="mt-3">{msg}</InlineMessage>}
+      {status === "saved" && (
+        <InlineMessage tone="success" className="mt-3">
+          Saved.
+        </InlineMessage>
+      )}
     </Card>
   );
 }

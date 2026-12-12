@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { NOT_USEFUL_REASONS, type NotUsefulReason } from "@/lib/partner-quality";
 import { submitPartnerReview } from "./actions";
 
@@ -24,14 +26,16 @@ export function PartnerCheck({ sessionId, peerName }: { sessionId: string; peerN
   async function send(useful: boolean) {
     setBusy(true);
     setError(null);
-    const res = await submitPartnerReview(sessionId, useful, useful ? [] : reasons, useful ? false : dontMatch);
+    const res = await tryAction(() =>
+      submitPartnerReview(sessionId, useful, useful ? [] : reasons, useful ? false : dontMatch),
+    );
     setBusy(false);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok || res.reason === "already_answered") {
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res && (res.ok || res.reason === "already_answered")) {
       setStep("done");
       router.refresh();
     } else {
-      setError("Couldn't save that. Please try again.");
+      setError(actionMessage(res, {}, "Couldn't save that. Please try again."));
     }
   }
 
@@ -111,7 +115,7 @@ export function PartnerCheck({ sessionId, peerName }: { sessionId: string; peerN
           </div>
         </div>
       )}
-      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
+      <InlineMessage className="mt-3">{error}</InlineMessage>
     </Card>
   );
 }

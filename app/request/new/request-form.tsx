@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { moderateRequestDescription } from "../actions";
@@ -18,6 +18,8 @@ import {
 import { DOMAINS } from "@/lib/domains";
 import { LEVELS } from "../levels";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
+import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
+import { focusFirstError } from "@/lib/focus-error";
 
 
 type Prefill = {
@@ -52,6 +54,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
     form?: string;
   }>({ windows: {} });
   const [saving, setSaving] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
 
   async function handleSubmit(e: React.FormEvent) {
@@ -77,90 +80,92 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
 
     if (errs.topic || errs.types || errs.form || Object.keys(errs.windows).length > 0) {
       setErrors(errs);
+      focusFirstError(formRef.current);
       return;
     }
     setErrors({ windows: {} });
     setSaving(true);
 
-    // Moderate the description (server-side) BEFORE saving. Blocked -> keep all
-    // their input and ask them to rephrase.
-    if (description.trim()) {
-      const mod = await moderateRequestDescription(description.trim());
-      if (!mod.allowed) {
-        setSaving(false);
-        setErrors({ windows: {}, form: BLOCKED_MESSAGE });
-        return;
+    // Saves the request. Answers true once it is saved and the page is moving
+    // on, or the sentence to show when it could not be saved.
+    const post = async (): Promise<true | string> => {
+      // Moderate the description (server-side) BEFORE saving. Blocked -> keep all
+      // their input and ask them to rephrase.
+      if (description.trim()) {
+        const mod = await moderateRequestDescription(description.trim());
+        if (!mod.allowed) return BLOCKED_MESSAGE;
       }
-    }
 
-    const { data: req, error: reqErr } = await supabase
-      .from("request")
-      .insert({
-        requester_id: prefill.learnerId,
-        topic: topic.trim(),
-        description: description.trim() || null,
-        role_domain: roleDomain || null,
-        target_company: targetCompany.trim() || null,
-        level: level || null,
-        interview_types: types,
-        cross_country_ok: crossCountry,
-        max_sessions: Number(maxSessions),
-        status: "open",
-        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
-      })
-      .select("id")
-      .single();
+      const { data: req, error: reqErr } = await supabase
+        .from("request")
+        .insert({
+          requester_id: prefill.learnerId,
+          topic: topic.trim(),
+          description: description.trim() || null,
+          role_domain: roleDomain || null,
+          target_company: targetCompany.trim() || null,
+          level: level || null,
+          interview_types: types,
+          cross_country_ok: crossCountry,
+          max_sessions: Number(maxSessions),
+          status: "open",
+          expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        })
+        .select("id")
+        .single();
 
-    if (reqErr || !req) {
-      setSaving(false);
-      const msg = reqErr?.message ?? "";
-      if (msg.includes("consent_required")) {
-        router.push("/consent?next=/request/new");
-        return;
+      if (reqErr || !req) {
+        const msg = reqErr?.message ?? "";
+        if (msg.includes("consent_required")) {
+          router.push("/consent?next=/request/new");
+          return true;
+        }
+        if (msg.includes("account_suspended")) {
+          return "Your account is suspended, so you can't post a request. Please contact your program team.";
+        }
+        if (msg.includes("open_request_limit_reached")) {
+          return "You already have 3 open requests — the maximum. Close or delete one (or wait for it to be booked or expire) before posting another.";
+        }
+        // The database's own message is for the logs, not the learner.
+        console.error("[request] create failed:", msg);
+        return "We couldn't post your request. Please try again.";
       }
-      if (msg.includes("account_suspended")) {
-        setErrors({
-          windows: {},
-          form:
-            "Your account is suspended, so you can't post a request. Please contact your program team.",
-        });
-        return;
+
+      const { error: slotErr } = await supabase.from("slot").insert(
+        slots.map((s) => ({
+          request_id: req.id,
+          start_time: s.start,
+          end_time: s.end,
+          status: "open",
+        })),
+      );
+
+      if (slotErr) {
+        await supabase.from("request").delete().eq("id", req.id);
+        console.error("[request] saving free times failed:", slotErr.message);
+        return "We couldn't save your free times, so the request wasn't posted. Please try again.";
       }
-      if (msg.includes("open_request_limit_reached")) {
-        setErrors({
-          windows: {},
-          form:
-            "You already have 3 open requests — the maximum. Close or delete one (or wait for it to be booked or expire) before posting another.",
-        });
-      } else {
-        setErrors({ windows: {}, form: `Could not create request: ${msg || "unknown error"}` });
-      }
-      return;
-    }
 
-    const { error: slotErr } = await supabase.from("slot").insert(
-      slots.map((s) => ({
-        request_id: req.id,
-        start_time: s.start,
-        end_time: s.end,
-        status: "open",
-      })),
-    );
+      router.push("/requests?created=1");
+      return true;
+    };
 
-    if (slotErr) {
-      await supabase.from("request").delete().eq("id", req.id);
-      setSaving(false);
-      setErrors({ windows: {}, form: `Could not save time windows: ${slotErr.message}` });
-      return;
-    }
-
-    router.push("/requests?created=1");
+    // null = the call never completed (no connection, or the server failed).
+    const outcome = await tryAction(post);
+    if (outcome === true) return; // on the way to My Requests; the button stays busy
+    setSaving(false);
+    setErrors({ windows: {}, form: outcome ?? CONNECTION_MESSAGE });
+    focusFirstError(formRef.current);
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
+    <form ref={formRef} onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
       {errors.form && (
-        <p className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <p
+          role="alert"
+          tabIndex={-1}
+          className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger outline-none"
+        >
           {errors.form}
         </p>
       )}
@@ -176,10 +181,11 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
           aria-required
+          aria-invalid={errors.topic ? true : undefined}
           placeholder="e.g. Graph problems, distributed systems design…"
           className={`${inputClass} w-full`}
         />
-        {errors.topic && <p className="mt-1 text-xs text-danger">{errors.topic}</p>}
+        {errors.topic && <p data-field-error className="mt-1 text-xs text-danger">{errors.topic}</p>}
       </div>
 
       <div>
@@ -248,7 +254,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           Interview types (choose at least one)<RequiredMark />
         </legend>
         <InterviewTypePicker roleDomain={roleDomain} value={types} onChange={setTypes} />
-        {errors.types && <p className="mt-1 text-xs text-danger">{errors.types}</p>}
+        {errors.types && <p data-field-error className="mt-1 text-xs text-danger">{errors.types}</p>}
       </fieldset>
 
       <label className="flex items-center gap-2 text-sm">
@@ -283,6 +289,10 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           />
         </div>
       </div>
+
+      {(errors.form || errors.topic || errors.types || Object.keys(errors.windows).length > 0) && (
+        <p className="text-sm text-danger">Something above needs fixing before this can be posted.</p>
+      )}
 
       <div className="flex items-center gap-4 pt-2">
         <button

@@ -3,10 +3,18 @@ import { cn } from "./cn";
 
 // Presentational button. Variants: primary (IK-blue CTA), secondary (bordered
 // surface), subtle (quiet/ghost), accent (hero blue), inverse (white, for use on
-// the blue hero block). Token-driven; accessible focus ring; disabled state
+// the blue hero block), danger (the confirm button of a destructive step).
+// Token-driven; accessible focus ring; disabled state
 // dims + blocks pointer. No business logic.
 
-export type ButtonVariant = "primary" | "secondary" | "subtle" | "accent" | "inverse" | "inverseOutline";
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "subtle"
+  | "accent"
+  | "inverse"
+  | "inverseOutline"
+  | "danger";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
@@ -29,6 +37,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   accent: "bg-hero text-on-hero hover:brightness-110",
   inverse: "bg-white text-[#0b1a2b] hover:bg-white/90",
   inverseOutline: "border border-white/70 text-white hover:bg-white/10",
+  danger: "bg-danger text-on-danger hover:brightness-110",
 };
 
 // Reusable class string — also handy for styling a Link as a button.

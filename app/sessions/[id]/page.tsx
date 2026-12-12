@@ -17,6 +17,7 @@ import { CancelSession } from "../cancel-session";
 import { RetryCalendar } from "../retry-calendar";
 import { ReconfirmList, type ReconfirmItem } from "../reconfirm-session";
 import { ReschedulePanel } from "../reschedule";
+import { isUuid } from "@/lib/cohorts";
 import { OutcomeReporter } from "../outcome-reporter";
 import { FeedbackForm } from "../feedback-form";
 import { ReceivedFeedbackCard, type ReceivedFeedback, type ReceivedScorecard } from "../received-feedback";
@@ -83,11 +84,21 @@ export default async function SessionDetailPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/");
 
-  const { data } = await supabase.rpc("get_session_detail", { p_session_id: id });
-  const d = (data as SessionDetail | null) ?? null;
-
-  const { data: fbData } = await supabase.rpc("get_session_feedback", { p_session_id: id });
-  const fb = (fbData as SessionFeedback | null) ?? null;
+  // A mistyped or old link is "not found" (the card below). A read that fails
+  // is an error (the error page, with "Try again"): showing "not found" then
+  // would read as "your mock is gone".
+  let d: SessionDetail | null = null;
+  let fb: SessionFeedback | null = null;
+  if (isUuid(id)) {
+    const { data, error } = await supabase.rpc("get_session_detail", { p_session_id: id });
+    if (error) throw new Error(`Could not load the mock: ${error.message}`);
+    d = (data as SessionDetail | null) ?? null;
+  }
+  if (d) {
+    const { data: fbData, error: fbError } = await supabase.rpc("get_session_feedback", { p_session_id: id });
+    if (fbError) throw new Error(`Could not load the mock's feedback: ${fbError.message}`);
+    fb = (fbData as SessionFeedback | null) ?? null;
+  }
   const serverNow = serverClock();
 
   // Scorecard for the feedback addressed to me (own-row read under the

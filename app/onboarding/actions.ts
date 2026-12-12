@@ -114,7 +114,11 @@ export async function saveProfile(input: SaveProfileInput): Promise<SaveProfileR
   };
 
   const { error } = await supabase.from("learner").update(patch).eq("id", id);
-  if (error) return { ok: false, message: `Could not save: ${error.message}` };
+  if (error) {
+    // The database's own message is for the logs, not the learner.
+    console.error("[action] save_profile failed:", error.message);
+    return { ok: false, message: "We couldn't save your profile. Please try again." };
+  }
 
   // After the response is sent (the save never waits on these, and neither can
   // make it fail): hide any leftover imported copy of this person, then write

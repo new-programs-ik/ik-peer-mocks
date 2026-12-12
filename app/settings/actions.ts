@@ -1,5 +1,6 @@
 "use server";
 
+import { failed } from "@/lib/action-error";
 import { createClient } from "@/utils/supabase/server";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { notifySessionCancelled } from "@/lib/email/notify";
@@ -17,7 +18,7 @@ export async function recordConsent(
     p_mode: mode,
     p_version: CONSENT_VERSION,
   });
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("record_consent", error);
   const r = data as { ok: boolean; reason?: string };
   return { ok: r.ok, reason: r.reason };
 }
@@ -49,7 +50,7 @@ async function notifyCancelledPartners(r: {
 export async function deleteAccountAnonymize(): Promise<ConsentActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("delete_account_anonymize");
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("delete_account_anonymize", error);
   const r = data as { ok: boolean; reason?: string; cancelled_sessions?: string[]; leaver?: string };
   if (r.ok) await notifyCancelledPartners(r);
   return { ok: r.ok, reason: r.reason };
@@ -59,7 +60,7 @@ export async function deleteAccountAnonymize(): Promise<ConsentActionResult> {
 export async function eraseAccountFull(): Promise<ConsentActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("erase_account_full");
-  if (error) return { ok: false, reason: "error", message: error.message };
+  if (error) return failed("erase_account_full", error);
   const r = data as { ok: boolean; reason?: string; cancelled_sessions?: string[]; leaver?: string };
   if (r.ok) await notifyCancelledPartners(r);
   return { ok: r.ok, reason: r.reason };

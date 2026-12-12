@@ -6,6 +6,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { confirmHandraise, declineHandraise } from "./actions";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { interviewTypeLabel } from "../request/interview-types";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
@@ -62,26 +64,26 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
   async function onConfirm() {
     setStatus("working");
     setMsg(null);
-    const res = await confirmHandraise(item.invitation_id);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) router.refresh();
+    const res = await tryAction(() => confirmHandraise(item.invitation_id));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) router.refresh();
     else {
       setStatus("error");
-      setMsg(REASONS[res.reason ?? ""] ?? res.message ?? "Couldn't confirm.");
-      router.refresh();
+      setMsg(actionMessage(res, REASONS, "Couldn't confirm. Please try again."));
+      if (res) router.refresh();
     }
   }
 
   async function onDecline() {
     setStatus("working");
     setMsg(null);
-    const res = await declineHandraise(item.invitation_id);
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) router.refresh();
+    const res = await tryAction(() => declineHandraise(item.invitation_id));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) router.refresh();
     else {
       setStatus("error");
-      setMsg(res.message ?? "Couldn't decline.");
-      router.refresh();
+      setMsg(actionMessage(res, REASONS, "Couldn't decline. Please try again."));
+      if (res) router.refresh();
     }
   }
 
@@ -103,7 +105,7 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
         {item.proposed_start ? formatRange(item.proposed_start, sessionEndIso(item.proposed_start), tz) : "—"}
       </p>
 
-      {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+      {status === "error" && <InlineMessage className="mt-3">{msg}</InlineMessage>}
 
       <div className="mt-4 flex items-center gap-3">
         <Button variant="primary" size="sm" onClick={onConfirm} disabled={status === "working"}>

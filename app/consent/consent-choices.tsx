@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { recordConsent, dismissLaunchNotice } from "../settings/actions";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { DeleteAccount } from "../settings/delete-account";
 
 export function ConsentChoices({
@@ -29,11 +31,11 @@ export function ConsentChoices({
   async function choose(mode: "named" | "anonymous") {
     setStatus("working");
     setMsg(null);
-    const res = await recordConsent(mode);
-    if (res.ok) window.location.href = next;
+    const res = await tryAction(() => recordConsent(mode));
+    if (res?.ok) window.location.href = next;
     else {
       setStatus("error");
-      setMsg(res.message ?? "Couldn't save your choice — please try again.");
+      setMsg(actionMessage(res, {}, "Couldn't save your choice. Please try again."));
     }
   }
 
@@ -143,7 +145,7 @@ export function ConsentChoices({
         </Card>
       </div>
 
-      {status === "error" && msg && <p className="mt-4 text-sm text-danger">{msg}</p>}
+      {status === "error" && <InlineMessage className="mt-4">{msg}</InlineMessage>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 import { InterviewTypePicker } from "../../interview-type-picker";
@@ -19,6 +19,9 @@ import { maybeConsentRedirect } from "@/lib/consent-redirect";
 import { DOMAINS } from "@/lib/domains";
 import { LEVELS } from "../../levels";
 import { RequiredMark, RequiredNote } from "@/components/ui/field";
+import { ConfirmInline } from "@/components/ui/confirm-inline";
+import { tryAction, actionMessage, CONNECTION_MESSAGE } from "@/lib/safe-action";
+import { focusFirstError } from "@/lib/focus-error";
 
 
 type Prefill = {
@@ -44,7 +47,10 @@ const REASONS: Record<string, string> = {
   request_not_open: "This request can no longer be edited.",
   not_owner: "This isn't your request.",
   no_learner: "Please sign in again.",
+  details_failed: "Couldn't save your changes. Please try again.",
 };
+
+const SAVE_FAILED = "Couldn't save your changes. Please try again.";
 
 export default function EditForm({ prefill }: { prefill: Prefill }) {
   const router = useRouter();
@@ -63,6 +69,9 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     windows: {},
   });
   const [saving, setSaving] = useState(false);
+  // A time change is waiting for the owner's "yes" (it undoes other people's plans).
+  const [confirmingTimes, setConfirmingTimes] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
 
   function detailsChanged(): boolean {
     return (
@@ -75,8 +84,19 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     );
   }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  // What the request's details are now, as typed in the form.
+  const details = () => ({
+    topic: topic.trim(),
+    description: description.trim() || null,
+    role_domain: roleDomain || null,
+    target_company: targetCompany.trim() || null,
+    level: level || null,
+    interview_types: types,
+  });
+
+  // Checks the form and works out what changed. Answers null (with the problems
+  // on screen and in view) when something needs fixing first.
+  function prepare() {
     const errs: { topic?: string; types?: string; windows: Record<number, string>; form?: string } = {
       windows: {},
     };
@@ -95,89 +115,92 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
     }
     if (errs.topic || errs.types || errs.form || Object.keys(errs.windows).length > 0) {
       setErrors(errs);
-      return;
+      focusFirstError(formRef.current);
+      return null;
     }
     setErrors({ windows: {} });
 
     const newSig = slots.map((s) => `${s.start}|${s.end}`).sort();
     const oldSig = [...prefill.originalSlots].sort();
     const slotsChanged = newSig.length !== oldSig.length || newSig.some((s, i) => s !== oldSig[i]);
-    const detailsDiff = detailsChanged();
+    return { slots, slotsChanged, detailsDiff: detailsChanged() };
+  }
 
-    if (!slotsChanged && !detailsDiff) {
+  // Shows why a save did not go through, and makes the form usable again.
+  function showProblem(form: string) {
+    setSaving(false);
+    setErrors({ windows: {}, form });
+    focusFirstError(formRef.current);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const plan = prepare();
+    if (!plan) return;
+    if (!plan.slotsChanged && !plan.detailsDiff) {
       router.push("/requests");
       return;
     }
 
+    // Busy from here on, so Save can't be pressed twice while the text is checked.
+    setSaving(true);
+
     // Moderate a changed description (server-side) BEFORE saving either path.
     if (description.trim() && description !== prefill.description) {
-      const mod = await moderateRequestDescription(description.trim(), prefill.requestId);
-      if (!mod.allowed) {
-        setErrors({ windows: {}, form: BLOCKED_MESSAGE });
-        return;
-      }
+      const mod = await tryAction(() => moderateRequestDescription(description.trim(), prefill.requestId));
+      if (!mod) return showProblem(CONNECTION_MESSAGE);
+      if (!mod.allowed) return showProblem(BLOCKED_MESSAGE);
     }
 
-    if (slotsChanged) {
-      const confirmed = window.confirm(
-        "Changing the times will CANCEL any pending invitations and require confirmed people to reconfirm (or decline). Continue?",
-      );
-      if (!confirmed) return;
-
-      setSaving(true);
-      // Persist detail changes directly first (own-row update; no extra email).
-      if (detailsDiff) {
-        const { error } = await supabase
-          .from("request")
-          .update({
-            topic: topic.trim(),
-            description: description.trim() || null,
-            role_domain: roleDomain || null,
-            target_company: targetCompany.trim() || null,
-            level: level || null,
-            interview_types: types,
-          })
-          .eq("id", prefill.requestId);
-        if (error) {
-          setSaving(false);
-          setErrors({ windows: {}, form: `Could not save details: ${error.message}` });
-          return;
-        }
-      }
-      const res = await applyRequestSlotChanges(prefill.requestId, slots);
-      if (maybeConsentRedirect(res.reason)) return;
-      if (!res.ok) {
-        setSaving(false);
-        setErrors({ windows: {}, form: REASONS[res.reason ?? ""] ?? res.message ?? "Could not save changes." });
-        return;
-      }
-      router.push("/requests?updated=1");
+    if (plan.slotsChanged) {
+      // Changing the times undoes other people's plans, so ask first, in the page.
+      setSaving(false);
+      setConfirmingTimes(true);
       return;
     }
 
     // Detail-only change.
-    setSaving(true);
-    const res = await updateRequestDetails(prefill.requestId, {
-      topic: topic.trim(),
-      role_domain: roleDomain || null,
-      target_company: targetCompany.trim() || null,
-      level: level || null,
-      interview_types: types,
-      description: description.trim() || null,
-    });
-    if (maybeConsentRedirect(res.reason)) return;
-    if (!res.ok) {
-      setSaving(false);
-      setErrors({ windows: {}, form: REASONS[res.reason ?? ""] ?? res.message ?? "Could not save changes." });
+    const res = await tryAction(() => updateRequestDetails(prefill.requestId, details()));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (!res?.ok) return showProblem(actionMessage(res, REASONS, SAVE_FAILED));
+    router.push("/requests?updated=1");
+  }
+
+  // Runs once the owner has confirmed the time change.
+  async function saveTimes() {
+    const plan = prepare(); // checked again: the form may have been touched since
+    if (!plan) {
+      setConfirmingTimes(false);
       return;
+    }
+    setSaving(true);
+    const res = await tryAction(async () => {
+      // Persist detail changes directly first (own-row update; no extra email).
+      if (plan.detailsDiff) {
+        const { error } = await supabase.from("request").update(details()).eq("id", prefill.requestId);
+        if (error) {
+          console.error("[request] saving details failed:", error.message);
+          return { ok: false, reason: "details_failed" };
+        }
+      }
+      return applyRequestSlotChanges(prefill.requestId, plan.slots);
+    });
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (!res?.ok) {
+      setConfirmingTimes(false);
+      return showProblem(actionMessage(res, REASONS, SAVE_FAILED));
     }
     router.push("/requests?updated=1");
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
+    <form ref={formRef} onSubmit={handleSubmit} className="w-full max-w-lg space-y-5" noValidate>
       {errors.form && (
-        <p className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <p
+          role="alert"
+          tabIndex={-1}
+          className="rounded-md border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger outline-none"
+        >
           {errors.form}
         </p>
       )}
@@ -188,8 +211,8 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         <label className="block text-sm font-medium">
           What do you want to practice?<RequiredMark />
         </label>
-        <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} aria-required className={`${inputClass} w-full`} />
-        {errors.topic && <p className="mt-1 text-xs text-danger">{errors.topic}</p>}
+        <input type="text" value={topic} onChange={(e) => setTopic(e.target.value)} aria-required aria-invalid={errors.topic ? true : undefined} className={`${inputClass} w-full`} />
+        {errors.topic && <p data-field-error className="mt-1 text-xs text-danger">{errors.topic}</p>}
       </div>
 
       <div>
@@ -223,7 +246,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
           Interview types (choose at least one)<RequiredMark />
         </legend>
         <InterviewTypePicker roleDomain={roleDomain} value={types} onChange={setTypes} />
-        {errors.types && <p className="mt-1 text-xs text-danger">{errors.types}</p>}
+        {errors.types && <p data-field-error className="mt-1 text-xs text-danger">{errors.types}</p>}
       </fieldset>
 
       <div>
@@ -248,6 +271,22 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
         </div>
       </div>
 
+      {(errors.form || errors.topic || errors.types || Object.keys(errors.windows).length > 0) && (
+        <p className="text-sm text-danger">Something above needs fixing before this can be saved.</p>
+      )}
+
+      {confirmingTimes ? (
+        <ConfirmInline
+          title="Change the times on this request?"
+          body="Invitations and raised hands still waiting on it will be cancelled, and anyone already booked will be asked to pick a new time."
+          confirmLabel="Yes, change the times"
+          busyLabel="Saving…"
+          cancelLabel="Go back"
+          busy={saving}
+          onConfirm={saveTimes}
+          onCancel={() => setConfirmingTimes(false)}
+        />
+      ) : (
       <div className="flex items-center gap-4 pt-2">
         <button
           type="submit"
@@ -260,6 +299,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
           Cancel
         </a>
       </div>
+      )}
     </form>
   );
 }

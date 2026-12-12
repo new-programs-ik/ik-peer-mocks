@@ -7,6 +7,15 @@ import { Button } from "@/components/ui/button";
 import { reportSessionOutcome } from "./actions";
 import { NOTE_REMOVED_MESSAGE } from "@/lib/moderation-message";
 import { maybeConsentRedirect } from "@/lib/consent-redirect";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
+
+// Plain words for the reasons the server can give.
+const OUTCOME_REASONS: Record<string, string> = {
+  too_early: "This mock hasn't ended yet. You can say how it went once it's over.",
+  not_reportable: "This mock was cancelled, so there's nothing to report.",
+  not_your_session: "This isn't your mock.",
+};
 
 // "How did this go?" prompt for a session whose time has passed. Once an
 // outcome is on record (`reported`) it collapses to a quiet "Report a
@@ -24,9 +33,9 @@ export function OutcomeReporter({ sessionId, reported = false }: { sessionId: st
     setStatus("working");
     setMsg(null);
     setNotice(null);
-    const res = await reportSessionOutcome(sessionId, outcome, note.trim());
-    if (maybeConsentRedirect(res.reason)) return;
-    if (res.ok) {
+    const res = await tryAction(() => reportSessionOutcome(sessionId, outcome, note.trim()));
+    if (res && maybeConsentRedirect(res.reason)) return;
+    if (res?.ok) {
       // router.refresh() keeps this client component mounted, so the soft notice
       // survives the server re-render.
       if (res.noteRemoved) setNotice(NOTE_REMOVED_MESSAGE);
@@ -35,7 +44,7 @@ export function OutcomeReporter({ sessionId, reported = false }: { sessionId: st
       router.refresh();
     } else {
       setStatus("error");
-      setMsg(res.message ?? "Couldn't save that — please try again.");
+      setMsg(actionMessage(res, OUTCOME_REASONS, "Couldn't save that. Please try again."));
     }
   }
 
@@ -69,7 +78,7 @@ export function OutcomeReporter({ sessionId, reported = false }: { sessionId: st
             onChange={(e) => setNote(e.target.value)}
             rows={2}
             placeholder="What happened? (optional)"
-            className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+            className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-primary/30"
           />
           <div className="mt-2 flex items-center gap-3">
             <Button variant="primary" size="sm" onClick={() => report("other")} disabled={status === "working"}>
@@ -94,7 +103,7 @@ export function OutcomeReporter({ sessionId, reported = false }: { sessionId: st
         </div>
       )}
 
-      {status === "error" && msg && <p className="mt-2 text-sm text-danger">{msg}</p>}
+      {status === "error" && <InlineMessage className="mt-2">{msg}</InlineMessage>}
       {notice && <p className="mt-2 text-sm text-muted">{notice}</p>}
     </Card>
   );

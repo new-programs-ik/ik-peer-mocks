@@ -5,6 +5,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/utils/supabase/client";
 import { deleteAccountAnonymize, eraseAccountFull } from "./actions";
+import { tryAction, actionMessage } from "@/lib/safe-action";
+import { InlineMessage } from "@/components/ui/inline-message";
 import { RequiredMark } from "@/components/ui/field";
 
 type Choice = "anonymize" | "erase";
@@ -29,8 +31,8 @@ export function DeleteAccount() {
   async function run(choice: Choice) {
     setStatus("working");
     setMsg(null);
-    const res = choice === "anonymize" ? await deleteAccountAnonymize() : await eraseAccountFull();
-    if (res.ok) {
+    const res = await tryAction(() => (choice === "anonymize" ? deleteAccountAnonymize() : eraseAccountFull()));
+    if (res?.ok) {
       setStatus("done");
       // Sign out and return to the landing page.
       try {
@@ -42,7 +44,7 @@ export function DeleteAccount() {
       window.location.href = "/";
     } else {
       setStatus("error");
-      setMsg(res.message ?? "Couldn't complete that — please try again.");
+      setMsg(actionMessage(res, {}, "Couldn't complete that. Please try again."));
     }
   }
 
@@ -109,7 +111,7 @@ export function DeleteAccount() {
         </div>
       </div>
 
-      {status === "error" && msg && <p className="mt-3 text-sm text-danger">{msg}</p>}
+      {status === "error" && <InlineMessage className="mt-3">{msg}</InlineMessage>}
     </Card>
   );
 }
@@ -144,7 +146,7 @@ function ConfirmStep({
         onChange={(e) => setTyped(e.target.value)}
         autoComplete="off"
         aria-required
-        className="mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring"
+        className="mt-1 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-sm text-foreground outline-none focus:border-ring focus:ring-2 focus:ring-primary/30"
       />
       <div className="mt-3 flex items-center gap-3">
         <button
