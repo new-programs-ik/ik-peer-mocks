@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/server";
+import { safeNextPath } from "@/lib/safe-next";
 
 // Single return point for BOTH sign-in methods:
 //   * Google OAuth and same-device magic links arrive with `?code=` (PKCE) ->
@@ -15,7 +16,8 @@ export async function GET(request: Request) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   // Where to land after sign-in (defaults to /home, which does the bootstrap).
-  const next = searchParams.get("next") || "/home";
+  // Only a path on this site: the link must not be usable to send people elsewhere.
+  const next = safeNextPath(searchParams.get("next"), "/home");
 
   const supabase = await createClient();
 

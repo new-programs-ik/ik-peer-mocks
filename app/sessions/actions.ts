@@ -126,7 +126,13 @@ export async function declineReconfirmation(sessionId: string): Promise<Reconfir
 
 // Retry creating the calendar event for a session (detail page, when the invite
 // didn't generate on booking). Idempotent — skips if an event already exists.
+// Only a participant may ask, and only for a mock that is still on (the detail
+// read returns nothing to anyone else).
 export async function retryCalendar(sessionId: string): Promise<{ ok: boolean }> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("get_session_detail", { p_session_id: sessionId });
+  const detail = data as { status?: string } | null;
+  if (!detail || detail.status !== "scheduled") return { ok: false };
   await syncCreateForSession(sessionId);
   return { ok: true };
 }

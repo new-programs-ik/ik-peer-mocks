@@ -1,14 +1,14 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
+import { safeNextPath } from "@/lib/safe-next";
 import { ConsentChoices } from "./consent-choices";
 
 // Where to send the learner after they choose. Only same-site paths are allowed
 // ("/request/new"), never another website ("//evil.com", "https://…"), so the
 // ?next= link can't be used to bounce people off-site. Plain path characters
 // only (no spaces/tabs/backslashes). Default: the dashboard.
-const SAFE_NEXT = /^\/(?!\/)[A-Za-z0-9\-._~/?=&%]*$/;
 function safeNext(next: string | undefined): string {
-  return next && SAFE_NEXT.test(next) ? next : "/dashboard";
+  return safeNextPath(next, "/dashboard");
 }
 
 // First-login / first-action consent gate. If the learner has already agreed and

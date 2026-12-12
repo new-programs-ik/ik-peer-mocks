@@ -196,6 +196,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
+          maxLength={2000}
           className={`${inputClass} w-full resize-y`}
         />
       </div>

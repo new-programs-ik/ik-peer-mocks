@@ -199,7 +199,7 @@ export default function EditForm({ prefill }: { prefill: Prefill }) {
 
       <div>
         <label className="block text-sm font-medium">What do you want to focus on? (optional)</label>
-        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} className={`${inputClass} w-full resize-y`} />
+        <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} maxLength={2000} className={`${inputClass} w-full resize-y`} />
       </div>
 
       <div>
