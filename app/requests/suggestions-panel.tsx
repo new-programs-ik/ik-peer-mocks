@@ -38,6 +38,9 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
   const [revealing, setRevealing] = useState(false); // a "next tier" in flight
   // "Show next 5" failed while cards are already on screen.
   const [revealProblem, setRevealProblem] = useState<string | null>(null);
+  // "Show next 5" has been used at least once (so "no more" is worth saying
+  // even when the list is short).
+  const [askedForMore, setAskedForMore] = useState(false);
   const panelId = `suggestions-${requestId}`;
   // When the next batch is sorted in, cards glide to their new places.
   const { ref: glideRef, snapshot: noteCardPlaces } = useGlide<HTMLDivElement>();
@@ -51,7 +54,10 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
     setRevealing(false);
     if (res?.ok) {
       // Note where each card is now, just before the list changes.
-      if (kind === "reveal") noteCardPlaces();
+      if (kind === "reveal") {
+        noteCardPlaces();
+        setAskedForMore(true);
+      }
       setResult(res);
     } else if (kind === "reveal" && result?.ok) {
       // Keep the cards already shown: only the next batch did not arrive.
@@ -132,7 +138,7 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
                   <InlineMessage className="mt-2">{revealProblem}</InlineMessage>
                 </div>
               ) : (
-                visible.length > 5 && (
+                (visible.length > 5 || askedForMore) && (
                   <p className="mt-4 text-center text-xs text-subtle">No more matches to show.</p>
                 )
               )}

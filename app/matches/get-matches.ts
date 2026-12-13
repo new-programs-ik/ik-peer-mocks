@@ -4,8 +4,11 @@
 // within the window doesn't recompute/re-charge. Never import into client code —
 // used by the loadSuggestionTiers server action.
 //
-// CACHE SHAPE: request_suggestions_cache.results = { tiers: Tier[] } where a Tier
-// is { source, matches }. The row's `computed_at` is the GENERATION time (tier 0)
+// CACHE SHAPE: request_suggestions_cache.results = { tiers: Tier[], left } where a
+// Tier is { source, matches } and `left` is how many people could still be
+// suggested after the latest tier (counted when that tier was built; absent on
+// rows saved before 2026-12-13). `left` decides whether "Show next 5" is
+// offered: see lib/suggestion-tiers.ts. The row's `computed_at` is the GENERATION time (tier 0)
 // — used for the 24h staleness check and the "as of" label; appending a later
 // tier does NOT reset it. Editing the request deletes the row (existing 4c
 // invalidation), which resets the view to "top 5 only" on next open.
@@ -15,10 +18,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { findMatches, type EnrichedMatch } from "@/lib/matching/index";
 import { MODEL } from "@/lib/ai/client";
 import { PROMPT_VERSION } from "@/prompts/matching-agent.v3";
+import { TIER_SIZE, canRevealMore, fillTiers, readLeft } from "@/lib/suggestion-tiers";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const TIER_SIZE = 5;
-export const MAX_TIERS = 3; // top 5 + 2 reveals = up to 15
 
 type Tier = { source: string; matches: EnrichedMatch[] };
 
@@ -90,43 +92,44 @@ export async function getSuggestionTiers(
     .eq("request_id", requestId)
     .maybeSingle();
 
-  let tiers: Tier[] = [];
+  // What the cache holds, if it is still fresh: the tiers built so far and how
+  // many people were left after the latest (null = not recorded).
+  let saved: { tiers: Tier[]; left: number | null } = { tiers: [], left: null };
   let genComputedAt: string | null = null;
   if (
     cache &&
     Date.now() - new Date(cache.computed_at as string).getTime() < CACHE_TTL_MS
   ) {
-    tiers = ((cache.results as { tiers?: Tier[] } | null)?.tiers ?? []).slice();
+    saved = {
+      tiers: (cache.results as { tiers?: Tier[] } | null)?.tiers ?? [],
+      left: readLeft(cache.results),
+    };
     genComputedAt = cache.computed_at as string;
   }
-  // Stale or missing → start a fresh generation (tiers = [], computedAt unset).
+  // Stale or missing → start a fresh generation (no tiers, computedAt unset).
 
-  const target = Math.min(Math.max(wantTiers, 1), MAX_TIERS);
-  let changed = false;
-
-  try {
-    while (tiers.length < target) {
-      const excludeIds = tiers.flatMap((t) => t.matches.map((m) => m.id));
-      const result = await findMatches(requestId, {
-        useAi: true,
-        limit: TIER_SIZE,
-        excludeIds,
-      });
-      if (result.matches.length === 0) break; // pool exhausted — no more tiers
-      if (tiers.length === 0) genComputedAt = new Date().toISOString();
-      tiers.push({ source: result.source, matches: result.matches });
-      changed = true;
-      if (result.matches.length < TIER_SIZE) break; // partial last tier → stop
-    }
-  } catch (err) {
+  // Build the tiers still missing (the rules, incl. when to stop, are in
+  // lib/suggestion-tiers.ts). findMatches counts who can be suggested after the
+  // earlier tiers are set aside, which is how "nobody left" is known.
+  const built = await fillTiers<EnrichedMatch>(saved, wantTiers, async (excludeIds) => {
+    const result = await findMatches(requestId, { useAi: true, limit: TIER_SIZE, excludeIds });
+    return { source: result.source, matches: result.matches, eligibleCount: result.eligibleCount };
+  });
+  const { tiers, left, changed } = built;
+  if (built.error) {
+    // The real cause is for the logs. With nothing to show, the panel gets a
+    // plain sentence and tries again the next time it is opened; if only a
+    // later tier failed, the tiers already built are kept and shown.
+    console.error(
+      "[suggestions] could not build the list:",
+      built.error instanceof Error ? built.error.message : built.error,
+    );
     if (tiers.length === 0) {
-      // The real cause is for the logs; the panel shows a plain sentence and
-      // tries again the next time it is opened.
-      console.error("[suggestions] could not build the list:", err instanceof Error ? err.message : err);
       return { state: "error", message: "We couldn't load suggestions just now. Try again in a moment." };
     }
-    // Keep whatever we already have if a later tier fails.
   }
+  // A first tier was just built: this generation starts now.
+  if (saved.tiers.length === 0 && tiers.length > 0) genComputedAt = new Date().toISOString();
 
   if (changed && genComputedAt) {
     try {
@@ -135,7 +138,7 @@ export async function getSuggestionTiers(
       await admin.from("request_suggestions_cache").upsert(
         {
           request_id: requestId,
-          results: { tiers },
+          results: { tiers, left },
           model: MODEL,
           prompt_version: PROMPT_VERSION,
           computed_at: genComputedAt, // generation start (tier 0) — not bumped
@@ -160,15 +163,15 @@ export async function getSuggestionTiers(
     };
   }
 
-  const lastFull = tiers[tiers.length - 1].matches.length === TIER_SIZE;
-  const canRevealMore = tiers.length < MAX_TIERS && lastFull;
-
   return {
     state: "ok",
     tiers: tiers.map((t) => t.matches),
     source: tiers[0].source,
     computedAt: genComputedAt ?? (cache?.computed_at as string),
-    canRevealMore,
+    canRevealMore: canRevealMore(
+      tiers.map((t) => t.matches.length),
+      left,
+    ),
     invited: await pendingInvites(supabase, requestId),
   };
 }

@@ -1559,4 +1559,21 @@ This file is the *how we work together* layer on top of it.
   contrast; (13) `.sheen` on the "IK pilot partner" badge. Testing note: the
   in-app browser pane pauses animation frames while it is hidden, so effects
   are checked by reading the animations back from the page and stepping them.
+- **Two small fixes found in the batch 4 live test (2026-12-13; no DB change).**
+  (1) "Show next 5" stayed on screen and did nothing when the people who could
+  be suggested numbered exactly 5 or 10: "more exist" was guessed from "the
+  last batch was full". The rules now live in `lib/suggestion-tiers.ts`
+  (`TIER_SIZE`, `MAX_TIERS`, `fillTiers`, `canRevealMore`, `leftAfter`,
+  `readLeft`; checked start to finish by `scripts/checks/suggestion-tiers.
+  check.mts`): when a batch is built, the number of people left is taken from
+  `findMatches`' `eligibleCount` (counted after the earlier batches are set
+  aside) and saved with the list, so `request_suggestions_cache.results` is now
+  `{ tiers, left }`. The button is offered only while `left > 0` and fewer
+  than three batches are shown. Lists saved before the fix have no `left`: they
+  keep the old guess, and the first click that finds nobody records `left: 0`
+  (and the panel then says "No more matches to show."). A failure on a later
+  batch is now logged (it used to be silent); the batches already built are
+  still shown. (2) The first-time Home hero said "Browse 1 open requests"; both
+  Home heroes now take the words from `lib/home-labels.ts` (`browseLabel`,
+  `openRequestsLabel`; check `home-labels`).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

@@ -9,6 +9,7 @@ import { DateBlock } from "@/components/ui/date-block";
 import { formatRange } from "../request/availability";
 import type { HomeData, NextAction, UpcomingSession } from "@/lib/home-data";
 import { HelpLink } from "@/components/ui/help-link";
+import { browseLabel } from "@/lib/home-labels";
 
 // Home sections, kept separate from the page so each state can be reviewed on
 // its own. Order on the page: hero → needs you → quick actions → training →
@@ -132,7 +133,7 @@ export function ActionHero({ action, openRequests }: { action: NextAction; openR
             Post a request
           </Link>
           <Link href="/browse" className={buttonClasses("inverseOutline", "md")}>
-            Browse {openRequests > 0 ? `${openRequests} open request${openRequests === 1 ? "" : "s"}` : "open requests"}
+            {browseLabel(openRequests)}
           </Link>
         </>
       }
@@ -313,7 +314,7 @@ export function FirstRun({ openRequests }: { openRequests: number }) {
               Post your first request
             </Link>
             <Link href="/browse" className={buttonClasses("inverseOutline", "md")}>
-              Browse {openRequests > 0 ? `${openRequests} open requests` : "open requests"}
+              {browseLabel(openRequests)}
             </Link>
           </>
         }
