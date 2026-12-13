@@ -4,6 +4,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { Wordmark } from "@/components/nav/app-shell";
 import { ThemeToggle } from "@/components/nav/theme-toggle";
 import SignInButton from "./sign-in-button";
+import { PeersCanvas } from "@/components/motion/peers-canvas";
 
 // Facts shown on the landing panel — all true of how the product works.
 const FACTS = [
@@ -26,13 +27,15 @@ export default async function Home({
   return (
     <main className="grid flex-1 md:min-h-dvh md:grid-cols-[1.15fr_1fr]">
       {/* Statement panel (navy in both themes) */}
-      <section className="flex flex-col justify-between gap-12 bg-sidebar px-6 py-8 text-white sm:px-12 sm:py-12">
-        <div className="flex items-center justify-between">
+      <section className="relative flex flex-col justify-between gap-12 overflow-hidden bg-sidebar px-6 py-8 text-white sm:px-12 sm:py-12">
+        {/* Drifting dots that link up (decoration, behind the words). */}
+        <PeersCanvas />
+        <div className="relative flex items-center justify-between">
           <Wordmark className="text-[19px]" />
           <ThemeToggle />
         </div>
 
-        <div className="animate-rise">
+        <div className="animate-rise relative">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#4da8f7]">
             Interview Kickstart · peer practice
           </p>
@@ -48,7 +51,7 @@ export default async function Home({
           </Link>
         </div>
 
-        <dl className="stagger grid grid-cols-3 gap-4 sm:gap-8">
+        <dl className="stagger relative grid grid-cols-3 gap-4 sm:gap-8">
           {FACTS.map((f, i) => (
             <div key={f.label} style={{ "--i": i } as React.CSSProperties} className="border-t-2 border-white/80 pt-3">
               <dt className="num text-4xl font-semibold sm:text-5xl">{f.big}</dt>

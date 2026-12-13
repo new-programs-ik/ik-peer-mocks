@@ -6,6 +6,7 @@ import { Wordmark } from "@/components/nav/app-shell";
 import { ThemeToggle } from "@/components/nav/theme-toggle";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
 import { OpenLinkedAnswer } from "./open-linked-answer";
+import { SmoothDetails } from "@/components/motion/smooth-details";
 
 // Public help page: how the product works for learners, plus a "Behind the
 // scenes" section on the AI helpers and safeguards (also used to explain the
@@ -284,21 +285,22 @@ export default async function HelpPage() {
 
         {/* 3 — FAQ */}
         <OpenLinkedAnswer />
+        <SmoothDetails />
         <section id="faq" className="mt-16 scroll-mt-20">
           <SectionHead eyebrow="Questions" title="Frequently asked" />
           <div className="mt-6 divide-y divide-border border-y border-border">
             {FAQ.map((f) => (
-              <details key={f.q} id={f.id} className="group scroll-mt-20 py-1">
+              <details key={f.q} id={f.id} data-smooth className="scroll-mt-20 py-1">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-3 font-medium text-foreground [&::-webkit-details-marker]:hidden">
                   {f.q}
-                  <span
-                    className="text-xl leading-none text-subtle transition-transform group-open:rotate-45"
-                    aria-hidden="true"
-                  >
+                  <span className="faq-mark text-xl leading-none text-subtle" aria-hidden="true">
                     +
                   </span>
                 </summary>
-                <div className="pb-4 pr-8 text-sm leading-relaxed text-muted">{f.a}</div>
+                {/* The outer element is the one that slides (SmoothDetails). */}
+                <div data-smooth-body>
+                  <div className="pb-4 pr-8 text-sm leading-relaxed text-muted">{f.a}</div>
+                </div>
               </details>
             ))}
           </div>

@@ -1,10 +1,12 @@
 import { cn } from "./cn";
+import { GrowTarget } from "@/components/motion/grow";
 
 // Loading placeholders shown the instant a page is clicked (via each route's
-// loading.tsx), so navigation never looks frozen while the server works.
+// loading.tsx), so navigation never looks frozen while the server works. The
+// grey shapes shimmer (`.sk` in globals.css; still under reduced motion).
 
 export function Bar({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded bg-surface-muted", className)} />;
+  return <div className={cn("sk rounded", className)} />;
 }
 
 // Page shell: the real title (so the page "arrives" immediately) + an
@@ -39,26 +41,38 @@ export function LoadingPage({
 // Blue hero block placeholder (Home, session page).
 export function HeroSkeleton() {
   return (
-    <div className="rounded-md bg-hero p-5 sm:px-7 sm:py-6">
-      <div className="h-3 w-24 animate-pulse rounded bg-white/25" />
-      <div className="mt-3 h-6 w-2/3 animate-pulse rounded bg-white/25" />
-      <div className="mt-3 h-4 w-1/2 animate-pulse rounded bg-white/20" />
-      <div className="mt-5 h-9 w-32 animate-pulse rounded-md bg-white/25" />
+    <div className="hero-spot rounded-md bg-hero p-5 sm:px-7 sm:py-6">
+      <div className="sk sk-hero h-3 w-24 rounded" />
+      <div className="sk sk-hero mt-3 h-6 w-2/3 rounded" />
+      <div className="sk sk-hero mt-3 h-4 w-1/2 rounded" />
+      <div className="sk sk-hero mt-5 h-9 w-32 rounded-md" />
     </div>
   );
 }
 
-// A stack of plain row/card placeholders.
-export function RowsSkeleton({ rows = 3, tall = false }: { rows?: number; tall?: boolean }) {
+// A stack of plain row/card placeholders. With `growKey`, the first row is
+// where a page that was just left shrinks back to (see components/motion/grow).
+export function RowsSkeleton({
+  rows = 3,
+  tall = false,
+  growKey,
+}: {
+  rows?: number;
+  tall?: boolean;
+  growKey?: string;
+}) {
   return (
     <ul className="mt-6 space-y-3">
-      {Array.from({ length: rows }, (_, i) => (
-        <li key={i} className="rounded-md border border-border bg-surface p-4">
-          <Bar className="h-4 w-1/2" />
-          <Bar className="mt-2 h-3.5 w-2/3" />
-          {tall && <Bar className="mt-4 h-9 w-36" />}
-        </li>
-      ))}
+      {Array.from({ length: rows }, (_, i) => {
+        const row = (
+          <div className="rounded-md border border-border bg-surface p-4">
+            <Bar className="h-4 w-1/2" />
+            <Bar className="mt-2 h-3.5 w-2/3" />
+            {tall && <Bar className="mt-4 h-9 w-36" />}
+          </div>
+        );
+        return <li key={i}>{i === 0 && growKey ? <GrowTarget growKey={growKey}>{row}</GrowTarget> : row}</li>;
+      })}
     </ul>
   );
 }

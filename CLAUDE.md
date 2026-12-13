@@ -1518,4 +1518,45 @@ This file is the *how we work together* layer on top of it.
   ("Still stuck?"), the error page and the suspended-account notice; Home says
   "Your profile has been saved." after the profile form. Checks: `wording`,
   `mocks-tabs`, `mock-proposals`.
+- **Usability pass, batch 4: motion (2026-12-13; no DB or rule change).** Same
+  spec, section "Batch 4"; thirteen effects picked from a clickable demo. No
+  new library (CSS, the Web Animations API, the browser's view transitions).
+  **Rules for any new motion:** it must be off under "reduce motion" (the
+  global rule at the end of the Motion section in `app/globals.css` covers
+  CSS, and now also removes animation and transition delays; scripted effects
+  ask `canAnimate` / `prefersReducedMotion` in `lib/motion.ts` each time they
+  run), it never carries meaning by itself, and nothing waits for it to finish.
+  `lib/motion.ts` holds the shared easing, the pure sums (checked by
+  `scripts/checks/motion.check.mts`) and `pop()` / `shake()`. Pieces:
+  (1) loading outlines shimmer (`.sk`, `.sk-hero` on the blue block) instead
+  of pulsing; (2) `Button` sinks while pressed (its transition list must name
+  `scale` and `translate`: in Tailwind v4 they are their own properties, not
+  `transform`), and `TimeChip` / interview-type chips spring when chosen;
+  (3) `CountUp` is an odometer (`.odo` / `.od` / `.od-s`; the strip of 0-9 is
+  CSS content, the real value is a screen-reader-only span), used by the Home
+  scoreboard and hero number, the match score and the request card's counts;
+  (4) `Countdown` shows flip-board tiles (`components/ui/flap.tsx`), plain
+  text for "Live" / "Done"; (5) `components/motion/booked-moment.tsx`: a tick
+  that draws itself and one confetti burst, on accepting an invitation and on
+  confirming a raised hand (**which now shows the "Booked" card instead of
+  refreshing the list away**, like the invitation card); (6) `focusFirstError`
+  shakes the first problem once it is on screen, and the sign-in email field
+  shakes on a bad address; (7) `components/motion/smooth-details.tsx` (render
+  once on a page; `<details data-smooth>` with the answer inside a
+  `data-smooth-body` element) for Help, `components/ui/collapse.tsx` for the
+  suggestions list (it stays mounted while closed), `components/motion/
+  reveal.tsx` inside `ConfirmInline` and the two "Change of plans" forms
+  (open only; closing is instant); (8) `components/motion/use-glide.ts`: call
+  `snapshot()` just before a list re-sorts, cards carry `data-glide`;
+  (9) `components/motion/grow.tsx`: `GrowLink` notes a row's box in session
+  storage for a few seconds, `GrowTarget` (in the **loading outlines** of the
+  mock page and My Mocks) starts from that box; (10) `ThemeToggle` reveals the
+  new theme as a circle through `document.startViewTransition`; (11)
+  `components/motion/peers-canvas.tsx` behind the sign-in page's navy panel
+  only; (12) the blue block has a soft light (`.hero-spot`, moved by
+  `components/motion/spotlight.tsx` for a mouse only): the lit part is the
+  normal blue and the rest slightly deeper, so white text never loses
+  contrast; (13) `.sheen` on the "IK pilot partner" badge. Testing note: the
+  in-app browser pane pauses animation frames while it is hidden, so effects
+  are checked by reading the animations back from the page and stepping them.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

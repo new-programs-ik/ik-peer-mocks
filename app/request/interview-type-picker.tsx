@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/components/ui/cn";
+import { pop } from "@/lib/motion";
 import { INTERVIEW_TYPES, interviewTypeLabel, typesForDomain } from "./interview-types";
 
 // Tappable chips for the interview types that fit the chosen role. Anything
@@ -45,9 +46,13 @@ export function InterviewTypePicker({
               key={t.value}
               type="button"
               aria-pressed={on}
-              onClick={() => toggle(t.value)}
+              onClick={(e) => {
+                if (!on) pop(e.currentTarget);
+                toggle(t.value);
+              }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium transition-colors",
+                "inline-flex items-center gap-1.5 rounded-md border px-3 py-2 text-sm font-medium",
+                "transition-[color,background-color,border-color,scale] duration-150 active:scale-[0.93]",
                 on
                   ? "border-primary bg-primary text-on-primary"
                   : "border-border-strong bg-surface text-foreground hover:border-foreground/40 hover:bg-surface-muted",

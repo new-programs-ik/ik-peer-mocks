@@ -1,4 +1,5 @@
 import { Bar, LoadingPage, RowsSkeleton } from "@/components/ui/skeleton";
+import { GROW_MOCKS_LIST } from "@/lib/motion";
 
 export default function Loading() {
   return (
@@ -8,7 +9,8 @@ export default function Loading() {
         <Bar className="h-4 w-20" />
         <Bar className="h-4 w-12" />
       </div>
-      <RowsSkeleton rows={3} />
+      {/* Coming back from a mock's page, that page shrinks into the first row. */}
+      <RowsSkeleton rows={3} growKey={GROW_MOCKS_LIST} />
     </LoadingPage>
   );
 }

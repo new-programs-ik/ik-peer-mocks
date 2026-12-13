@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
 import { domainDisplay } from "@/lib/domains";
 import { levelLabel } from "../request/levels";
+import { BookedMoment } from "@/components/motion/booked-moment";
 
 export type IncomingHandraise = {
   invitation_id: string;
@@ -50,7 +52,7 @@ export function HandraisesList({ items, tz }: { items: IncomingHandraise[]; tz: 
 
 function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
   const router = useRouter();
-  const [status, setStatus] = useState<"idle" | "working" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "working" | "confirmed" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
 
   const details = [
@@ -66,7 +68,9 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
     setMsg(null);
     const res = await tryAction(() => confirmHandraise(item.invitation_id));
     if (res && maybeConsentRedirect(res.reason)) return;
-    if (res?.ok) router.refresh();
+    // Booked: say so here (the same card an accepted invitation shows). The
+    // list is not refreshed yet, or this card would vanish with its message.
+    if (res?.ok) setStatus("confirmed");
     else {
       setStatus("error");
       setMsg(actionMessage(res, REASONS, "Couldn't confirm. Please try again."));
@@ -85,6 +89,23 @@ function HandraiseCard({ item, tz }: { item: IncomingHandraise; tz: string }) {
       setMsg(actionMessage(res, REASONS, "Couldn't decline. Please try again."));
       if (res) router.refresh();
     }
+  }
+
+  if (status === "confirmed") {
+    return (
+      <Card className="border-success/30 bg-success-soft text-center">
+        <BookedMoment />
+        <h3 className="mt-3 font-display text-xl font-semibold text-foreground">Booked. Rep locked in.</h3>
+        <p role="status" className="mt-1 text-sm text-muted">
+          Your mock with {item.volunteer_name ?? "your partner"} is booked.
+        </p>
+        <div className="mt-4">
+          <Link href="/mocks?tab=upcoming" className="text-sm font-medium text-primary hover:underline">
+            View your upcoming mocks →
+          </Link>
+        </div>
+      </Card>
+    );
   }
 
   return (

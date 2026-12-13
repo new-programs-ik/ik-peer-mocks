@@ -226,3 +226,68 @@ No rule, route, database or email-sending change. Motion is batch 4.
   link), `mock-proposals` (who has to answer).
 - Type check, lint, all rule checks, production build.
 - A temporary local page for the new rows, labels and links.
+
+---
+
+## Batch 4: motion (built 2026-12-13)
+
+All thirteen effects from the clickable demo were kept. Each one answers a
+question (is it loading, did my tap register, did it work, what changed) or
+marks one of a few special moments. Rules for all of them:
+
+- No new library: CSS, the Web Animations API and the browser's own view
+  transitions only.
+- With "reduce motion" switched on in the device settings every effect is off
+  (the global rule now also removes animation and transition delays, which it
+  used to miss), and each scripted effect checks the setting itself
+  (`prefersReducedMotion` / `canAnimate` in `lib/motion.ts`).
+- An effect never carries meaning on its own: the text or state it accompanies
+  is there without it, and nothing waits for an animation to finish.
+- Where a browser lacks a feature the effect is simply absent.
+- No data or rule changes; the server is not involved.
+
+| # | Effect | Where | How |
+| --- | --- | --- | --- |
+| 1 | Shimmer while loading | every loading outline (`components/ui/skeleton.tsx`, the suggestions and My Requests outlines) | a moving gradient (`.sk`) in place of the pulse |
+| 2 | Press and spring | buttons sink while pressed; time chips and interview-type chips spring when chosen | CSS `:active`; `pop()` on the tapped chip |
+| 3 | Rolling numbers | Home scoreboard and hero number, match scores, the request card's three counts | `CountUp` is an odometer: each digit is a strip of 0-9 that slides; the real value stays in the page as text |
+| 4 | Flip-board countdown | the countdown on the next mock (Home and the mock page) | digits are split tiles; a changed digit flips (`components/ui/flap.tsx`) |
+| 5 | Booked moment | when an invitation is accepted or a raised hand is confirmed | a tick that draws itself and one confetti burst (`components/motion/booked-moment.tsx`) |
+| 6 | Shake on a mistake | the first problem of a failed form submit; the sign-in email field | `focusFirstError` shakes what it focuses, once it is on screen |
+| 7 | Smooth open and close | Help answers; the suggestions list; the "Change of plans" forms and in-page confirm steps | `SmoothDetails` (plain `details` that slide); `Collapse` (CSS grid rows) for the list; `Reveal` where something is added to the page |
+| 8 | Lists that glide | suggestion cards when "Show next 5" sorts new ones in | `useGlide`: note each card's place just before the change, then ease from the old place to the new |
+| 9 | Row grows into the page | a mock's row in My Mocks into that mock's page, and back | `GrowLink` notes the row's box; the page's loading outline starts at that box and eases to its own (`components/motion/grow.tsx`) |
+| 10 | Theme switch reveal | the sun/moon button | the browser's view transition, clipped to a circle growing from the button |
+| 11 | Peers connecting | behind the sign-in page's navy panel only | a small canvas of drifting dots that link when close (`components/motion/peers-canvas.tsx`) |
+| 12 | Spotlight on the hero | the blue block | a soft light follows the mouse on a laptop, still on a phone (`.hero-spot`, `Spotlight`) |
+| 13 | Sheen on the pilot badge | the "IK pilot partner" badge | one glint when the card appears (`.sheen`) |
+
+Decisions that differ from the demo:
+
+- **Spotlight.** The demo lightened the blue under the pointer. White text on
+  the blue block passes the contrast standard only narrowly, so any lightening
+  fails it. In the app the lit area is the block's normal blue and the rest is
+  slightly deeper; the effect reads the same and text contrast is never lower
+  than before (it goes up, to about 6:1 away from the light).
+- **Booked moment for a raised hand.** The owner's "Confirm" on a raised hand
+  used to make the card vanish. It now shows the same "Booked" card as
+  accepting an invitation, so the moment has somewhere to happen.
+- **Confetti** is drawn over the whole window (in the demo it was cut off at
+  the card's edge).
+- **Row grows into the page.** A page here shows its loading outline the
+  instant a link is tapped, and its real content a moment later. The growing
+  and shrinking therefore land on the outline (the blue block of the mock
+  page; the first row of My Mocks), not on the finished page.
+- **"Change of plans" and confirm steps** slide open; closing them is instant
+  (they are removed from the page, and the buttons they replaced come back).
+  Help answers and the suggestions list slide both ways.
+
+### How it is checked
+
+- Rule check `motion`: the pure parts (digit strips, the circle's radius, the
+  grow transform, the remembered box and its expiry, how far a card glides).
+- Type check, lint, all rule checks, production build.
+- A temporary local page with every effect, exercised in the browser: each
+  animation's start and end values read back from the page, screenshots taken
+  part-way through, and every scripted effect confirmed off with "reduce
+  motion" on.

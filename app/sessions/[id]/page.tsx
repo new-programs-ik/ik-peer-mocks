@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { Card } from "@/components/ui/card";
@@ -20,6 +19,8 @@ import { ReschedulePanel } from "../reschedule";
 import { isUuid } from "@/lib/cohorts";
 import { tabForMockStatus } from "@/lib/mocks-tabs";
 import { HelpLink } from "@/components/ui/help-link";
+import { GrowLink } from "@/components/motion/grow";
+import { GROW_MOCKS_LIST } from "@/lib/motion";
 import { OutcomeReporter } from "../outcome-reporter";
 import { FeedbackForm } from "../feedback-form";
 import { ReceivedFeedbackCard, type ReceivedFeedback, type ReceivedScorecard } from "../received-feedback";
@@ -138,7 +139,9 @@ export default async function SessionDetailPage({
 
   return (
     <main className="animate-page mx-auto w-full max-w-3xl px-5 py-8 sm:px-8 sm:py-10">
-      <Link
+      <GrowLink
+        growKey={GROW_MOCKS_LIST}
+        from="[data-mock-top]"
         href={`/mocks?tab=${tabForMockStatus(d?.status)}`}
         className="inline-flex items-center gap-1.5 text-sm text-subtle transition-colors hover:text-foreground"
       >
@@ -150,7 +153,7 @@ export default async function SessionDetailPage({
           />
         </svg>
         Back to My Mocks
-      </Link>
+      </GrowLink>
 
       {!d ? (
         <Card className="mt-6 text-center">
@@ -161,9 +164,10 @@ export default async function SessionDetailPage({
         </Card>
       ) : (
         <>
+          {/* data-mock-top: the block that "Back to My Mocks" shrinks into the list. */}
+          <div data-mock-top className="mt-5">
           {d.status === "scheduled" ? (
             <HeroBlock
-              className="mt-5"
               eyebrow={ended ? "Ended" : phase === "live" ? "Live now" : "Scheduled"}
               title={d.topic ?? "Mock interview"}
               sub={
@@ -188,7 +192,7 @@ export default async function SessionDetailPage({
               aside={<Countdown startIso={d.start_time} endIso={d.end_time} serverNow={serverNow} />}
             />
           ) : (
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                 {d.topic ?? "Mock interview"}
               </h1>
@@ -197,6 +201,7 @@ export default async function SessionDetailPage({
               </span>
             </div>
           )}
+          </div>
 
           <Card className="mt-6">
             <div className="flex items-start gap-4">

@@ -5,7 +5,7 @@ import { cn } from "./cn";
 // surface), subtle (quiet/ghost), accent (hero blue), inverse (white, for use on
 // the blue hero block), danger (the confirm button of a destructive step).
 // Token-driven; accessible focus ring; disabled state
-// dims + blocks pointer. No business logic.
+// dims + blocks pointer. Sinks a little while pressed. No business logic.
 
 export type ButtonVariant =
   | "primary"
@@ -19,10 +19,11 @@ export type ButtonSize = "sm" | "md" | "lg";
 
 const BASE =
   "inline-flex items-center justify-center gap-2 rounded-md font-semibold cursor-pointer " +
-  "transition-[background-color,box-shadow,transform] duration-200 active:scale-[0.97] " +
+  "transition-[background-color,box-shadow,scale,translate] duration-200 " +
+  "active:translate-y-px active:scale-[0.97] " +
   "focus-visible:outline-none focus-visible:ring-2 " +
   "focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background " +
-  "disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100";
+  "disabled:opacity-50 disabled:pointer-events-none disabled:active:scale-100 disabled:active:translate-y-0";
 
 const SIZES: Record<ButtonSize, string> = {
   sm: "h-9 px-3.5 text-sm",

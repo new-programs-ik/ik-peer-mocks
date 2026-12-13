@@ -9,6 +9,8 @@ import { InlineMessage } from "@/components/ui/inline-message";
 import { tryAction, CONNECTION_MESSAGE } from "@/lib/safe-action";
 import { compareSuggestions } from "@/lib/matching/cohort-order";
 import { HelpLink } from "@/components/ui/help-link";
+import { Collapse } from "@/components/ui/collapse";
+import { useGlide } from "@/components/motion/use-glide";
 import type { TieredResult } from "../matches/types";
 
 function asOf(iso: string): string {
@@ -36,6 +38,9 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
   const [revealing, setRevealing] = useState(false); // a "next tier" in flight
   // "Show next 5" failed while cards are already on screen.
   const [revealProblem, setRevealProblem] = useState<string | null>(null);
+  const panelId = `suggestions-${requestId}`;
+  // When the next batch is sorted in, cards glide to their new places.
+  const { ref: glideRef, snapshot: noteCardPlaces } = useGlide<HTMLDivElement>();
 
   async function fetchTiers(wantTiers: number, kind: "open" | "reveal") {
     if (kind === "open") setLoading(true);
@@ -45,6 +50,8 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
     setLoading(false);
     setRevealing(false);
     if (res?.ok) {
+      // Note where each card is now, just before the list changes.
+      if (kind === "reveal") noteCardPlaces();
       setResult(res);
     } else if (kind === "reveal" && result?.ok) {
       // Keep the cards already shown: only the next batch did not arrive.
@@ -75,14 +82,21 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
 
   return (
     <div>
-      <Button variant={open ? "secondary" : "primary"} size="sm" onClick={toggle}>
+      <Button
+        variant={open ? "secondary" : "primary"}
+        size="sm"
+        onClick={toggle}
+        aria-expanded={open}
+        aria-controls={panelId}
+      >
         {open ? "Hide suggestions" : "View suggestions"}
       </Button>
 
-      {/* Once loaded, the list stays mounted while hidden: each card remembers
-          whether you invited that person, and unmounting would forget it. */}
-      {(open || result) && (
-        <div className="mt-3" hidden={!open}>
+      {/* The list slides open and closed. Once loaded it stays mounted while
+          closed: each card remembers whether you invited that person, and
+          unmounting would forget it. */}
+      <Collapse open={open} id={panelId}>
+        <div className="pb-1 pt-3" ref={glideRef}>
           {loading && !result ? (
             <MatchesSkeleton />
           ) : !result ? null : !result.ok ? (
@@ -125,7 +139,7 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
             </>
           )}
         </div>
-      )}
+      </Collapse>
     </div>
   );
 }

@@ -7,6 +7,7 @@ import { AvailabilityChips } from "../request/availability-chips";
 import { RequestActions } from "../request/request-actions";
 import { SuggestionsPanel } from "./suggestions-panel";
 import { DateBlock } from "@/components/ui/date-block";
+import { CountUp } from "@/components/ui/count-up";
 import type { RequestSignal } from "@/lib/request-signals";
 
 export type RequestRow = {
@@ -161,14 +162,18 @@ export function RequestCard({
         <div className="mt-5">
           <div className="grid grid-cols-3 gap-4 sm:gap-6">
             <MiniStat
-              value={signal.potential}
+              value={<CountUp value={signal.potential} />}
               label={signal.potential === 1 ? "potential match" : "potential matches"}
             />
-            <MiniStat value={signal.raisedHands} label="want to practice" highlight={signal.raisedHands > 0} />
+            <MiniStat
+              value={<CountUp value={signal.raisedHands} />}
+              label="want to practice"
+              highlight={signal.raisedHands > 0}
+            />
             <MiniStat
               value={
                 <>
-                  {signal.filled}
+                  <CountUp value={signal.filled} />
                   <span className="text-subtle">/{max}</span>
                 </>
               }

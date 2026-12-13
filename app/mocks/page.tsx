@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/utils/supabase/server";
 import { buttonClasses } from "@/components/ui/button";
 import { DateBlock } from "@/components/ui/date-block";
+import { GrowLink } from "@/components/motion/grow";
+import { GROW_MOCK_PAGE } from "@/lib/motion";
 import { PageContainer, PageHeader, TabRow, EmptyState, type TabItem } from "@/components/ui/page";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
@@ -169,16 +171,17 @@ export default async function MocksPage({
                   ? `: ${formatRange(proposal.proposedStart, sessionEndIso(proposal.proposedStart), tz)}`
                   : "";
                 return (
-                <li key={s.session_id} style={{ "--i": idx } as React.CSSProperties} className="py-4">
+                <li key={s.session_id} data-grow-from style={{ "--i": idx } as React.CSSProperties} className="py-4">
                   <div className="flex items-start gap-5 px-1">
                     <DateBlock iso={s.start_time} tz={tz} />
                     <div className="min-w-0 flex-1">
-                      <Link
+                      <GrowLink
+                        growKey={GROW_MOCK_PAGE}
                         href={`/sessions/${s.session_id}`}
                         className="block truncate font-semibold text-foreground hover:text-primary"
                       >
                         {s.topic ?? "Mock interview"}
-                      </Link>
+                      </GrowLink>
                       <p className="mt-0.5 text-sm text-muted">
                         with {s.other_name ?? "your partner"} · {formatRange(s.start_time, s.end_time, tz)}
                       </p>
@@ -191,9 +194,13 @@ export default async function MocksPage({
                         ) : (
                           <p className="mt-2 text-sm font-medium text-conf-fair">
                             {s.other_name ?? "Your partner"} proposed a new time{newTime}.{" "}
-                            <Link href={`/sessions/${s.session_id}`} className="text-primary hover:underline">
+                            <GrowLink
+                              growKey={GROW_MOCK_PAGE}
+                              href={`/sessions/${s.session_id}`}
+                              className="text-primary hover:underline"
+                            >
                               Answer it
-                            </Link>
+                            </GrowLink>
                           </p>
                         ))}
                       <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -207,9 +214,13 @@ export default async function MocksPage({
                             Join Meet
                           </a>
                         )}
-                        <Link href={`/sessions/${s.session_id}`} className={buttonClasses("secondary", "sm")}>
+                        <GrowLink
+                          growKey={GROW_MOCK_PAGE}
+                          href={`/sessions/${s.session_id}`}
+                          className={buttonClasses("secondary", "sm")}
+                        >
                           Details
-                        </Link>
+                        </GrowLink>
                         <CancelSession sessionId={s.session_id} />
                       </div>
                     </div>
@@ -239,7 +250,9 @@ export default async function MocksPage({
                       const awaiting = c.status === "completed" && !c.i_left_feedback;
                       return (
                         <li key={c.session_id}>
-                          <Link
+                          <GrowLink
+                            growKey={GROW_MOCK_PAGE}
+                            data-grow-from
                             href={`/sessions/${c.session_id}`}
                             className="group flex items-center gap-5 px-1 py-4 transition-colors hover:bg-surface-muted"
                           >
@@ -268,7 +281,7 @@ export default async function MocksPage({
                                 →
                               </span>
                             )}
-                          </Link>
+                          </GrowLink>
                         </li>
                       );
                     })}

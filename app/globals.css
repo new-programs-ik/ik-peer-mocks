@@ -69,6 +69,12 @@
   --elev-card: 0 0 0 0 transparent;
   --elev-card-hover: 0 2px 10px rgba(11, 15, 20, 0.07);
   --elev-pop: 0 12px 32px rgba(11, 15, 20, 0.14), 0 2px 6px rgba(11, 15, 20, 0.08);
+
+  /* motion: one easing curve for everything that moves; loading-outline greys */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sk: #e6eaf0;
+  --sk-hi: #f7f9fb;
+  --flap: #0e4c94; /* countdown tiles on the blue block (same in both themes) */
 }
 
 :root[data-theme="dark"] {
@@ -114,6 +120,9 @@
   --elev-card: 0 0 0 0 transparent;
   --elev-card-hover: 0 4px 14px rgba(0, 0, 0, 0.45);
   --elev-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
+
+  --sk: #1c2a40;
+  --sk-hi: #2a3b56;
 }
 
 @theme inline {
@@ -184,8 +193,11 @@ body {
 }
 
 /* =============================================================================
-   Motion — tasteful, fast, purposeful. Page-mount rise, list/card stagger,
-   booking celebration. All disabled under prefers-reduced-motion.
+   Motion — tasteful, fast, purposeful. Each effect answers a question (is it
+   loading, did my tap register, did it work, what changed) or marks one of a
+   few special moments. Nothing waits for an animation, and everything is off
+   under prefers-reduced-motion (the block at the end of this section, plus a
+   check in each scripted effect — see lib/motion.ts).
    ============================================================================= */
 
 @keyframes rise-in {
@@ -216,11 +228,120 @@ body {
 /* Stagger helper: set --i on each item to delay its rise. */
 .stagger > * { animation: rise-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
 
+/* ---- Shimmer: loading outlines ------------------------------------------- */
+@keyframes shimmer {
+  from { background-position: 120% 0; }
+  to { background-position: -100% 0; }
+}
+.sk {
+  background-image: linear-gradient(100deg, var(--sk) 38%, var(--sk-hi) 50%, var(--sk) 62%);
+  background-size: 220% 100%;
+  animation: shimmer 1.25s linear infinite;
+}
+/* Outlines drawn on the blue block. */
+.sk-hero { --sk: rgba(255, 255, 255, 0.2); --sk-hi: rgba(255, 255, 255, 0.4); }
+
+/* ---- Rolling numbers (components/ui/count-up.tsx) ------------------------- */
+/* Each digit is a window one line tall over a strip of 0-9; the strip slides. */
+.odo { display: inline-block; line-height: 1; white-space: nowrap; }
+.od { display: inline-block; height: 1em; overflow: hidden; vertical-align: top; }
+.od-s { display: block; text-align: center; transition: transform 0.75s var(--ease); }
+.od-s::before { content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9"; white-space: pre; }
+
+/* ---- Flip board (components/ui/flap.tsx) ---------------------------------- */
+/* A digit is a tile split across the middle. When it changes, the old top half
+   falls away and the new bottom half drops in over the old one. */
+.flap-board { display: inline-flex; align-items: center; gap: 0.11em; line-height: 1; }
+.flap-colon { padding: 0 0.04em; opacity: 0.85; }
+.flap { position: relative; display: inline-block; width: 0.74em; height: 1.2em; perspective: 320px; }
+.flap-h {
+  position: absolute; left: 0; right: 0; height: 50%; overflow: hidden;
+  background: var(--flap); -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.flap-h > span { display: block; height: 1.2em; line-height: 1.2em; text-align: center; }
+.flap-t, .flap-ft { top: 0; border-radius: 0.11em 0.11em 0 0; border-bottom: 1px solid rgba(255, 255, 255, 0.22); }
+.flap-b, .flap-fb, .flap-ob { bottom: 0; border-radius: 0 0 0.11em 0.11em; }
+.flap-b > span, .flap-fb > span, .flap-ob > span { margin-top: -0.6em; }
+.flap-ob { z-index: 1; }
+.flap-ft { transform-origin: bottom; z-index: 2; animation: flap-top 0.26s ease-in forwards; }
+.flap-fb { transform-origin: top; z-index: 2; transform: rotateX(90deg); animation: flap-bottom 0.26s 0.26s ease-out forwards; }
+@keyframes flap-top { to { transform: rotateX(-90deg); } }
+@keyframes flap-bottom { to { transform: rotateX(0deg); } }
+
+/* ---- Booked: a tick that draws itself (components/motion/booked-moment.tsx) */
+.booked-tick circle, .booked-tick path {
+  fill: none; stroke: var(--success); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round;
+}
+.booked-tick circle { stroke-dasharray: 146; stroke-dashoffset: 146; animation: draw 0.5s var(--ease) forwards; }
+.booked-tick path { stroke-dasharray: 38; stroke-dashoffset: 38; animation: draw 0.34s 0.36s var(--ease) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+
+/* ---- Smooth open and close ------------------------------------------------ */
+/* Collapse (components/ui/collapse.tsx): the row grows from nothing to the
+   height of what is inside. While closed the content is also hidden from the
+   keyboard and screen readers (visibility), after the closing slide. */
+.collapse-y {
+  display: grid; grid-template-rows: 0fr; visibility: hidden;
+  transition: grid-template-rows 0.34s var(--ease), visibility 0s linear 0.34s;
+}
+.collapse-y.is-open { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.collapse-y > * { min-height: 0; overflow: hidden; }
+/* Clip only the growing edge, so focus rings and hover shadows at the sides of
+   what is inside are not cut off. */
+@supports (overflow: clip) {
+  .collapse-y > * { overflow-x: visible; overflow-y: clip; }
+}
+/* The "+" on a Help answer turns to an "x" while it is open. */
+.faq-mark { display: inline-block; transition: rotate 0.3s var(--ease); }
+details[open] > summary .faq-mark { rotate: 45deg; }
+details[data-closing] > summary .faq-mark { rotate: 0deg; }
+
+/* ---- Theme switch (components/nav/theme-toggle.tsx) ----------------------- */
+/* The new theme is laid over the old one and revealed as a circle growing from
+   the button, so the browser's own cross-fade is switched off for that moment. */
+:root.theme-reveal::view-transition-old(root),
+:root.theme-reveal::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.theme-icon[data-off] { opacity: 0; rotate: 90deg; scale: 0.4; }
+.theme-icon.is-live { transition: rotate 0.45s var(--ease), scale 0.45s var(--ease), opacity 0.3s ease; }
+
+/* ---- Spotlight on the blue block ------------------------------------------ */
+/* A soft light at --mx/--my (top right by default; follows the pointer on a
+   laptop, see components/motion/spotlight.tsx). The light is the block's own
+   blue and the rest is a touch deeper, so white text never loses contrast. */
+@property --mx { syntax: "<length-percentage>"; inherits: false; initial-value: 82%; }
+@property --my { syntax: "<length-percentage>"; inherits: false; initial-value: 16%; }
+.hero-spot {
+  background-image: radial-gradient(
+    240px circle at var(--mx, 82%) var(--my, 16%),
+    rgba(6, 34, 77, 0) 0%,
+    rgba(6, 34, 77, 0.2) 62%
+  );
+  transition: --mx 0.2s ease-out, --my 0.2s ease-out;
+}
+
+/* ---- Sheen: one glint across a badge when it appears ----------------------- */
+.sheen { position: relative; overflow: hidden; }
+.sheen::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(105deg, rgba(255, 255, 255, 0) 32%, rgba(255, 255, 255, 0.7) 50%, rgba(255, 255, 255, 0) 68%);
+  transform: translateX(-130%);
+  animation: sheen 0.95s ease-out 0.9s;
+}
+@keyframes sheen { to { transform: translateX(130%); } }
+
+/* ---- Reduce motion --------------------------------------------------------- */
+/* Delays are removed too: a delayed animation would otherwise still hold its
+   element hidden for the length of the delay. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+  .sk { animation: none !important; background-image: none !important; background-color: var(--sk) !important; }
+  .sheen::after { animation: none !important; }
+  .flap-ft, .flap-fb, .flap-ob { display: none !important; }
 }

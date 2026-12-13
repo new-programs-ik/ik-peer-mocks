@@ -11,6 +11,7 @@ import { InlineMessage } from "@/components/ui/inline-message";
 import { SessionTimePicker } from "../request/session-time-picker";
 import { friendlyTz } from "../request/timezone";
 import { formatRange, sessionEndIso } from "../request/availability";
+import { Reveal } from "@/components/motion/reveal";
 
 type Window = { id: string; start_time: string; end_time: string };
 
@@ -174,6 +175,7 @@ export function ReschedulePanel({
           </div>
         </>
       );
-  if (bare) return open ? <div className="w-full">{body}</div> : body;
-  return <Card>{body}</Card>;
+  // The form slides open in place of the button.
+  if (bare) return open ? <Reveal className="w-full">{body}</Reveal> : body;
+  return <Card>{open ? <Reveal>{body}</Reveal> : body}</Card>;
 }

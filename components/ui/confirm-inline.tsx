@@ -3,11 +3,13 @@
 import { useEffect, useRef } from "react";
 import { Button } from "./button";
 import { InlineMessage } from "./inline-message";
+import { Reveal } from "@/components/motion/reveal";
 
 // An "are you sure?" step shown in the page (never a browser pop-up): what is
 // about to happen, what it means, a clearly labelled way out. Used for anything
 // that can't simply be undone. When it opens, focus moves to it so keyboard and
-// screen-reader users land on the question instead of losing their place.
+// screen-reader users land on the question instead of losing their place. It
+// slides open (Reveal) rather than popping in.
 export function ConfirmInline({
   title,
   body,
@@ -38,6 +40,7 @@ export function ConfirmInline({
   }, []);
 
   return (
+    <Reveal className="w-full">
     <div role="group" aria-label={title} className="w-full rounded-md border border-border bg-surface-muted p-3 text-left">
       <p ref={titleRef} tabIndex={-1} className="text-sm font-medium text-foreground outline-none">
         {title}
@@ -53,5 +56,6 @@ export function ConfirmInline({
         </Button>
       </div>
     </div>
+    </Reveal>
   );
 }

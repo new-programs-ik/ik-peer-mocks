@@ -11,6 +11,7 @@ import { tryAction, actionMessage } from "@/lib/safe-action";
 import { InlineMessage } from "@/components/ui/inline-message";
 import { HelpLink } from "@/components/ui/help-link";
 import { RequiredMark } from "@/components/ui/field";
+import { Reveal } from "@/components/motion/reveal";
 
 const REASONS: Record<string, string> = {
   reason_required: "Please add a short reason.",
@@ -65,6 +66,7 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
   }
 
   return (
+    <Reveal className="w-full">
     <div className="w-full rounded-md border border-border bg-surface-muted p-3">
       <p className="text-sm font-medium text-foreground">Cancel this mock?</p>
       <p className="mt-1 text-xs text-muted">
@@ -137,5 +139,6 @@ export function CancelSession({ sessionId }: { sessionId: string }) {
         </Button>
       </div>
     </div>
+    </Reveal>
   );
 }

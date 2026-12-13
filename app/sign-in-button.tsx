@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
+import { shake } from "@/lib/motion";
 import { Button } from "@/components/ui/button";
 import { InlineMessage } from "@/components/ui/inline-message";
 
@@ -25,6 +26,7 @@ export default function SignInButton() {
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [msg, setMsg] = useState<string | null>(null);
   const [googleBusy, setGoogleBusy] = useState(false);
+  const emailRef = useRef<HTMLInputElement>(null);
 
   async function continueWithGoogle() {
     setGoogleBusy(true);
@@ -54,6 +56,9 @@ export default function SignInButton() {
     if (!EMAIL_RE.test(normalized)) {
       setStatus("error");
       setMsg("Please enter a valid email address.");
+      // Put the keyboard back on the field and shake it once.
+      emailRef.current?.focus();
+      shake(emailRef.current);
       return;
     }
     setEmail(normalized);
@@ -136,6 +141,7 @@ export default function SignInButton() {
         <label htmlFor="signin-email" className="sr-only">Email address (required)</label>
         <input
           id="signin-email"
+          ref={emailRef}
           type="email"
           required
           aria-required

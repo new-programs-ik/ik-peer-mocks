@@ -2,7 +2,9 @@
 
 import { useSyncExternalStore } from "react";
 import { cn } from "./cn";
+import { Flap } from "./flap";
 import { countdownParts } from "@/lib/training-stats";
+import { digitSlots, hasDigits } from "@/lib/motion";
 
 // A shared 15-second clock. Server render + hydration use `serverNow` (passed
 // from the server), so the first paint matches; the browser then ticks.
@@ -16,7 +18,9 @@ function getSnapshot(): number {
 }
 
 // Big scoreboard countdown to a session start ("22:14 hours to go", "40
-// minutes to go", "Live").
+// minutes to go", "Live"). The digits are flip-board tiles: when the time
+// changes (once a minute at most) the digits that changed flip over. Words
+// ("Live", "Done") are plain text.
 export function Countdown({
   startIso,
   endIso,
@@ -36,17 +40,31 @@ export function Countdown({
     endIso ? new Date(endIso).getTime() : null,
     now,
   );
+  const sizeClass = size === "lg" ? "text-4xl sm:text-6xl" : "text-4xl";
+  const slots = digitSlots(parts.big);
   return (
     <div className={cn("leading-none", className)} aria-live="off">
-      <div
-        className={cn(
-          "num font-semibold",
-          size === "lg" ? "text-4xl sm:text-6xl" : "text-4xl",
-          parts.live && "animate-pulse",
-        )}
-      >
-        {parts.big}
-      </div>
+      {hasDigits(parts.big) ? (
+        <div className={cn("num font-semibold", sizeClass)}>
+          {/* The tiles repeat each digit (top and bottom half), so screen
+              readers get the plain text instead. */}
+          <span className="sr-only">{parts.big}</span>
+          <span className="flap-board" aria-hidden="true">
+            {slots.map((s, i) =>
+              // Keyed from the right: "1:00" becoming "59" keeps the last two tiles.
+              s.digit ? (
+                <Flap key={slots.length - i} ch={s.ch} />
+              ) : (
+                <span key={slots.length - i} className="flap-colon">
+                  {s.ch}
+                </span>
+              ),
+            )}
+          </span>
+        </div>
+      ) : (
+        <div className={cn("num font-semibold", sizeClass, parts.live && "animate-pulse")}>{parts.big}</div>
+      )}
       <div className="mt-2 text-sm font-medium text-hero-muted">{parts.label}</div>
     </div>
   );

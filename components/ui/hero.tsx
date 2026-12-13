@@ -1,8 +1,10 @@
 import { cn } from "./cn";
+import { Spotlight } from "@/components/motion/spotlight";
 
 // The IK-blue "next mock" block — the one loud surface on a page. Eyebrow +
 // display title + sub on the left, an optional scoreboard element (countdown /
 // big number) on the right, actions underneath. Same blue in light and dark.
+// A soft light sits on it (`.hero-spot`) and follows the mouse on a laptop.
 export function HeroBlock({
   eyebrow,
   title,
@@ -19,7 +21,8 @@ export function HeroBlock({
   className?: string;
 }) {
   return (
-    <section className={cn("animate-rise rounded-md bg-hero p-5 text-on-hero sm:px-7 sm:py-6", className)}>
+    <section className={cn("hero-spot animate-rise rounded-md bg-hero p-5 text-on-hero sm:px-7 sm:py-6", className)}>
+      <Spotlight />
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-hero-muted">{eyebrow}</p>

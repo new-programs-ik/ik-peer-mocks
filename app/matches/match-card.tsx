@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Avatar } from "@/components/ui/avatar";
+import { CountUp } from "@/components/ui/count-up";
 import { Tag } from "@/components/ui/tag";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
@@ -42,7 +43,8 @@ export function MatchesResults({
   return (
     <ul className="stagger mt-5 space-y-4">
       {matches.map((m, i) => (
-        <li key={m.id} style={{ "--i": i } as React.CSSProperties}>
+        // data-glide: lets the list glide when a new batch is sorted in (useGlide).
+        <li key={m.id} data-glide={m.id} style={{ "--i": i } as React.CSSProperties}>
           <MatchCard
             rank={i + 1}
             match={m}
@@ -193,7 +195,7 @@ function MatchCard({
             <div className="shrink-0 text-right leading-none">
               <span className="block text-[11px] font-semibold uppercase tracking-wide text-subtle">Match</span>
               <span className="num mt-1 block text-4xl font-semibold text-primary">
-                {match.finalScore}
+                <CountUp value={match.finalScore} />
                 <span className="text-sm font-medium text-subtle">/100</span>
               </span>
               <span className="mt-1.5 block">
@@ -205,7 +207,7 @@ function MatchCard({
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {match.pilotPartner && (
               <span
-                className="inline-flex items-center rounded-sm bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary"
+                className="sheen inline-flex items-center rounded-sm bg-primary px-2 py-0.5 text-[11px] font-semibold text-on-primary"
                 title="Picked by IK as a trusted practice partner for this pilot"
               >
                 IK pilot partner
