@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button, buttonClasses } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { LIST_OFF_COOKIE, LIST_OFF_MAX_AGE, type FirstMock } from "@/lib/first-mock";
+import { SendFeedbackButton } from "@/components/feedback/send-feedback-button";
 
 // "Your first mock": the checklist that walks a new person from their profile to
 // their first scorecard. The steps are worked out on the server from what they
@@ -32,9 +33,12 @@ export function FirstMockList({ list, who }: { list: FirstMock; who: string }) {
           </h2>
           <p className="mt-0.5 text-sm text-muted">Your numbers start building from here.</p>
         </div>
-        <Button type="button" variant="secondary" size="sm" onClick={putAway}>
-          Got it
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <SendFeedbackButton variant="button">Tell us how it went</SendFeedbackButton>
+          <Button type="button" variant="secondary" size="sm" onClick={putAway}>
+            Got it
+          </Button>
+        </div>
       </section>
     );
   }

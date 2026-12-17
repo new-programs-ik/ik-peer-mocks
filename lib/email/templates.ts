@@ -297,3 +297,39 @@ Join: ${p.joinUrl}
 If you weren't expecting this, you can ignore it.`;
   return { subject, html, text };
 }
+
+// "Send feedback" alert to the IK team (the support inbox). Their words are
+// escaped and kept as written. Who sent it is on Admin → Feedback; the email
+// carries a name and address only when they said the team may contact them.
+export function productFeedbackAlert(p: {
+  // The types they ticked, named together ("An idea, Something's wrong").
+  kindsLabel: string;
+  rating: number;
+  pageLabel: string;
+  page: string | null;
+  message: string;
+  contact: { name: string; email: string } | null;
+  isTest: boolean;
+  adminUrl: string;
+}): Email {
+  const subject = `${p.isTest ? "[Test account] " : ""}Feedback: ${p.kindsLabel} · ${p.rating}/5 · ${p.pageLabel}`;
+  const where = p.page ? `${p.pageLabel} (${p.page})` : p.pageLabel;
+  const who = p.contact
+    ? `OK to contact them: ${p.contact.name}, ${p.contact.email}`
+    : "They didn't ask to be contacted. Who sent it is on the admin page.";
+  const html = layout(
+    `<p><strong>${esc(p.kindsLabel)}</strong> · rated ${p.rating}/5 · sent from ${esc(where)}${p.isTest ? " · <strong>test account</strong>" : ""}</p>
+     <div style="margin:16px 0;padding:12px 14px;border-left:3px solid ${BRAND};background:#f8fafc;white-space:normal;">${esc(p.message).replace(/\n/g, "<br>")}</div>
+     <p style="font-size:14px;">${esc(who)}</p>
+     ${button(p.adminUrl, "Open Admin → Feedback")}`,
+    "Sent to the IK team when a member uses Send feedback in IK Peer Mocks.",
+  );
+  const text = `${p.kindsLabel} · rated ${p.rating}/5 · sent from ${where}${p.isTest ? " · test account" : ""}
+
+${p.message}
+
+${who}
+
+All feedback: ${p.adminUrl}`;
+  return { subject, html, text };
+}

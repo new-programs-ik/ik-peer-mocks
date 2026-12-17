@@ -29,6 +29,8 @@ export type AdminAction =
   | "move_learner_cohort"
   | "rename_cohort"
   | "delete_cohort"
+  // "Send feedback" messages (Admin → Feedback)
+  | "view_feedback"
   // Automatic (no admin involved; admin_learner_id is null)
   | "retire_duplicate_profile";
 

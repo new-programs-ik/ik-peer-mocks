@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/cohorts", label: "Cohorts", exact: false },
   { href: "/admin/disputes", label: "Disputes", exact: false },
   { href: "/admin/moderation", label: "Moderation", exact: false },
+  { href: "/admin/feedback", label: "Feedback", exact: false },
   { href: "/admin/admins", label: "Admins", exact: false },
 ];
 

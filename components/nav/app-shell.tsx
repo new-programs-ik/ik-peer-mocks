@@ -12,6 +12,8 @@ import { TourHost } from "@/components/tour/tour-host";
 import { ShowMeAround } from "@/components/tour/show-me-around";
 import { toursFor } from "@/lib/tours";
 import { readableName } from "@/lib/display-name";
+import { FeedbackDialog } from "@/components/feedback/feedback-dialog";
+import { SendFeedbackButton } from "@/components/feedback/send-feedback-button";
 
 type ShellProps = {
   authed: boolean;
@@ -171,6 +173,7 @@ export function AppShell({ authed, userName, userEmail, who, counts, isAdmin, ch
               <HelpIcon className="h-5 w-5 shrink-0" />
               <span className="flex-1">Help</span>
             </SidebarLink>
+            <SendFeedbackButton variant="row" />
             <ShowMeAround variant="row" />
             {isAdmin && (
               <SidebarLink href="/admin" active={adminActive}>
@@ -274,6 +277,8 @@ export function AppShell({ authed, userName, userEmail, who, counts, isAdmin, ch
       </nav>
 
       {tours}
+      {/* "Send feedback": one form for every page; the buttons ask for it. */}
+      <FeedbackDialog email={userEmail} />
     </div>
   );
 }

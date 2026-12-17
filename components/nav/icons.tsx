@@ -115,3 +115,13 @@ export function HelpIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+export function FeedbackIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <path d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5v-9A1.5 1.5 0 0 1 5.5 4z" />
+      <path d="M8.5 9h7" />
+      <path d="M8.5 12h4.5" />
+    </svg>
+  );
+}

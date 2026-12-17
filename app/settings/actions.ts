@@ -4,6 +4,7 @@ import { failed } from "@/lib/action-error";
 import { createClient } from "@/utils/supabase/server";
 import { CONSENT_VERSION } from "@/lib/consent";
 import { notifySessionCancelled } from "@/lib/email/notify";
+import { eraseFeedbackOf } from "@/lib/product-feedback-store";
 
 export type ConsentActionResult = { ok: boolean; reason?: string; message?: string };
 
@@ -56,12 +57,25 @@ export async function deleteAccountAnonymize(): Promise<ConsentActionResult> {
   return { ok: r.ok, reason: r.reason };
 }
 
-// Full-erase: anonymize + delete satellite personal rows + scrub own requests.
+// Full-erase: anonymize + delete satellite personal rows + scrub own requests,
+// and the "Send feedback" messages they wrote (lib/product-feedback-store.ts).
 export async function eraseAccountFull(): Promise<ConsentActionResult> {
   const supabase = await createClient();
+  // Read first: the erase unlinks this sign-in from the learner row.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: rows } = user
+    ? await supabase.from("learner").select("id").eq("auth_user_id", user.id).limit(1)
+    : { data: null };
+  const myId = (rows?.[0] as { id: string } | undefined)?.id ?? null;
+
   const { data, error } = await supabase.rpc("erase_account_full");
   if (error) return failed("erase_account_full", error);
   const r = data as { ok: boolean; reason?: string; cancelled_sessions?: string[]; leaver?: string };
-  if (r.ok) await notifyCancelledPartners(r);
+  if (r.ok) {
+    if (myId) await eraseFeedbackOf(myId);
+    await notifyCancelledPartners(r);
+  }
   return { ok: r.ok, reason: r.reason };
 }

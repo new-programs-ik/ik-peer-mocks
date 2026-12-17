@@ -6,6 +6,7 @@ import { requireAdminAction } from "@/lib/admin/guard";
 import { logAdmin } from "@/lib/admin/audit";
 import { notifyAdminSessionCancelled } from "@/lib/email/notify";
 import { syncCancelForSession } from "@/lib/calendar/sync";
+import { eraseFeedbackOf } from "@/lib/product-feedback-store";
 
 const PROTECTED_EMAIL = "new-programs@interviewkickstart.com";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -201,6 +202,8 @@ async function removeUser(
   if (error) return { ok: false, message: error.message };
   const r = data as { ok: boolean; reason?: string; cancelled_sessions?: string[] };
   if (!r.ok) return { ok: false, message: msgFor(r.reason) };
+  // "Erase everything" takes their "Send feedback" messages too.
+  if (rpc === "admin_remove_user_erase") await eraseFeedbackOf(learnerId);
 
   for (const sid of r.cancelled_sessions ?? []) {
     await syncCancelForSession(sid);

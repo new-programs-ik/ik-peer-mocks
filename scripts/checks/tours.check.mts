@@ -93,7 +93,8 @@ const pages: [string, string[]][] = [
   // The admin area (its own frame; the button sits in its header).
   ["/admin", ["admin"]], ["/admin/learners", ["admin-learners"]], ["/admin/learners/0b2f-11aa", ["admin-learner"]],
   ["/admin/cohorts", ["admin-cohorts"]], ["/admin/cohorts/0b2f-11aa", ["admin-cohort"]], ["/admin/disputes", ["admin-disputes"]],
-  ["/admin/moderation", ["admin-moderation"]], ["/admin/admins", ["admin-admins"]], ["/admin/nowhere", []],
+  ["/admin/moderation", ["admin-moderation"]], ["/admin/feedback", ["admin-feedback"]], ["/admin/admins", ["admin-admins"]],
+  ["/admin/nowhere", []],
 ];
 for (const [path, keys] of pages) assert.deepEqual(t.toursFor(path), keys, path);
 for (const [, keys] of pages) for (const k of keys) assert.ok(TOURS[k], `no tour called "${k}"`);

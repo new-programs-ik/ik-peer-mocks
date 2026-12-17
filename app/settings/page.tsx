@@ -9,6 +9,7 @@ import { DangerZone } from "./danger-zone";
 import { getMyCohort } from "@/lib/peer-cohort";
 import { appUrl, buildJoinUrl } from "@/lib/cohorts";
 import { InviteClassmates } from "../join/invite-classmates";
+import { SendFeedbackButton } from "@/components/feedback/send-feedback-button";
 
 export const metadata = { title: "Settings — IK Peer Mocks" };
 
@@ -75,6 +76,17 @@ export default async function SettingsPage() {
         <div className="mt-3" data-tour="settings-privacy">
           <PrivacyControls currentMode={(me.participation_mode as string) || "named"} />
         </div>
+      </section>
+
+      <section className="mt-8">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Feedback</h2>
+        <Card className="mt-3">
+          <h3 className="text-base font-semibold text-foreground">Help us improve IK Peer Mocks</h3>
+          <p className="mt-1 text-sm text-muted">
+            Send an idea, something that&apos;s wrong, or something you like. Only the IK team reads it.
+          </p>
+          <SendFeedbackButton variant="button" className="mt-4" />
+        </Card>
       </section>
 
       <section className="mt-8">

@@ -20,7 +20,7 @@ const RETIRED: { re: RegExp; use: string }[] = [
 ];
 
 const SCAN = ["app", "components", "lib/email", "lib/calendar/sync.ts", "lib/home-data.ts", "lib/support.ts",
-  "lib/tours.ts", "lib/first-mock.ts", "lib/home-labels.ts",
+  "lib/tours.ts", "lib/first-mock.ts", "lib/home-labels.ts", "lib/product-feedback.ts",
   "lib/consent-redirect.ts", "lib/safe-action.ts", "lib/moderation-message.ts"];
 // Staff screens keep their own wording.
 const SKIP = /[\\/]admin[\\/]/;

@@ -40,7 +40,7 @@ export type TourKey =
   | "home" | "post" | "requests" | "browse" | "mocks" | "mock" | "after" | "settings" | "profile"
   // The admin area (staff only).
   | "admin" | "admin-learners" | "admin-learner" | "admin-cohorts" | "admin-cohort"
-  | "admin-disputes" | "admin-moderation" | "admin-admins";
+  | "admin-disputes" | "admin-moderation" | "admin-feedback" | "admin-admins";
 
 export const TOURS: Record<TourKey, Tour> = {
   home: {
@@ -351,6 +351,21 @@ export const TOURS: Record<TourKey, Tour> = {
       },
     ],
   },
+  "admin-feedback": {
+    ask: "Reading what members sent?",
+    steps: [
+      {
+        target: ["admin-feedback-intro"],
+        title: "What members tell us",
+        say: "Everything sent with Send feedback, newest first. Each new message is also emailed to the support inbox.",
+      },
+      {
+        target: ["admin-feedback-filters"],
+        title: "Narrow it down",
+        say: "Pick a type to read only those. Hiding test accounts takes them out of the numbers above too.",
+      },
+    ],
+  },
   "admin-admins": {
     ask: "Managing admins?",
     steps: [
@@ -399,6 +414,7 @@ const PAGES: Record<string, TourKey[]> = {
   "/admin/cohorts": ["admin-cohorts"],
   "/admin/disputes": ["admin-disputes"],
   "/admin/moderation": ["admin-moderation"],
+  "/admin/feedback": ["admin-feedback"],
   "/admin/admins": ["admin-admins"],
 };
 export function toursFor(pathname: string): TourKey[] {

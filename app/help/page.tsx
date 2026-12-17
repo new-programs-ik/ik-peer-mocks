@@ -7,6 +7,7 @@ import { PageContainer } from "@/components/ui/page";
 import { Wordmark } from "@/components/nav/app-shell";
 import { ThemeToggle } from "@/components/nav/theme-toggle";
 import { SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/lib/support";
+import { SendFeedbackButton } from "@/components/feedback/send-feedback-button";
 import { OpenLinkedAnswer } from "./open-linked-answer";
 import { SmoothDetails } from "@/components/motion/smooth-details";
 
@@ -220,6 +221,13 @@ export default async function HelpPage() {
           Practice interviews with IK peers, matched to your role, level and time zone. Here&apos;s everything you
           need to know — from posting your first request to what the AI does behind the scenes.
         </p>
+        {/* Signed in only: the form sits in the app frame, which a visitor doesn't have. */}
+        {user && (
+          <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
+            Have an idea, or found something wrong?
+            <SendFeedbackButton variant="button" />
+          </p>
+        )}
 
         <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2">
           {CONTENTS.map((c) => (

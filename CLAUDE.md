@@ -1659,4 +1659,36 @@ This file is the *how we work together* layer on top of it.
   list hidden): a check on every change to the page; the "find it again" note
   drops under the button when there is no room to its right (admin header,
   profile form).
+- **Send feedback (2026-12-17).** Spec
+  `docs/superpowers/specs/2026-12-17-send-feedback-design.md`. Members tell the
+  IK team what to improve or what they like (not a scorecard: that is about a
+  partner). **Where:** "Send feedback" in the sidebar under Help; a button at the
+  top of Help (signed in only) and in a "Feedback" section of Settings (phones
+  have no sidebar); "Tell us how it went" on Home's "That's your first mock
+  done" card. The buttons (`components/feedback/send-feedback-button.tsx`) send
+  `FEEDBACK_OPEN_EVENT`; one form (`feedback-dialog.tsx`, a native modal
+  `<dialog>`) sits in the app frame and records the page it was opened on.
+  **Form:** rating 1-5, "What is it about?" = pick any of "An idea" /
+  "Something's wrong" / "Something I like" (at least one; changed from a single
+  choice at the user's request), "Tell us more" (1-2,000 characters), optional
+  "It's OK to contact me about this"; closing keeps the draft, sending starts the
+  next one fresh. Rules in `lib/product-feedback.ts` (pure: `cleanFeedback`,
+  `feedbackProblems`, `kindsLabel`, `pageLabel`, `summarizeFeedback`,
+  `DAILY_LIMIT`=10 a person per 24 h). **Migration
+  `0036_product_feedback.sql`:** table `product_feedback` (learner_id,
+  rating, `kinds text[]`, message, page path, contact_ok); RLS on with no
+  policies and nothing granted to anon/authenticated, so only the server
+  touches it, through the service role, in `lib/product-feedback-store.ts`
+  (never export these from a "use server" file). `sendProductFeedback`
+  (`app/feedback/actions.ts`): any signed-in member (no consent gate), limit,
+  save, then in `after()` the alert email `productFeedbackAlert` to
+  `SUPPORT_EMAIL` (subject "Feedback: {types} · n/5 · {page}", "[Test account]"
+  first for test accounts; their address only when they ticked "OK to
+  contact"). Not screened by the moderation agent (only staff read it).
+  **Admin → Feedback** (`/admin/feedback`, audit `view_feedback`): totals,
+  average, count per type (a message counts under each of its types), type
+  filter, "Hide test accounts", newest 500; tour `admin-feedback`.
+  **Erase everything** (self and admin) deletes the person's feedback
+  (`eraseFeedbackOf`); anonymize keeps it under "Former member". Check:
+  `scripts/checks/product-feedback.check.mts`.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
