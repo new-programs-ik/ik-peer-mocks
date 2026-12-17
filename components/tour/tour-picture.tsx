@@ -10,7 +10,33 @@ import type { TourPicture as Name } from "@/lib/tours";
 
 const SAYS: Record<Name, string> = {
   swap: "You interview your partner for 45 minutes, then you swap roles for 45 more.",
+  fit: "A list of people who fit appears, and one is invited.",
+  accept: "An invitation arrives. You tap a start time, then Confirm, and the mock is booked.",
+  join: "The countdown reaches zero, you press Join, and both of you are on the call.",
+  score: "Each skill gets a rating, and a note says what went well.",
 };
+
+// When a piece comes in, goes or is tapped (the --d of the CSS in globals.css).
+const at = (d: string) => ({ "--d": d }) as React.CSSProperties;
+
+// A small button in a picture. `tap`: when a finger taps it (a ring), and it
+// turns blue. `go`: when it fades away.
+function Chip({ children, tap, blue = false }: { children: React.ReactNode; tap?: string; blue?: boolean }) {
+  return (
+    <span
+      className={`relative whitespace-nowrap rounded-sm border px-2 py-0.5 text-xs font-medium ${
+        blue ? "border-primary bg-primary text-on-primary" : "border-border-strong bg-surface text-foreground"
+      } ${tap ? "tour-pick" : ""}`}
+      style={tap ? at(tap) : undefined}
+    >
+      {children}
+      {tap && <span className="tour-tap" style={at(tap)} />}
+    </span>
+  );
+}
+
+// Things that sit on top of each other: one goes, the next comes in its place.
+const STACK = "grid [&>*]:[grid-area:1/1]";
 
 function Person({ label, me = false, first, then }: { label: string; me?: boolean; first: string; then: string }) {
   return (
@@ -53,6 +79,112 @@ function Swap() {
   );
 }
 
+function Match({ initials, name, score, d, invite }: { initials: string; name: string; score: number; d: string; invite?: boolean }) {
+  return (
+    <span className="tour-come flex items-center gap-2.5 rounded-md border border-border bg-surface px-2.5 py-2" style={at(d)}>
+      <span className="grid h-7 w-7 shrink-0 place-content-center rounded-full bg-primary-soft text-[11px] font-semibold text-primary">
+        {initials}
+      </span>
+      <span className="text-[13px] font-semibold text-foreground">{name}</span>
+      <span className="ml-auto font-display text-base font-semibold text-primary">{score}</span>
+      {invite ? (
+        <span className={`${STACK} justify-items-end`}>
+          <span className="tour-go" style={at("2.4s")}>
+            <Chip tap="2.2s">Invite</Chip>
+          </span>
+          <span className="tour-come self-center text-xs font-semibold text-success" style={at("2.5s")}>
+            Invited ✓
+          </span>
+        </span>
+      ) : (
+        <Chip>Invite</Chip>
+      )}
+    </span>
+  );
+}
+
+// My Requests: who fits, and one of them invited.
+function Fit() {
+  return (
+    <>
+      <Match initials="PS" name="Priya S." score={86} d="0.3s" invite />
+      <Match initials="MR" name="Marco R." score={78} d="0.65s" />
+    </>
+  );
+}
+
+// My Mocks, invitations: pick a start, confirm, booked.
+function Accept() {
+  return (
+    <span className={STACK}>
+      <span className="tour-go grid gap-2" style={at("3.1s")}>
+        <span className="text-[13px] font-semibold text-foreground">Daniel K. invited you to practice</span>
+        <span className="flex flex-wrap gap-1.5">
+          <Chip>6:00 PM</Chip>
+          <Chip tap="1.1s">6:30 PM</Chip>
+          <Chip>7:00 PM</Chip>
+        </span>
+        <span className="flex">
+          <Chip tap="2.5s">Confirm</Chip>
+        </span>
+      </span>
+      <span className="tour-come flex items-center gap-3 self-center" style={at("3.2s")}>
+        <svg viewBox="0 0 52 52" className="booked-tick h-9 w-9 shrink-0" aria-hidden="true">
+          <circle cx="26" cy="26" r="23" />
+          <path d="M15 27l8 8 15-17" />
+        </svg>
+        <span className="text-[13px] font-semibold text-foreground">Booked for 6:30 PM</span>
+      </span>
+    </span>
+  );
+}
+
+// My Mocks, booked: the countdown runs out, Join, and both are on the call.
+function Join() {
+  return (
+    <span className={STACK}>
+      <span className="tour-go flex items-center justify-between gap-3 self-center" style={at("2.4s")}>
+        <span className="font-display text-3xl font-semibold text-foreground">0:05</span>
+        <Chip tap="2s" blue>
+          Join Google Meet
+        </Chip>
+      </span>
+      <span className="tour-come grid grid-cols-2 gap-2" style={at("2.5s")}>
+        {["You", "Daniel K."].map((who) => (
+          <span key={who} className="grid h-16 place-content-center rounded-md bg-sidebar font-display text-[15px] font-semibold text-white">
+            {who}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+// My Mocks, past: a scorecard filling in.
+function Score() {
+  const skills: [string, number, string][] = [
+    ["Problem solving", 4, "0.3s"],
+    ["System design", 5, "0.8s"],
+    ["Communication", 4, "1.3s"],
+  ];
+  return (
+    <>
+      {skills.map(([skill, n, d]) => (
+        <span key={skill} className="grid grid-cols-[104px_1fr_28px] items-center gap-2 text-[13px] text-foreground">
+          <span>{skill}</span>
+          <span className="block h-[7px] overflow-hidden rounded bg-border">
+            <span className="tour-bar block h-full bg-primary" style={{ ...at(d), width: `${n * 20}%` }} />
+          </span>
+          <span className="text-right font-display font-semibold">{n}/5</span>
+        </span>
+      ))}
+      <span className="tour-come block text-[13px] text-foreground" style={at("2.2s")}>
+        <span className="font-semibold">Went well:</span> clear trade-offs, said them out loud.
+      </span>
+    </>
+  );
+}
+
 export function TourPicture({ name }: { name: Name }) {
   // A new key draws the picture afresh, which plays it from the start.
   const [round, setRound] = useState(0);
@@ -61,6 +193,10 @@ export function TourPicture({ name }: { name: Name }) {
       <div role="img" aria-label={SAYS[name]} className="rounded-md bg-surface-muted p-3.5">
         <div key={round} aria-hidden="true" className="grid gap-2.5">
           {name === "swap" && <Swap />}
+          {name === "fit" && <Fit />}
+          {name === "accept" && <Accept />}
+          {name === "join" && <Join />}
+          {name === "score" && <Score />}
         </div>
       </div>
       <button

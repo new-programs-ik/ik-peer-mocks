@@ -43,7 +43,7 @@ export default async function SettingsPage() {
 
       <section className="mt-6">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Profile</h2>
-        <Card className="mt-3">
+        <Card className="mt-3" data-tour="settings-profile">
           <h3 className="text-base font-semibold text-foreground">Your profile</h3>
           <p className="mt-1 text-sm text-muted">
             Update your name, role, skills, experience and time zone.
@@ -72,7 +72,7 @@ export default async function SettingsPage() {
         <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">
           Privacy &amp; participation
         </h2>
-        <div className="mt-3">
+        <div className="mt-3" data-tour="settings-privacy">
           <PrivacyControls currentMode={(me.participation_mode as string) || "named"} />
         </div>
       </section>

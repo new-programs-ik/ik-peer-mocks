@@ -53,13 +53,14 @@ export default async function RequestsPage({
         action={
           atCap ? (
             <span
+              data-tour="req-post"
               className={`${buttonClasses("primary", "sm")} cursor-not-allowed opacity-50`}
               aria-disabled="true"
             >
               Post a request
             </span>
           ) : (
-            <Link href="/request/new" className={buttonClasses("primary", "sm")}>
+            <Link href="/request/new" data-tour="req-post" className={buttonClasses("primary", "sm")}>
               Post a request
             </Link>
           )

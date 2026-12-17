@@ -8,6 +8,7 @@ type Step = { key: string; title: string; state: string; body?: string; actions?
 const NEW = {
   agreed: true, openRequests: 0, invitesSent: 0, handsRaised: 0, invitedBy: [] as (string | null)[],
   handsFrom: [] as (string | null)[], toReconfirm: 0, next: null, owed: null, finished: 0,
+  staleRequests: 0, staleRequestId: null as string | null,
 };
 const list = (f: object) => firstMock({ ...NEW, ...f });
 const states = (f: object) => list(f).steps.map((s: Step) => s.state);
@@ -35,6 +36,20 @@ assert.equal(now({ openRequests: 1 }).actions![0].href, "/requests");
 assert.match(now({ openRequests: 1 }).body!, /^Invite a few people/);
 // Already invited someone: say it is waiting.
 assert.match(now({ openRequests: 1, invitesSent: 2 }).body!, /^Waiting for a reply/);
+
+// Every free time on the request has passed, so nobody can book it, whatever
+// else is going on with it. Say so, and go straight to adding new times.
+const stale = { openRequests: 1, staleRequests: 1, staleRequestId: "r1" };
+assert.equal(now(stale).key, "book");
+assert.match(now(stale).body!, /^Your free times have all passed/);
+assert.deepEqual(now(stale).actions!.map((a) => [a.label, a.href]), [["Add new times", "/request/r1/edit"]]);
+assert.match(now({ ...stale, invitesSent: 2 }).body!, /^Your free times have all passed/); // the invitees can't book either
+assert.equal(now({ ...stale, staleRequestId: null }).actions![0].href, "/requests");
+// One of two requests still has a time ahead: the usual advice.
+assert.match(now({ openRequests: 2, staleRequests: 1, staleRequestId: "r1" }).body!, /^Invite a few people/);
+// Someone waiting for an answer still comes first.
+assert.match(now({ ...stale, invitedBy: ["Daniel K."] }).body!, /^Daniel K\. invited you/);
+assert.equal(list(stale).covers, null);
 
 // Raised a hand instead: waiting for an answer, and can raise another.
 assert.equal(now({ handsRaised: 1 }).key, "book");

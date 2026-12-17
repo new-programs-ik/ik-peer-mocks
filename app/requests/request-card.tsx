@@ -159,7 +159,7 @@ export function RequestCard({
 
       {/* Zone 3 — Signal strip (live, scannable; zeros de-emphasized) */}
       {isOpen && (
-        <div className="mt-5">
+        <div className="mt-5" data-tour="req-counts">
           <div className="grid grid-cols-3 gap-4 sm:gap-6">
             <MiniStat
               value={<CountUp value={signal.potential} />}

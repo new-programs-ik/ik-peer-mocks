@@ -1,7 +1,7 @@
 import type { createClient } from "@/utils/supabase/server";
 import { average, weekLabels, weekStreak, weeklyCounts } from "./training-stats";
 import { countToAnswer, readMockProposals } from "./mock-proposals";
-import { placesUsed } from "./request-life";
+import { canStillBeBooked, holdsPlace } from "./request-life";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -71,6 +71,8 @@ export type HomeData = {
   // who is waiting for an answer.
   waiting: {
     openRequests: number; // my own requests, open and not expired
+    staleRequests: number; // of those, how many nobody can book any more (all free times passed)
+    staleRequestId: string | null;
     invitesSent: number;
     handsRaised: number;
     invitedBy: (string | null)[];
@@ -132,7 +134,11 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     supabase.from("request").select("id", { count: "exact", head: true }).eq("requester_id", me.id),
     supabase.rpc("get_open_board"),
     readMockProposals(supabase, me.id),
-    supabase.from("request").select("status, expires_at").eq("requester_id", me.id).eq("status", "open"),
+    supabase
+      .from("request")
+      .select("id, status, expires_at, slot(status, end_time)")
+      .eq("requester_id", me.id)
+      .eq("status", "open"),
     supabase.from("invitation").select("origin").eq("inviter_learner_id", me.id).eq("status", "pending"),
   ]);
 
@@ -187,7 +193,14 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     nextAction = { kind: "find_partner" };
   }
 
-  const myOpen = (myOpenRes.data as { status: string | null; expires_at: string | null }[] | null) ?? [];
+  type OwnOpen = {
+    id: string;
+    status: string | null;
+    expires_at: string | null;
+    slot: { status: string | null; end_time: string }[] | null;
+  };
+  const myLive = ((myOpenRes.data as OwnOpen[] | null) ?? []).filter((r) => holdsPlace(r, nowMs));
+  const myStale = myLive.filter((r) => !canStillBeBooked(r.slot ?? [], nowMs));
   const sent = (sentRes.data as { origin: string | null }[] | null) ?? [];
 
   const requestCount = reqCountRes.count ?? 0;
@@ -231,7 +244,9 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     },
     discovery: { openRequests: board.length },
     waiting: {
-      openRequests: placesUsed(myOpen, nowMs),
+      openRequests: myLive.length,
+      staleRequests: myStale.length,
+      staleRequestId: myStale[0]?.id ?? null,
       invitesSent: sent.filter((i) => i.origin === "requester_invite").length,
       handsRaised: sent.filter((i) => i.origin === "volunteer_handraise").length,
       invitedBy: invitations.map((i) => i.inviter_name),

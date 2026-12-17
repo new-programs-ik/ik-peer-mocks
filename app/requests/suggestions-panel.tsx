@@ -89,6 +89,7 @@ export function SuggestionsPanel({ requestId }: { requestId: string }) {
   return (
     <div>
       <Button
+        data-tour="req-suggest"
         variant={open ? "secondary" : "primary"}
         size="sm"
         onClick={toggle}

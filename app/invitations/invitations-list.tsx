@@ -40,7 +40,7 @@ export function InvitationsList({
   return (
     <ul className="mt-6 space-y-5">
       {invitations.map((inv) => (
-        <li key={inv.invitation_id}>
+        <li key={inv.invitation_id} data-tour="mocks-invite">
           <InvitationCard invitation={inv} tz={tz} />
         </li>
       ))}

@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 // the sums that place the card.
 const t = await import(new URL("../../lib/tours.ts", import.meta.url).href);
 type Step = { target?: string[]; picture?: string; title: string; say: string; welcome?: boolean; fixed?: boolean; side?: string };
-type Tour = { ask: string | null; opensWith?: string; steps: Step[] };
+type Tour = { ask: string | null; opensWith?: string; needs?: string[]; steps: Step[] };
 const TOURS = t.TOURS as Record<string, Tour>;
 
 // ---- The words ----------------------------------------------------------------
@@ -30,31 +30,42 @@ assert.equal(t.withName("Welcome{name}. Here's the idea", null), "Welcome. Here'
 // If a page changes and loses its mark, its tour would quietly skip a step.
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const marks = new Set<string>();
-(function scan(dir: string) {
+// The ways a mark is written: tour="x", data-tour={`nav-${...}`},
+// data-tour={ok ? "x" : undefined}, and { key: "past", tour: "x" } in a list.
+const MARK = [
+  /(?:data-tour|tour)=(?:"([\w-]+)"|\{`([^`]+)`\})/g,
+  /(?:data-tour|tour)=\{[^{}]*?"([\w-]+)"[^{}]*\}/g,
+  /\btour:\s*"([\w-]+)"/g,
+];
+function scan(dir: string) {
   for (const f of readdirSync(dir)) {
     const p = join(dir, f);
     if (statSync(p).isDirectory()) scan(p);
     else if (p.endsWith(".tsx")) {
       const src = readFileSync(p, "utf8");
-      for (const m of src.matchAll(/(?:data-tour|tour)=(?:"([\w-]+)"|\{`([^`]+)`\})/g)) marks.add(m[1] ?? m[2]);
+      for (const re of MARK) for (const m of src.matchAll(re)) marks.add(m[1] ?? m[2]);
     }
   }
-}).call(null, join(ROOT, "app"));
-(function scan(dir: string) {
-  for (const f of readdirSync(dir)) {
-    const p = join(dir, f);
-    if (statSync(p).isDirectory()) scan(p);
-    else if (p.endsWith(".tsx")) {
-      const src = readFileSync(p, "utf8");
-      for (const m of src.matchAll(/(?:data-tour|tour)=(?:"([\w-]+)"|\{`([^`]+)`\})/g)) marks.add(m[1] ?? m[2]);
-    }
-  }
-}).call(null, join(ROOT, "components"));
+}
+scan(join(ROOT, "app"));
+scan(join(ROOT, "components"));
 const known = (name: string) =>
   marks.has(name) || [...marks].some((m) => m.includes("${") && name.startsWith(m.slice(0, m.indexOf("${"))));
 for (const [key, tour] of Object.entries(TOURS)) {
   for (const s of tour.steps) for (const name of s.target ?? []) assert.ok(known(name), `${key}: no page has data-tour="${name}"`);
+  // A tour that applies only while a certain thing is on the page names one of
+  // its own steps' marks, so the line above covers it too.
+  for (const n of tour.needs ?? []) assert.ok(tour.steps.some((s) => s.target?.includes(n)), `${key}: needs "${n}", which none of its steps points at`);
 }
+
+// Every picture a step shows exists, with a sentence for screen readers.
+const pictures = readFileSync(join(ROOT, "components/tour/tour-picture.tsx"), "utf8");
+for (const tour of Object.values(TOURS)) {
+  for (const s of tour.steps) if (s.picture) assert.match(pictures, new RegExp(`\\b${s.picture}: "`), `no picture called "${s.picture}"`);
+}
+
+// The profile form has a tour but no menu, so its top bar carries the button.
+assert.match(readFileSync(join(ROOT, "components/nav/setup-bar.tsx"), "utf8"), /<ShowMeAround\b/, "the top bar of the profile form needs Show me around");
 
 // ---- Leaving a page ends its tour ------------------------------------------------
 // The host sits in the app frame, which stays while pages change, so without a
@@ -63,11 +74,17 @@ const frame = readFileSync(join(ROOT, "components/nav/app-shell.tsx"), "utf8");
 assert.match(frame, /<TourHost\s[^>]*key=\{pathname\}/, "the tour host must start over on every page");
 
 // ---- Which page has which tour --------------------------------------------------
-assert.equal(t.tourFor("/home"), "home");
-assert.equal(t.tourFor("/request/new"), "post");
-assert.equal(t.tourFor("/help"), null);
-assert.equal(t.tourFor("/request/0b2f/edit"), null);
-assert.equal(t.tourFor("/"), null);
+const pages: [string, string[]][] = [
+  ["/home", ["home"]], ["/request/new", ["post"]], ["/requests", ["requests"]], ["/browse", ["browse"]],
+  ["/mocks", ["mocks"]], ["/settings", ["settings"]], ["/onboarding", ["profile"]],
+  // A mock's page: the scorecard tour once it is over, else the booked one.
+  ["/sessions/0b2f-11aa", ["after", "mock"]],
+  // No tour: Help, the rules, joining a cohort, editing a request, staff screens.
+  ["/help", []], ["/consent", []], ["/code-of-conduct", []], ["/join/AB12CD34", []], ["/request/0b2f/edit", []],
+  ["/admin", []], ["/admin/learners", []], ["/", []], ["/sessions", []], ["/invitations", []],
+];
+for (const [path, keys] of pages) assert.deepEqual(t.toursFor(path), keys, path);
+for (const [, keys] of pages) for (const k of keys) assert.ok(TOURS[k], `no tour called "${k}"`);
 
 // ---- Steps whose mark is missing ------------------------------------------------
 const demo: Step[] = [
@@ -88,6 +105,18 @@ assert.deepEqual(t.pointAt(demo[0], on()), { name: null, picture: "swap" });
 // opening card alone says nothing about that).
 assert.equal(t.isLoaded(demo, on()), false);
 assert.equal(t.isLoaded(demo, on("hero-next")), true);
+
+// ---- Which of a page's tours is about what is on it ---------------------------------
+const mockPage = ["after", "mock"];
+assert.equal(t.pickTour(mockPage, on("mock-join", "mock-partner", "mock-plans")), "mock"); // booked, still ahead
+assert.equal(t.pickTour(mockPage, on("mock-partner", "mock-score", "mock-private")), "after"); // over
+assert.equal(t.pickTour(mockPage, on("mock-partner", "mock-private")), "after"); // scorecard sent, one question left
+assert.equal(t.pickTour(mockPage, on("mock-partner")), null); // cancelled: neither tour is about it
+assert.equal(t.pickTour(["mocks"], on()), null); // still loading
+assert.equal(t.pickTour(["home"], on("hero-next")), "home");
+// No offer on a cancelled mock's page, even though the partner card is there.
+assert.equal(t.firstVisit(TOURS.mock, on("mock-partner")), null);
+assert.equal(t.firstVisit(TOURS.mock, on("mock-join", "mock-partner")), "offer");
 
 // ---- A first visit: open the tour, offer it, or neither ----------------------------
 const home = TOURS.home;

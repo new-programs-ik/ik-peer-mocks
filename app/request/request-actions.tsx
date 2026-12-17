@@ -108,7 +108,7 @@ export function RequestActions({
 
   return (
     <div>
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-4" data-tour="req-edit">
         {/* Editing is always available while the request is open — the 4c flow
             (revoke + reconfirm vs notify) governs changes. */}
         <Link

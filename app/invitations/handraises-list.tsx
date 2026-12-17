@@ -42,7 +42,7 @@ export function HandraisesList({ items, tz }: { items: IncomingHandraise[]; tz: 
   return (
     <ul className="mt-3 space-y-4">
       {items.map((it) => (
-        <li key={it.invitation_id}>
+        <li key={it.invitation_id} data-tour="mocks-invite">
           <HandraiseCard item={it} tz={tz} />
         </li>
       ))}

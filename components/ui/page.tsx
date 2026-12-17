@@ -40,7 +40,8 @@ export function PageHeader({
   );
 }
 
-export type TabItem = { key: string; label: string; count?: number };
+// `tour`: the mark a page tour points at (lib/tours.ts).
+export type TabItem = { key: string; label: string; count?: number; tour?: string };
 
 // URL-driven tab row (deep-linkable, back-button friendly). `baseHref` + the
 // `tab` query param select the active tab.
@@ -62,6 +63,7 @@ export function TabRow({
             <Link
               key={t.key}
               href={`${baseHref}?tab=${t.key}`}
+              data-tour={t.tour}
               aria-current={on ? "page" : undefined}
               className={cn(
                 "flex items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors",

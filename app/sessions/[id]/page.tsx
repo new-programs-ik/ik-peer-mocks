@@ -168,6 +168,7 @@ export default async function SessionDetailPage({
           <div data-mock-top className="mt-5">
           {d.status === "scheduled" ? (
             <HeroBlock
+              tour={ended ? undefined : "mock-join"}
               eyebrow={ended ? "Ended" : phase === "live" ? "Live now" : "Scheduled"}
               title={d.topic ?? "Mock interview"}
               sub={
@@ -203,7 +204,7 @@ export default async function SessionDetailPage({
           )}
           </div>
 
-          <Card className="mt-6">
+          <Card className="mt-6" data-tour="mock-partner">
             <div className="flex items-start gap-4">
               <Avatar name={d.other_name} size="lg" />
               <div className="min-w-0">
@@ -279,7 +280,7 @@ export default async function SessionDetailPage({
               Not once the time has passed: cancelling a mock that already took
               place would only cost reliability. */}
           {d.status === "scheduled" && !ended && (
-            <Card className="mt-4">
+            <Card className="mt-4" data-tour="mock-plans">
               <p className="font-display text-lg font-semibold text-foreground">Change of plans?</p>
               <p className="mt-0.5 text-xs text-subtle">
                 Doing either within 24 hours of the mock counts against your reliability.{" "}
@@ -377,15 +378,15 @@ export default async function SessionDetailPage({
           {fb && !fb.can_leave && fb.i_left_feedback && (
             <Card className="mt-4">
               <p className="text-sm text-muted">
-                You left a scorecard for {d.other_name ?? "your partner"}. Thanks! They can read it on
-                this mock&apos;s page.
+                Thanks! {d.other_name ?? "Your partner"} can read your scorecard on this mock&apos;s
+                page.
               </p>
             </Card>
           )}
 
           {/* Private partner check (completed, not yet answered) */}
           {d.status === "completed" && !partnerAnswered && (
-            <div className="mt-4">
+            <div className="mt-4" data-tour="mock-private">
               <PartnerCheck sessionId={d.session_id} peerName={d.other_name} />
             </div>
           )}

@@ -94,9 +94,9 @@ export default async function MocksPage({
     });
 
   const tabs: TabItem[] = [
-    { key: "invitations", label: "Invitations", count: invitesCount },
-    { key: "upcoming", label: "Upcoming", count: upcomingCount },
-    { key: "past", label: "Past", count: feedbackOwed },
+    { key: "invitations", label: "Invitations", count: invitesCount, tour: "mocks-tab-invitations" },
+    { key: "upcoming", label: "Upcoming", count: upcomingCount, tour: "mocks-tab-upcoming" },
+    { key: "past", label: "Past", count: feedbackOwed, tour: "mocks-tab-past" },
   ];
 
   return (
@@ -171,7 +171,13 @@ export default async function MocksPage({
                   ? `: ${formatRange(proposal.proposedStart, sessionEndIso(proposal.proposedStart), tz)}`
                   : "";
                 return (
-                <li key={s.session_id} data-grow-from style={{ "--i": idx } as React.CSSProperties} className="py-4">
+                <li
+                  key={s.session_id}
+                  data-grow-from
+                  data-tour="mocks-booked"
+                  style={{ "--i": idx } as React.CSSProperties}
+                  className="py-4"
+                >
                   <div className="flex items-start gap-5 px-1">
                     <DateBlock iso={s.start_time} tz={tz} />
                     <div className="min-w-0 flex-1">
@@ -253,6 +259,7 @@ export default async function MocksPage({
                           <GrowLink
                             growKey={GROW_MOCK_PAGE}
                             data-grow-from
+                            data-tour="mocks-finished"
                             href={`/sessions/${c.session_id}`}
                             className="group flex items-center gap-5 px-1 py-4 transition-colors hover:bg-surface-muted"
                           >

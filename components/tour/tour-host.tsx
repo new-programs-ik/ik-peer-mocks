@@ -1,20 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { prefersReducedMotion } from "@/lib/motion";
 import {
   TOURS,
+  TOUR_START_EVENT,
   TOUR_STORE_KEY,
   firstVisit,
   holeFor,
-  isLoaded,
+  pickTour,
   placeCard,
   pointAt,
   readMemory,
   remember,
   scrollNeeded,
-  tourFor,
+  toursFor,
   usableSteps,
   withName,
   type Rect,
@@ -28,20 +29,17 @@ import { TourCard } from "./tour-card";
 // outside the page itself, and knows from the address which tour a page has. The
 // frame gives it a new key on every page, so leaving a page ends its tour.
 //   - First visit: Home's tour opens by itself (until the first mock is done);
-//     every other page offers its tour in a corner card.
-//   - "Show me around" (in the frame) calls start() through the ref.
+//     every other page offers its tour in a corner card. A mock's page has two
+//     tours (booked, finished); the one about what is on the page is used.
+//   - "Show me around" (show-me-around.tsx) asks for it with an event.
 //   - While a tour runs, the page is dimmed except for the thing the card is
 //     about. That thing stays usable: type in the field, tap the chip.
 // The words, the rules and the sums are in lib/tours.ts.
 
-export type TourHandle = { start: () => void };
-
 type Shown = { step: TourStep; picture: TourPicture | null };
 type Run = { key: TourKey; shown: Shown[]; i: number };
-type Note = { kind: "offer" | "hint" | "empty"; tips: number };
+type Note = { kind: "offer" | "hint" | "empty"; key: TourKey | null; tips: number };
 
-// The bar that stays at the top of the screen on a phone (h-14 in the frame).
-const PHONE_BAR = 56;
 const NARROW = 768; // below this the sidebar is gone and the phone bars show
 
 // The element that carries a mark, if it is showing. The menu is drawn twice
@@ -53,6 +51,13 @@ function findMark(name: string): HTMLElement | null {
   return null;
 }
 const has = (name: string) => findMark(name) !== null;
+
+// The height of a bar that stays at the top of the screen (the phone top bar of
+// the frame), so a highlighted thing is never left under it.
+function topBarHeight(): number {
+  const bar = document.querySelector<HTMLElement>("header.sticky");
+  return bar && bar.getClientRects().length > 0 ? bar.offsetHeight : 0;
+}
 
 // What was seen is kept in this browser. If storage is blocked, it is kept
 // until the page is closed, so a tour never opens again and again.
@@ -77,13 +82,11 @@ export function TourHost({
   pathname,
   firstName,
   who,
-  ref,
 }: {
   pathname: string;
   firstName: string | null;
   // Whose tours these are (a piece of the learner id), for what was seen.
   who: string;
-  ref: React.Ref<TourHandle>;
 }) {
   const [run, setRun] = useState<Run | null>(null);
   const [aside, setAside] = useState<Note | null>(null);
@@ -97,15 +100,14 @@ export function TourHost({
   const cameFrom = useRef<HTMLElement | null>(null);
 
   const start = useCallback(() => {
-    const key = tourFor(pathname);
-    if (!key) return;
-    const { steps } = TOURS[key];
     // Still loading, or a page without its usual content (such as the post page
     // at the limit of three requests): say so instead of doing nothing.
-    if (!isLoaded(steps, has)) {
-      setAside({ kind: "empty", tips: 0 });
+    const key = pickTour(toursFor(pathname), has);
+    if (!key) {
+      setAside({ kind: "empty", key: null, tips: 0 });
       return;
     }
+    const { steps } = TOURS[key];
     cameFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     note(who, { seen: key });
     setAside(null);
@@ -116,34 +118,44 @@ export function TourHost({
     });
   }, [pathname, who]);
 
-  useImperativeHandle(ref, () => ({ start }), [start]);
+  // "Show me around".
+  useEffect(() => {
+    window.addEventListener(TOUR_START_EVENT, start);
+    return () => window.removeEventListener(TOUR_START_EVENT, start);
+  }, [start]);
 
   // First visit to a page with a tour. The page may still be loading, so look
-  // twice a second (for at most 20 seconds) until something to point at is there.
+  // twice a second (for at most 20 seconds) until one of its tours is about
+  // what is on it; then open or offer that one, unless it was seen before.
   useEffect(() => {
-    const key = tourFor(pathname);
-    if (!key) return;
+    const keys = toursFor(pathname);
+    if (keys.length === 0) return;
     let looks = 0;
     const timer = window.setInterval(() => {
-      const seen = readMemory(readStore(), who).seen.includes(key);
-      if (seen || ++looks > 40) {
+      if (++looks > 40) {
         window.clearInterval(timer);
         return;
       }
-      const what = firstVisit(TOURS[key], has);
-      if (!what) return;
+      const key = pickTour(keys, has);
+      if (!key) return;
       window.clearInterval(timer);
+      if (readMemory(readStore(), who).seen.includes(key)) return;
+      const what = firstVisit(TOURS[key], has);
       if (what === "open") start();
-      else setAside({ kind: "offer", tips: usableSteps(TOURS[key].steps, has).length });
+      else if (what === "offer") setAside({ kind: "offer", key, tips: usableSteps(TOURS[key].steps, has).length });
     }, 500);
     return () => window.clearInterval(timer);
   }, [pathname, who, start]);
 
-  // The first time a tour or an offer is closed, show where to find it again.
+  // The first time a tour or an offer is closed, show where to find it again:
+  // beside the button, so only while the button is on the screen (the profile
+  // form's top bar scrolls away); otherwise the next time.
   const hint = useCallback(() => {
     if (readMemory(readStore(), who).hinted) return;
+    const b = findMark("around")?.getBoundingClientRect();
+    if (!b || b.bottom < 0 || b.top > window.innerHeight) return;
     note(who, { hinted: true });
-    setAside({ kind: "hint", tips: 0 });
+    setAside({ kind: "hint", key: null, tips: 0 });
   }, [who]);
 
   const close = useCallback(() => {
@@ -208,7 +220,7 @@ export function TourHost({
         target: { left: b.left, top: b.top, width: b.width, height: b.height },
         card: { width: card.offsetWidth, height: card.offsetHeight },
         view: { width: layer.clientWidth, height: layer.clientHeight },
-        topBar: narrow ? PHONE_BAR : 0,
+        topBar: narrow ? topBarHeight() : 0,
       });
       const room = document.documentElement.scrollHeight - layer.clientHeight - window.scrollY;
       shift = Math.min(Math.max(want, -window.scrollY), Math.max(0, room));
@@ -345,14 +357,14 @@ export function TourHost({
     );
   }
 
-  if (corner?.kind === "offer") {
-    const key = tourFor(pathname);
+  if (corner?.kind === "offer" && corner.key) {
+    const key = corner.key;
     return (
       <section
         aria-label="Tour of this page"
         className="animate-rise fixed inset-x-3 bottom-20 z-40 rounded-md border border-border bg-surface p-4 shadow-pop md:inset-x-auto md:bottom-6 md:right-6 md:w-80"
       >
-        <h2 className="font-display text-base font-semibold text-foreground">{key && TOURS[key].ask}</h2>
+        <h2 className="font-display text-base font-semibold text-foreground">{TOURS[key].ask}</h2>
         <p className="mt-0.5 text-sm text-muted">
           {corner.tips === 1 ? "One quick tip shows how it works." : `${corner.tips} quick tips show how it works.`}
         </p>
@@ -365,7 +377,7 @@ export function TourHost({
             variant="subtle"
             size="sm"
             onClick={() => {
-              if (key) note(who, { seen: key });
+              note(who, { seen: key });
               setAside(null);
               hint();
             }}

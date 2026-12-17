@@ -1,16 +1,16 @@
 "use client";
 
-import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/components/ui/cn";
-import { SignOutIcon, AdminIcon, HelpIcon, CompassIcon } from "./icons";
+import { SignOutIcon, AdminIcon, HelpIcon } from "./icons";
 import { NAV_ITEMS, showShell, isActive, type NavItem } from "./nav-config";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavCounts } from "@/lib/nav-counts";
-import { TourHost, type TourHandle } from "@/components/tour/tour-host";
-import { tourFor } from "@/lib/tours";
+import { TourHost } from "@/components/tour/tour-host";
+import { ShowMeAround } from "@/components/tour/show-me-around";
+import { toursFor } from "@/lib/tours";
 import { readableName } from "@/lib/display-name";
 
 type ShellProps = {
@@ -116,14 +116,31 @@ function SidebarLink({
 
 export function AppShell({ authed, userName, userEmail, who, counts, isAdmin, children }: ShellProps) {
   const pathname = usePathname() || "/";
-  // The page's tour, if it has one. "Show me around" starts it.
-  const tour = useRef<TourHandle>(null);
-  const hasTour = tourFor(pathname) !== null;
   const adminActive = pathname === "/admin" || pathname.startsWith("/admin/");
   const helpActive = pathname === "/help";
 
-  // Public / focused pages render bare (landing, auth, consent, onboarding).
-  if (!authed || !showShell(pathname)) return <>{children}</>;
+  // The page tours. In the frame, outside the page, so a page's own entrance
+  // animation can't move them. The key starts it over on every page: a tour
+  // left half-way does not wait there for the way back.
+  const tours = (
+    <TourHost
+      key={pathname}
+      pathname={pathname}
+      firstName={readableName(userName)?.split(/\s+/)[0] ?? null}
+      who={who}
+    />
+  );
+
+  // Public / focused pages render bare (landing, auth, consent, onboarding). The
+  // profile form has a tour all the same; its own top bar has the button.
+  if (!authed || !showShell(pathname)) {
+    return (
+      <>
+        {children}
+        {authed && toursFor(pathname).length > 0 && tours}
+      </>
+    );
+  }
 
   return (
     <div className="min-h-dvh">
@@ -154,17 +171,7 @@ export function AppShell({ authed, userName, userEmail, who, counts, isAdmin, ch
               <HelpIcon className="h-5 w-5 shrink-0" />
               <span className="flex-1">Help</span>
             </SidebarLink>
-            {hasTour && (
-              <button
-                type="button"
-                data-tour="around"
-                onClick={() => tour.current?.start()}
-                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-sidebar-fg transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg-active"
-              >
-                <CompassIcon className="h-5 w-5 shrink-0" />
-                <span className="flex-1">Show me around</span>
-              </button>
-            )}
+            <ShowMeAround variant="row" />
             {isAdmin && (
               <SidebarLink href="/admin" active={adminActive}>
                 <AdminIcon className="h-5 w-5 shrink-0" />
@@ -212,18 +219,7 @@ export function AppShell({ authed, userName, userEmail, who, counts, isAdmin, ch
               <AdminBadge className="max-[430px]:hidden" />
             </Link>
           )}
-          {hasTour && (
-            <button
-              type="button"
-              data-tour="around"
-              onClick={() => tour.current?.start()}
-              aria-label="Show me around"
-              title="Show me around"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-sidebar-fg transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg-active"
-            >
-              <CompassIcon className="h-5 w-5" />
-            </button>
-          )}
+          <ShowMeAround variant="icon" />
           <Link
             href="/help"
             aria-label="Help"
@@ -277,16 +273,7 @@ export function AppShell({ authed, userName, userEmail, who, counts, isAdmin, ch
         })}
       </nav>
 
-      {/* The page tours. Here, outside the page, so a page's own entrance
-          animation can't move them. The key starts it over on every page: a
-          tour left half-way does not wait there for the way back. */}
-      <TourHost
-        key={pathname}
-        ref={tour}
-        pathname={pathname}
-        firstName={readableName(userName)?.split(/\s+/)[0] ?? null}
-        who={who}
-      />
+      {tours}
     </div>
   );
 }

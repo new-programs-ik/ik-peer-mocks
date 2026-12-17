@@ -88,6 +88,8 @@ export default async function HomePage({
   const list = firstMock({
     agreed: !data.consentNeeded,
     openRequests: w.openRequests,
+    staleRequests: w.staleRequests,
+    staleRequestId: w.staleRequestId,
     invitesSent: w.invitesSent,
     handsRaised: w.handsRaised,
     invitedBy: w.invitedBy,

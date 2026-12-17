@@ -1,5 +1,6 @@
 import { Wordmark } from "./app-shell";
 import { ThemeToggle } from "./theme-toggle";
+import { ShowMeAround } from "@/components/tour/show-me-around";
 
 // The top strip on screens that have no sidebar (profile setup, the rules
 // screen): which account is signed in, and a way out. Without it the only exit
@@ -14,6 +15,7 @@ export function SetupBar({ email }: { email?: string | null }) {
             {email}
           </span>
         )}
+        <ShowMeAround variant="icon" />
         <ThemeToggle />
         <form action="/auth/signout" method="post">
           <button

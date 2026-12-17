@@ -5,10 +5,10 @@
 // components/tour/tour-host.tsx. Design: docs/superpowers/specs/
 // 2026-12-17-walkthroughs-design.md.
 //
-// To add a tour: write it here, add its page to tourFor(), and put the marks it
+// To add a tour: write it here, add its page to toursFor(), and put the marks it
 // points at (data-tour="...") on the page. The check fails on a missing mark.
 
-export type TourPicture = "swap";
+export type TourPicture = "swap" | "fit" | "accept" | "join" | "score";
 export type TourStep = {
   // data-tour marks; the first one found on the page is pointed at.
   target?: string[];
@@ -31,9 +31,12 @@ export type Tour = {
   // itself. Home's is the "Your first mock" list, which is gone after the first
   // mock, so nobody past it is welcomed like a newcomer on a second device.
   opensWith?: string;
+  // The tour is about the page only while one of these marks is on it (a mock's
+  // page holds a booked mock, a finished one or a cancelled one).
+  needs?: string[];
   steps: TourStep[];
 };
-export type TourKey = "home" | "post";
+export type TourKey = "home" | "post" | "requests" | "browse" | "mocks" | "mock" | "after" | "settings" | "profile";
 
 export const TOURS: Record<TourKey, Tour> = {
   home: {
@@ -95,14 +98,160 @@ export const TOURS: Record<TourKey, Tour> = {
       },
     ],
   },
+  requests: {
+    ask: "New to My Requests?",
+    steps: [
+      {
+        target: ["req-counts"],
+        picture: "fit",
+        title: "See who fits",
+        say: "After you post, you get people matched to your role and level. The numbers show who fits, who raised a hand and who booked.",
+      },
+      {
+        target: ["req-suggest"],
+        title: "Invite a few people",
+        say: "Best fits come first, each with a score and a reason. Whoever accepts first is booked.",
+      },
+      {
+        target: ["req-edit"],
+        title: "Plans changed?",
+        say: "Edit your times or take the request down here. If you change a time someone booked, they pick again.",
+      },
+      { target: ["req-post"], title: "Post from here", say: "You can have 3 requests open at a time." },
+    ],
+  },
+  browse: {
+    ask: "New to Browse?",
+    steps: [
+      {
+        target: ["browse-card"],
+        title: "These people want a partner",
+        say: "Each card shows what they want to practice, their role and their level.",
+      },
+      {
+        target: ["browse-starts"],
+        title: "Tap a time that suits you",
+        say: "Times are in your own time zone. A mock runs 90 minutes from the start you tap.",
+      },
+      {
+        target: ["browse-raise"],
+        title: "Raise your hand",
+        say: "They confirm or decline, and you get an email. A confirmed mock shows up in My Mocks.",
+      },
+    ],
+  },
+  mocks: {
+    ask: "New to My Mocks?",
+    steps: [
+      {
+        target: ["mocks-invite", "mocks-tab-invitations"],
+        picture: "accept",
+        title: "Someone wants to practice",
+        say: "Invitations and raised hands show here. Tap a start time, then Confirm, and it's booked.",
+      },
+      {
+        target: ["mocks-booked", "mocks-tab-upcoming"],
+        picture: "join",
+        title: "Booked mocks",
+        say: "Join the Google Meet call from here. You can also propose a new time, or cancel.",
+      },
+      {
+        target: ["mocks-finished", "mocks-tab-past"],
+        picture: "score",
+        title: "Afterwards, swap scorecards",
+        say: "Write one for your partner, and read the one they wrote for you.",
+      },
+    ],
+  },
+  mock: {
+    ask: "Your first booked mock?",
+    needs: ["mock-join"],
+    steps: [
+      {
+        target: ["mock-join"],
+        title: "Join from here",
+        say: "The countdown shows how long you have. The same Google Meet link is in your calendar invite.",
+      },
+      {
+        target: ["mock-partner"],
+        title: "Who you're meeting",
+        say: "What your partner does, and the time zone they're in.",
+      },
+      {
+        target: ["mock-plans"],
+        title: "Can't make it?",
+        say: "Propose a new time or cancel. More than 24 hours ahead, it doesn't count against you.",
+      },
+    ],
+  },
+  after: {
+    ask: "Your first scorecard?",
+    needs: ["mock-score", "mock-private"],
+    steps: [
+      {
+        target: ["mock-score"],
+        title: "Write it while it's fresh",
+        say: "Rate each skill, then say what went well and what to work on. You can't change it after sending.",
+      },
+      {
+        target: ["mock-private"],
+        title: "One private question",
+        say: "Say if this partner was useful. They never see your answer, and it improves who you're matched with.",
+      },
+    ],
+  },
+  settings: {
+    ask: "New to Settings?",
+    steps: [
+      {
+        target: ["settings-profile"],
+        title: "Keep your profile fresh",
+        say: "New role or new skills? Update them here and your matches follow.",
+      },
+      {
+        target: ["settings-privacy"],
+        title: "Choose who sees your name",
+        say: "Stay anonymous and people see “IK Learner” until a mock is booked.",
+      },
+    ],
+  },
+  profile: {
+    ask: "Why these questions?",
+    steps: [
+      {
+        target: ["profile-match"],
+        title: "This is how we match you",
+        say: "Your role, level and skills decide who is suggested to you, and who you're suggested to.",
+      },
+      {
+        target: ["profile-linkedin"],
+        title: "Who sees your LinkedIn",
+        say: "People you're suggested to can open it. Stay anonymous and it's hidden.",
+      },
+    ],
+  },
 };
 
-// Which tour a page has (null: none, and "Show me around" is not offered).
-export function tourFor(pathname: string): TourKey | null {
-  if (pathname === "/home") return "home";
-  if (pathname === "/request/new") return "post";
-  return null;
+// Which tours a page has, in the order to try them (none: "Show me around" is
+// not offered). A mock's page has two: the scorecard tour once the mock is over,
+// else the one for a booked mock; which one applies depends on what is on it.
+const PAGES: Record<string, TourKey[]> = {
+  "/home": ["home"],
+  "/request/new": ["post"],
+  "/requests": ["requests"],
+  "/browse": ["browse"],
+  "/mocks": ["mocks"],
+  "/settings": ["settings"],
+  "/onboarding": ["profile"],
+};
+export function toursFor(pathname: string): TourKey[] {
+  if (/^\/sessions\/[^/]+$/.test(pathname)) return ["after", "mock"];
+  return PAGES[pathname] ?? [];
 }
+
+// "Show me around" asks for the page's tour with this event (the button is in
+// the menu, or in the top bar of a page without one).
+export const TOUR_START_EVENT = "ikpm:show-me-around";
 
 // "Welcome{name}" -> "Welcome, Sam", or just "Welcome" without a name.
 export function withName(text: string, firstName: string | null): string {
@@ -135,10 +284,22 @@ export function isLoaded(steps: TourStep[], has: Has): boolean {
   return steps.some((s) => !s.fixed && (s.target ?? []).some(has));
 }
 
+// Whether a tour is about what is on the page right now: the page has loaded,
+// and the thing the tour needs, if any, is there.
+export function applies(tour: Tour, has: Has): boolean {
+  return (!tour.needs || tour.needs.some(has)) && isLoaded(tour.steps, has);
+}
+
+// The first of a page's tours that is about what is on it (null: none, or the
+// page is still loading).
+export function pickTour(keys: TourKey[], has: Has): TourKey | null {
+  return keys.find((k) => applies(TOURS[k], has)) ?? null;
+}
+
 // What to do the first time someone is on this page: open the tour, or offer it
 // in the corner card. null: the page is still loading, or neither.
 export function firstVisit(tour: Tour, has: Has): "open" | "offer" | null {
-  if (!isLoaded(tour.steps, has)) return null;
+  if (!applies(tour, has)) return null;
   if (tour.ask !== null) return "offer";
   return tour.opensWith && has(tour.opensWith) ? "open" : null;
 }

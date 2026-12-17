@@ -7,6 +7,7 @@ export const OPEN_REQUEST_CAP = 3;
 export const REQUEST_LIFE_DAYS = 7;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const MOCK_MS = 90 * 60 * 1000; // a booked mock is 90 minutes
 
 // Has the request passed its expiry? The moment of expiry itself counts as
 // expired. No expiry on record means it never expires.
@@ -32,6 +33,16 @@ export function placesUsed(
   nowMs: number,
 ): number {
   return rows.filter((r) => holdsPlace(r, nowMs)).length;
+}
+
+// Can anyone still book one of these free times? A mock is 90 minutes, so a
+// free time counts while more than 90 minutes of it lie ahead. Booked and
+// replaced free times can't be booked again.
+export function canStillBeBooked(
+  slots: { status: string | null; end_time: string }[],
+  nowMs: number,
+): boolean {
+  return slots.some((s) => s.status === "open" && new Date(s.end_time).getTime() - MOCK_MS > nowMs);
 }
 
 // When a request posted now expires: seven days from now, or when its last free

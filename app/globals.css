@@ -354,6 +354,12 @@ details[data-closing] > summary .faq-mark { rotate: 0deg; }
 .tour-again { animation: fade-in 0.2s 4.4s both; }
 @keyframes tour-go { to { opacity: 0; } }
 @keyframes tour-fill { from { transform: scaleX(0); } }
+/* A button in a picture turns blue when it is tapped; a ring shows the tap. */
+.tour-pick { animation: tour-pick 0.01s var(--d, 0s) forwards; }
+@keyframes tour-pick { to { background: var(--primary); border-color: var(--primary); color: var(--on-primary); } }
+.tour-tap { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; pointer-events: none; background: color-mix(in srgb, var(--primary) 28%, transparent); border: 2px solid var(--primary); opacity: 0; animation: tour-tap 0.7s calc(var(--d, 0s) - 0.35s) both; }
+@keyframes tour-tap { 0% { opacity: 0; scale: 1.7; } 45% { opacity: 1; scale: 1; } 60% { opacity: 1; scale: 0.78; } 100% { opacity: 0; scale: 1.5; } }
+.tour-bar { transform-origin: left; animation: tour-fill 0.7s var(--d, 0s) var(--ease) both; }
 
 /* ---- Reduce motion --------------------------------------------------------- */
 /* Delays are removed too: a delayed animation would otherwise still hold its

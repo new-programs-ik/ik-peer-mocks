@@ -1618,4 +1618,29 @@ This file is the *how we work together* layer on top of it.
   (`lineUpLabel`), and the sidebar scrolls when the window is too short for it.
   Testing note: a scripted click does not make the window active, so focus events
   never fire; use real clicks and keys for anything that depends on focus.
+- **Walkthroughs, batch 2: tours on six more pages (2026-12-17; no DB change).**
+  Same spec. Tours for My Requests, Browse, My Mocks, a mock's page and
+  Settings, and for the profile form (`/onboarding`, which has no menu: its
+  `SetupBar` carries the button, and the app frame mounts the tour host there
+  too). Four more pictures in `tour-picture.tsx` (fit, accept, join, score).
+  **How a page finds its tour:** `toursFor(path)` lists a page's tours in the
+  order to try; `pickTour` takes the first that `applies` (its `needs` mark is on
+  the page and the page has loaded). A mock's page has two: `after` (needs the
+  scorecard or the private question) before `mock` (needs the hero of an
+  upcoming mock), so a cancelled mock offers neither. "Show me around" is
+  `components/tour/show-me-around.tsx`; it fires `TOUR_START_EVENT` and the host
+  listens (no ref any more). Marks may now be written `data-tour={ok ? "x" :
+  undefined}` or `tour: "x"` in a list (`TabItem.tour`); the check reads all
+  three forms. A mark that repeats (every invitation card, every booked row,
+  every Browse card that can take a raised hand) is pointed at where it first
+  shows. The "find it again" note shows only while the button is on screen. **The
+  list:** "Book a time" says "Your free times have all passed…" with "Add new
+  times" (the request's edit page) when none of the person's open requests can
+  still be booked (`canStillBeBooked` in `lib/request-life.ts`: an open free time
+  with more than 90 minutes ahead; Home reads each open request with its free
+  times). Also: the mock page's "Thanks! {name} can read your scorecard…" (a
+  name right before a period read "Daniel K.."); `wording.check` now fails on
+  any person's name followed directly by a period. Local try-out: the stand-in
+  in `Downloads\ik-peer-mocks-design\stand-in` (outside the repo) answers the
+  new pages too.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

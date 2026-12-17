@@ -119,6 +119,9 @@ export function FeedbackForm({
 
   return (
     <Card>
+      {/* The top of the scorecard, for the page tour (the whole form is taller
+          than a phone's screen). */}
+      <div data-tour="mock-score">
       <h2 className="font-display text-xl font-semibold text-foreground">Scorecard for {peer}</h2>
       <p className="mt-1 text-sm text-muted">
         {peer} sees your scores and your notes, polished into a constructive report. Be specific and
@@ -134,6 +137,7 @@ export function FeedbackForm({
         <div className="mt-2">
           <Scale value={rating} onChange={setRating} label="Overall rating" />
         </div>
+      </div>
       </div>
 
       <div className="mt-6 border-t border-border pt-5">

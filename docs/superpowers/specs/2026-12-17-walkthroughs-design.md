@@ -33,6 +33,11 @@ library, usage tracking.
   like a newcomer on a second device. Every other page offers its tour in a small
   corner card that blocks nothing ("New to Browse? / Show me / Not now"), once.
   Opening or declining both count as seen.
+- **One page, two tours.** A mock's page holds a booked mock, a finished one or
+  a cancelled one. It has two tours: "Your first scorecard?" once the mock is
+  over, else "Your first booked mock?". Each applies only while its own thing
+  is on the page (`needs`), so a cancelled mock offers neither, and "Show me
+  around" there says there is nothing to show.
 - **Leaving.** "Skip tour" on every card, Escape, or going to another page (it
   does not wait there for the way back). It also ends when the page itself moves
   the person elsewhere, such as to a mistake in the form. The first time a tour
@@ -64,7 +69,9 @@ library, usage tracking.
 Only what is true now counts, so a step can un-tick (a request expired, a mock
 was cancelled): the list always names the real next step. The current step shows
 one sentence and its button, and both follow the situation (answer an
-invitation, invite people, pick a new time, join, write the scorecard).
+invitation, invite people, pick a new time, join, write the scorecard). When
+every free time on the person's open requests has passed, nobody can book them:
+the list says so, and its button opens that request to add new times.
 
 - It replaces Home's three starter steps and, while it is shown, the "choose how
   to take part" bar, the two quick-action tiles and a "Needs you" list that
@@ -76,7 +83,8 @@ invitation, invite people, pick a new time, join, write the scorecard).
 
 1. The tour, "Show me around", the checklist, Home and Post a request.
 2. My Requests, Browse, My Mocks, the mock page (before and after the mock),
-   Settings, Profile; the remaining pictures.
+   Settings, Profile; the remaining pictures. The profile form has no menu, so
+   its own top bar carries "Show me around".
 3. The pictures beside Help's five steps.
 
 "Show me around" appears only on pages that have a tour. No tour: sign-in, the
@@ -88,11 +96,13 @@ Help, the Code of Conduct, editing a request, the admin area.
 - `lib/tours.ts`: every tour's words and marks, which page has which tour, what
   to do when a mark is missing, where the card goes, what has been seen. Pure.
 - `components/tour/`: the host (in the app frame, outside the page, so a page's
-  own animation can't move it), the card, the pictures.
+  own animation can't move it), the card, the pictures, and the "Show me around"
+  button (it asks the host for the tour with an event, so it works from the menu
+  and from the profile form's top bar alike).
 - `lib/first-mock.ts`: the checklist's rules. Pure.
 - `app/home/first-mock-list.tsx`: the checklist.
-- `lib/home-data.ts`: two more reads of the person's own rows (live requests,
-  answers they are waiting for).
+- `lib/home-data.ts`: two more reads of the person's own rows (live requests
+  with their free times, answers they are waiting for).
 
 ## How it is checked
 

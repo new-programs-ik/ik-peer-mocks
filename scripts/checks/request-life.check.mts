@@ -59,4 +59,18 @@ assert.equal(r.expiryFor(now, [lateEnd, iso(now + 2 * DAY)]), lateEnd);
 // An unreadable time is ignored, never turned into "Invalid Date".
 assert.equal(r.expiryFor(now, ["not a date"]), iso(now + 7 * DAY));
 
+// ---- Can anyone still book it? -------------------------------------------------
+// A mock is 90 minutes, so a free time can be booked while more than 90 minutes
+// of it lie ahead. Booked and replaced free times can't be booked again.
+const H = 60 * 60 * 1000;
+const ft = (start: number, end: number, status = "open") => ({ status, start_time: iso(start), end_time: iso(end) });
+assert.equal(r.canStillBeBooked([ft(now + H, now + 5 * H)], now), true);
+assert.equal(r.canStillBeBooked([ft(now - 2 * H, now + 3 * H)], now), true); // started, 3 hours left
+assert.equal(r.canStillBeBooked([ft(now - 3 * H, now + 1.5 * H)], now), false); // exactly 90 minutes left: too late
+assert.equal(r.canStillBeBooked([ft(now - 5 * H, now - H)], now), false); // over
+assert.equal(r.canStillBeBooked([ft(now + H, now + 5 * H, "booked")], now), false);
+assert.equal(r.canStillBeBooked([ft(now + H, now + 5 * H, "closed")], now), false);
+assert.equal(r.canStillBeBooked([], now), false);
+assert.equal(r.canStillBeBooked([ft(now - 5 * H, now - H), ft(now + H, now + 4 * H)], now), true); // one is enough
+
 console.log("request-life checks passed");

@@ -87,6 +87,20 @@ for (const entry of SCAN) {
 }
 
 assert.ok(scanned > 60, `expected to scan the app's screens, found only ${scanned} files`);
+
+// A person's name can end in an initial ("Daniel K."), so no sentence may put a
+// period right after one: "with Daniel K.." reads as a typo.
+const NAME = /(other_name|inviter_name|volunteer_name|requester_name|peerName|otherName|partnerName|partner_name|\.who)\b/;
+const afterName: string[] = [];
+for (const entry of SCAN) {
+  for (const file of filesUnder(join(ROOT, entry))) {
+    const src = readFileSync(file, "utf8");
+    for (const m of src.matchAll(/\$?\{([^{}]*)\}\./g)) {
+      if (NAME.test(m[1])) afterName.push(`${relative(ROOT, file).replace(/\\/g, "/")}:${src.slice(0, m.index).split("\n").length}`);
+    }
+  }
+}
+assert.deepEqual(afterName, [], "a period right after a name: " + afterName.join(", "));
 assert.equal(problems.length, 0, `\n${problems.length} place(s) use a retired word:\n` + problems.join("\n") + "\n");
 
 // The checker itself: it must find a retired word in a sentence, and must not

@@ -177,7 +177,9 @@ function BoardCard({
   }
 
   return (
-    <Card>
+    // Marked for the page tour only while a hand can be raised on it, so the
+    // card, its start times and its button are pointed at together.
+    <Card data-tour={!blocked && !mine ? "browse-card" : undefined}>
       <div className="flex items-start gap-4">
         <Avatar name={request.requester_name} size="lg" />
         <div className="min-w-0 flex-1">
@@ -284,7 +286,7 @@ function BoardCard({
               <InlineMessage tone="info" className="mt-4">
                 {notice}
               </InlineMessage>
-              <div className="mt-4">
+              <div className="mt-4" data-tour="browse-starts">
                 <p className="text-xs font-medium text-subtle">
                   Propose a time ({friendlyTz(tz)}): tap when you want to start
                 </p>
@@ -312,6 +314,7 @@ function BoardCard({
 
               <div className="mt-4">
                 <Button
+                  data-tour="browse-raise"
                   variant="primary"
                   size="sm"
                   onClick={onRaise}

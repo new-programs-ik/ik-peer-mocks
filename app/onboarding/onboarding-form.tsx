@@ -272,14 +272,16 @@ export default function OnboardingForm({
         )}
       </Field>
 
-      <Text
-        label="LinkedIn profile URL"
-        field="linkedin_url"
-        value={form.linkedin_url}
-        set={set}
-        error={errors.linkedin_url}
-        required
-      />
+      <div data-tour="profile-linkedin">
+        <Text
+          label="LinkedIn profile URL"
+          field="linkedin_url"
+          value={form.linkedin_url}
+          set={set}
+          error={errors.linkedin_url}
+          required
+        />
+      </div>
 
       <SelectField
         label={
@@ -310,6 +312,8 @@ export default function OnboardingForm({
         </select>
       </Field>
 
+      {/* The fields matching runs on (marked for the page tour). */}
+      <div data-tour="profile-match" className="space-y-5">
       <NumberField
         label="Total work experience (years)"
         field="total_experience_years"
@@ -337,6 +341,7 @@ export default function OnboardingForm({
       />
       <SelectField label="Secondary domain" field="secondary_domain" value={form.secondary_domain} set={set} options={DOMAINS} labelFor={domainLabel} allowBlank />
       <SelectField label="Primary domain of recent role" field="role_domain" value={form.role_domain} set={set} options={DOMAINS} labelFor={domainLabel} allowBlank />
+      </div>
 
       <Field label="Interested in switching domains?">
         <label className="flex items-center gap-2 text-sm">

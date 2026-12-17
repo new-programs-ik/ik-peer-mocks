@@ -8,6 +8,8 @@
 export type FirstMockFacts = {
   agreed: boolean; // the rules are agreed to, and how to take part is chosen
   openRequests: number; // my requests that are open and not expired
+  staleRequests: number; // of those, how many have no free time anyone can still book
+  staleRequestId: string | null; // one of them, to add new times to
   invitesSent: number; // my invitations still waiting for an answer
   handsRaised: number; // hands I raised, still waiting for an answer
   invitedBy: (string | null)[]; // who invited me and waits for my answer
@@ -67,6 +69,18 @@ function bookTodo(f: FirstMockFacts): Todo {
     };
   }
   if (f.openRequests > 0) {
+    if (f.staleRequests >= f.openRequests) {
+      return {
+        body: "Your free times have all passed, so nobody can book you. Add new ones.",
+        actions: [
+          {
+            label: "Add new times",
+            href: f.staleRequestId ? `/request/${f.staleRequestId}/edit` : "/requests",
+            main: true,
+          },
+        ],
+      };
+    }
     return {
       body:
         f.invitesSent > 0
