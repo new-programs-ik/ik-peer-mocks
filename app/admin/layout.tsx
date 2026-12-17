@@ -3,6 +3,7 @@ import { requireAdmin } from "@/lib/admin/guard";
 import { AdminNav } from "./admin-nav";
 import { Wordmark } from "@/components/nav/app-shell";
 import { ThemeToggle } from "@/components/nav/theme-toggle";
+import { ShowMeAround } from "@/components/tour/show-me-around";
 
 export const metadata = { title: "Admin — IK Peer Mocks" };
 
@@ -26,6 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </div>
           <div className="flex items-center gap-3 text-sm">
             <span className="hidden text-sidebar-fg sm:inline">{ctx.email}</span>
+            <ShowMeAround variant="icon" />
             <ThemeToggle />
             <Link
               href="/home"

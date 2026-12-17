@@ -76,7 +76,7 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
         ← Back to learners
       </Link>
 
-      <div>
+      <div data-tour="admin-record">
         <h1 className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-foreground">
           {str(L.full_name)}
           {L.suspended === true && (
@@ -166,7 +166,7 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
       </section>
 
       {/* Test account: sandbox flag (0034) */}
-      <section className="rounded-md border border-border bg-surface p-4">
+      <section data-tour="admin-test" className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-foreground">Test account</h2>
         <p className="mt-1 text-xs text-muted">
           For staff and test sign-ins. A test account only sees, and is only seen by, other test accounts: in
@@ -178,7 +178,7 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
       </section>
 
       {/* Practice partner: pilot-partner flag + private partner checks about them */}
-      <section className="rounded-md border border-border bg-surface p-4">
+      <section data-tour="admin-partner" className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-foreground">Practice partner</h2>
         <p className="mt-1 text-xs text-muted">
           Pilot partners are picked by IK and shown first (with a badge) in suggestions for requests in their
@@ -257,7 +257,7 @@ export default async function AdminLearnerDetail({ params }: { params: Promise<{
       </div>
 
       {/* Intervention actions */}
-      <section className="border-t border-border pt-6">
+      <section data-tour="admin-actions" className="border-t border-border pt-6">
         <h2 className="text-sm font-semibold uppercase tracking-wide text-subtle">Admin actions</h2>
         <div className="mt-3">
           <LearnerActions

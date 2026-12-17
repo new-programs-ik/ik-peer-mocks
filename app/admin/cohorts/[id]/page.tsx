@@ -31,17 +31,17 @@ export default async function AdminCohortDetail({ params }: { params: Promise<{ 
         </p>
       </div>
 
-      <section className="rounded-md border border-border bg-surface p-4">
+      <section data-tour="admin-cohort-link" className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-foreground">Join link</h2>
         <CohortLinkControls cohortId={id} link={link} active={d.cohort.link_active} />
       </section>
 
-      <section className="rounded-md border border-border bg-surface p-4">
+      <section data-tour="admin-cohort-settings" className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-foreground">Cohort settings</h2>
         <CohortSettings cohortId={id} name={d.cohort.name} members={d.cohort.members} />
       </section>
 
-      <section className="overflow-x-auto rounded-md border border-border bg-surface">
+      <section data-tour="admin-cohort-members" className="overflow-x-auto rounded-md border border-border bg-surface">
         <h2 className="px-4 pt-4 text-sm font-semibold text-foreground">Members ({d.members.length})</h2>
         <table className="mt-2 w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">

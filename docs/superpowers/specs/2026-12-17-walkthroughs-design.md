@@ -40,7 +40,9 @@ library, usage tracking.
   around" there says there is nothing to show.
 - **Leaving.** "Skip tour" on every card, Escape, or going to another page (it
   does not wait there for the way back). It also ends when the page itself moves
-  the person elsewhere, such as to a mistake in the form. The first time a tour
+  the person elsewhere, such as to a mistake in the form, and when the thing a
+  card points at goes away because the person used it (a hand raised from the
+  "Raise hand" card, a list hidden). The first time a tour
   or an offer is closed, a small note shows where to find it again.
 - **Pointing.** A step names one or more `data-tour` marks; the first one found
   is highlighted. None found: the step is shown with its picture, or left out
@@ -85,11 +87,19 @@ the list says so, and its button opens that request to add new times.
 2. My Requests, Browse, My Mocks, the mock page (before and after the mock),
    Settings, Profile; the remaining pictures. The profile form has no menu, so
    its own top bar carries "Show me around".
-3. The pictures beside Help's five steps.
+3. The pictures beside Help's five steps: two new ones (filling in a profile,
+   posting a request) and three of the tours' own. Each waits, paused, until it
+   is on the screen, then plays once.
 
 "Show me around" appears only on pages that have a tour. No tour: sign-in, the
 rules screen (a personal choice we should not steer), the cohort join page,
-Help, the Code of Conduct, editing a request, the admin area.
+Help, the Code of Conduct, editing a request.
+
+Added on 2026-12-17 at the user's request (words approved in chat): **the admin
+area**, with a tour offered once on each of its eight pages (dashboard,
+learners, a learner, cohorts, a cohort, disputes, moderation, admins). The
+admin header carries "Show me around". Like every other page but Home, none of
+them opens by itself.
 
 ## Where it lives
 

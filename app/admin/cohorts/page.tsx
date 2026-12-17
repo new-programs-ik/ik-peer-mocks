@@ -20,9 +20,11 @@ export default async function AdminCohorts() {
         </p>
       </div>
 
-      <CreateCohortForm />
+      <div data-tour="admin-cohort-new">
+        <CreateCohortForm />
+      </div>
 
-      <div className="overflow-x-auto rounded-md border border-border bg-surface">
+      <div data-tour="admin-cohort-list" className="overflow-x-auto rounded-md border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
             <tr>

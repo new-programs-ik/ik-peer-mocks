@@ -45,7 +45,7 @@ export function AdminManager({
   return (
     <div className="space-y-6">
       {/* Grant */}
-      <section className="rounded-md border border-border bg-surface p-4">
+      <section data-tour="admin-grant" className="rounded-md border border-border bg-surface p-4">
         <h2 className="text-sm font-semibold text-foreground">Grant admin</h2>
         <p className="mt-1 text-sm text-muted">
           Enter an email. If they don&apos;t have an account yet, we create a pending admin record so
@@ -77,7 +77,7 @@ export function AdminManager({
       )}
 
       {/* Current admins */}
-      <section className="overflow-hidden rounded-md border border-border bg-surface">
+      <section data-tour="admin-list" className="overflow-hidden rounded-md border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
             <tr>

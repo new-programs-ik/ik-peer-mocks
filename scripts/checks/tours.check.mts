@@ -64,8 +64,16 @@ for (const tour of Object.values(TOURS)) {
   for (const s of tour.steps) if (s.picture) assert.match(pictures, new RegExp(`\\b${s.picture}: "`), `no picture called "${s.picture}"`);
 }
 
+// Help shows a moving picture beside each of its five steps, and each one exists.
+const help = readFileSync(join(ROOT, "app/help/page.tsx"), "utf8");
+const helpPictures = [...help.matchAll(/\bpicture: "(\w+)"/g)].map((m) => m[1]);
+assert.equal(helpPictures.length, 5, "each of Help's five steps names a picture");
+for (const p of helpPictures) assert.match(pictures, new RegExp(`\\b${p}: "`), `Help names a picture that does not exist: "${p}"`);
+
 // The profile form has a tour but no menu, so its top bar carries the button.
 assert.match(readFileSync(join(ROOT, "components/nav/setup-bar.tsx"), "utf8"), /<ShowMeAround\b/, "the top bar of the profile form needs Show me around");
+// So does the admin area's header.
+assert.match(readFileSync(join(ROOT, "app/admin/layout.tsx"), "utf8"), /<ShowMeAround\b/, "the admin header needs Show me around");
 
 // ---- Leaving a page ends its tour ------------------------------------------------
 // The host sits in the app frame, which stays while pages change, so without a
@@ -81,7 +89,11 @@ const pages: [string, string[]][] = [
   ["/sessions/0b2f-11aa", ["after", "mock"]],
   // No tour: Help, the rules, joining a cohort, editing a request, staff screens.
   ["/help", []], ["/consent", []], ["/code-of-conduct", []], ["/join/AB12CD34", []], ["/request/0b2f/edit", []],
-  ["/admin", []], ["/admin/learners", []], ["/", []], ["/sessions", []], ["/invitations", []],
+  ["/", []], ["/sessions", []], ["/invitations", []],
+  // The admin area (its own frame; the button sits in its header).
+  ["/admin", ["admin"]], ["/admin/learners", ["admin-learners"]], ["/admin/learners/0b2f-11aa", ["admin-learner"]],
+  ["/admin/cohorts", ["admin-cohorts"]], ["/admin/cohorts/0b2f-11aa", ["admin-cohort"]], ["/admin/disputes", ["admin-disputes"]],
+  ["/admin/moderation", ["admin-moderation"]], ["/admin/admins", ["admin-admins"]], ["/admin/nowhere", []],
 ];
 for (const [path, keys] of pages) assert.deepEqual(t.toursFor(path), keys, path);
 for (const [, keys] of pages) for (const k of keys) assert.ok(TOURS[k], `no tour called "${k}"`);

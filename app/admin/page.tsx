@@ -29,7 +29,7 @@ export default async function AdminDashboard() {
       </div>
 
       {/* Headline counts */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      <section data-tour="admin-counts" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         <Stat
           label="Learners"
           value={d.learners.total}
@@ -45,7 +45,7 @@ export default async function AdminDashboard() {
       </section>
 
       {/* Reliability distribution */}
-      <section>
+      <section data-tour="admin-reliability">
         <h2 className="font-display text-lg font-semibold text-foreground">Reliability distribution</h2>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-5">
           {(["Excellent", "Good", "Mixed", "Low", "New"] as const).map((t) => (
@@ -58,7 +58,7 @@ export default async function AdminDashboard() {
       </section>
 
       {/* Practice partners: pilot-partner coverage + people flagged by private partner checks */}
-      <section>
+      <section data-tour="admin-partners">
         <h2 className="font-display text-lg font-semibold text-foreground">Practice partners</h2>
         <p className="mt-1 text-sm text-muted">
           {partners.pilotTotal} pilot partner{partners.pilotTotal === 1 ? "" : "s"} · {partners.checks.total} partner
@@ -100,7 +100,7 @@ export default async function AdminDashboard() {
       </section>
 
       {/* Recent activity */}
-      <section className="grid gap-6 lg:grid-cols-3">
+      <section data-tour="admin-recent" className="grid gap-6 lg:grid-cols-3">
         <ActivityCard title="Recent sessions">
           {activity.sessions.length === 0 ? (
             <Empty />

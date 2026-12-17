@@ -14,6 +14,8 @@ const SAYS: Record<Name, string> = {
   accept: "An invitation arrives. You tap a start time, then Confirm, and the mock is booked.",
   join: "The countdown reaches zero, you press Join, and both of you are on the call.",
   score: "Each skill gets a rating, and a note says what went well.",
+  profile: "Your role, level and skills fill in. Then you switch your name off, and peers see “IK Learner” until a mock is booked.",
+  post: "You say what you want to practice, tap a day and a part of the day, and post the request.",
 };
 
 // When a piece comes in, goes or is tapped (the --d of the CSS in globals.css).
@@ -37,6 +39,16 @@ function Chip({ children, tap, blue = false }: { children: React.ReactNode; tap?
 
 // Things that sit on top of each other: one goes, the next comes in its place.
 const STACK = "grid [&>*]:[grid-area:1/1]";
+
+// The tick of a booked mock or a posted request.
+function Tick() {
+  return (
+    <svg viewBox="0 0 52 52" className="booked-tick h-9 w-9 shrink-0" aria-hidden="true">
+      <circle cx="26" cy="26" r="23" />
+      <path d="M15 27l8 8 15-17" />
+    </svg>
+  );
+}
 
 function Person({ label, me = false, first, then }: { label: string; me?: boolean; first: string; then: string }) {
   return (
@@ -129,10 +141,7 @@ function Accept() {
         </span>
       </span>
       <span className="tour-come flex items-center gap-3 self-center" style={at("3.2s")}>
-        <svg viewBox="0 0 52 52" className="booked-tick h-9 w-9 shrink-0" aria-hidden="true">
-          <circle cx="26" cy="26" r="23" />
-          <path d="M15 27l8 8 15-17" />
-        </svg>
+        <Tick />
         <span className="text-[13px] font-semibold text-foreground">Booked for 6:30 PM</span>
       </span>
     </span>
@@ -185,6 +194,91 @@ function Score() {
   );
 }
 
+// Help, step 1: a profile filling in, then the name switched off.
+function Field({ label, d, children }: { label: string; d: string; children: React.ReactNode }) {
+  return (
+    <span className="tour-come grid grid-cols-[52px_1fr] items-center gap-2 text-[13px]" style={at(d)}>
+      <span className="text-subtle">{label}</span>
+      {children}
+    </span>
+  );
+}
+function Switch({ on }: { on: boolean }) {
+  return (
+    <span className={`relative block h-5 w-9 rounded-full ${on ? "bg-primary" : "bg-border-strong"}`}>
+      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white ${on ? "left-[18px]" : "left-0.5"}`} />
+    </span>
+  );
+}
+function Profile() {
+  return (
+    <>
+      <Field label="Role" d="0.3s">
+        <span className="font-semibold text-foreground">Backend Engineering</span>
+      </Field>
+      <Field label="Level" d="0.7s">
+        <span className="font-semibold text-foreground">Senior</span>
+      </Field>
+      <Field label="Skills" d="1.1s">
+        <span className="flex flex-wrap gap-1.5">
+          <Chip>Python</Chip>
+          <span className="tour-come" style={at("1.4s")}>
+            <Chip>System design</Chip>
+          </span>
+        </span>
+      </Field>
+      <span className="tour-come flex items-center justify-between gap-3 border-t border-border pt-2.5 text-[13px] text-foreground" style={at("1.9s")}>
+        <span className={STACK}>
+          <span className="tour-go" style={at("2.9s")}>
+            Peers see <span className="font-semibold">Sam A.</span>
+          </span>
+          <span className="tour-come" style={at("3s")}>
+            Peers see <span className="font-semibold">IK Learner</span>
+          </span>
+        </span>
+        <span className={`${STACK} relative`}>
+          <span className="tour-go" style={at("2.9s")}>
+            <Switch on />
+          </span>
+          <span className="tour-come" style={at("3s")}>
+            <Switch on={false} />
+          </span>
+          <span className="tour-tap" style={at("2.6s")} />
+        </span>
+      </span>
+    </>
+  );
+}
+
+// Help, step 2: a request put together and posted.
+function Post() {
+  return (
+    <span className={STACK}>
+      <span className="tour-go grid gap-2" style={at("3.2s")}>
+        <span className="tour-come rounded-sm border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] text-foreground" style={at("0.3s")}>
+          Design a news feed
+        </span>
+        <span className="flex flex-wrap gap-1.5">
+          <Chip>Fri 18</Chip>
+          <Chip tap="1.1s">Sat 19</Chip>
+          <Chip>Sun 20</Chip>
+          <Chip tap="1.8s">Evening</Chip>
+        </span>
+        <span className="tour-come text-xs font-medium text-muted" style={at("2.2s")}>
+          Sat, Dec 19 · 5:00 – 9:00 PM
+        </span>
+        <span className="flex">
+          <Chip tap="2.8s">Post request</Chip>
+        </span>
+      </span>
+      <span className="tour-come flex items-center gap-3 self-center" style={at("3.3s")}>
+        <Tick />
+        <span className="text-[13px] font-semibold text-foreground">Posted. People who fit come next.</span>
+      </span>
+    </span>
+  );
+}
+
 export function TourPicture({ name }: { name: Name }) {
   // A new key draws the picture afresh, which plays it from the start.
   const [round, setRound] = useState(0);
@@ -197,6 +291,8 @@ export function TourPicture({ name }: { name: Name }) {
           {name === "accept" && <Accept />}
           {name === "join" && <Join />}
           {name === "score" && <Score />}
+          {name === "profile" && <Profile />}
+          {name === "post" && <Post />}
         </div>
       </div>
       <button

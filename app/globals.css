@@ -360,6 +360,8 @@ details[data-closing] > summary .faq-mark { rotate: 0deg; }
 .tour-tap { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px; border-radius: 50%; pointer-events: none; background: color-mix(in srgb, var(--primary) 28%, transparent); border: 2px solid var(--primary); opacity: 0; animation: tour-tap 0.7s calc(var(--d, 0s) - 0.35s) both; }
 @keyframes tour-tap { 0% { opacity: 0; scale: 1.7; } 45% { opacity: 1; scale: 1; } 60% { opacity: 1; scale: 0.78; } 100% { opacity: 0; scale: 1.5; } }
 .tour-bar { transform-origin: left; animation: tour-fill 0.7s var(--d, 0s) var(--ease) both; }
+/* Help's pictures wait, paused, until they are on the screen (help-picture.tsx). */
+.pic-wait * { animation-play-state: paused !important; }
 
 /* ---- Reduce motion --------------------------------------------------------- */
 /* Delays are removed too: a delayed animation would otherwise still hold its
@@ -375,5 +377,7 @@ details[data-closing] > summary .faq-mark { rotate: 0deg; }
   }
   .sk { animation: none !important; background-image: none !important; background-color: var(--sk) !important; }
   .sheen::after { animation: none !important; }
+  /* A paused picture would stay on its first frame: show the last one instead. */
+  .pic-wait * { animation-play-state: running !important; }
   .flap-ft, .flap-fb, .flap-ob { display: none !important; }
 }

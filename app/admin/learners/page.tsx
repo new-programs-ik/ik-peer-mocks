@@ -48,7 +48,7 @@ export default async function AdminLearners({
             real identities, including anonymous-mode learners.
           </p>
         </div>
-        <form method="get" className="flex flex-wrap items-center gap-2">
+        <form method="get" data-tour="admin-search" className="flex flex-wrap items-center gap-2">
           {/* New search resets to page 1 (no page field submitted). */}
           <select
             name="domain"
@@ -96,7 +96,7 @@ export default async function AdminLearners({
         </form>
       </div>
 
-      <div className="overflow-x-auto rounded-md border border-border bg-surface">
+      <div data-tour="admin-table" className="overflow-x-auto rounded-md border border-border bg-surface">
         <table className="w-full text-sm">
           <thead className="border-b border-border text-left text-xs uppercase tracking-wide text-subtle">
             <tr>

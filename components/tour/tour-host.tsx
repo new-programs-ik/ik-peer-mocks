@@ -186,15 +186,27 @@ export function TourHost({
       const { name } = pointAt(step, has);
       return name ? findMark(name) : null;
     };
+    // The thing this step points at, as the step opens.
+    const el = target();
+    // It went away while the step was showing: the person used it (raised the
+    // hand, hid the list). The tour gets out of the way of what happened next.
+    const gone = () => {
+      setRun(null);
+      hint();
+    };
     // `shift`: how far the page is about to scroll, so the highlight goes
     // straight to where the thing will be.
     const place = (glide: boolean, shift = 0) => {
       const view = { width: layer.clientWidth, height: layer.clientHeight };
       const size = { width: card.offsetWidth, height: card.offsetHeight };
-      const el = target();
+      const now = target();
+      if (el && !now) {
+        gone();
+        return;
+      }
       let hole: Rect | null = null;
-      if (el) {
-        const b = el.getBoundingClientRect();
+      if (now) {
+        const b = now.getBoundingClientRect();
         hole = holeFor({ left: b.left, top: b.top - shift, width: b.width, height: b.height }, view);
       }
       layer.toggleAttribute("data-glide", glide);
@@ -212,7 +224,6 @@ export function TourHost({
 
     // Scroll only when the thing and its card don't both fit as they are.
     let shift = 0;
-    const el = target();
     if (el && !step.fixed) {
       const b = el.getBoundingClientRect();
       const narrow = layer.clientWidth < NARROW;
@@ -246,6 +257,12 @@ export function TourHost({
     const watch = new ResizeObserver(follow);
     watch.observe(card);
     if (el) watch.observe(el);
+    // The page changes under the tour (a card swaps to its next state): check
+    // that the thing is still there.
+    const changes = new MutationObserver(() => {
+      if (el && !target()) gone();
+    });
+    changes.observe(document.body, { childList: true, subtree: true });
 
     card.querySelector<HTMLElement>("[data-tour-title]")?.focus({ preventScroll: true });
 
@@ -256,8 +273,9 @@ export function TourHost({
       window.removeEventListener("scroll", follow);
       window.removeEventListener("resize", follow);
       watch.disconnect();
+      changes.disconnect();
     };
-  }, [step]);
+  }, [step, hint]);
 
   // Keys and focus. Escape always closes. Arrows and Tab belong to the card only
   // while the focus is in it (someone may be typing in the highlighted field).
@@ -319,16 +337,21 @@ export function TourHost({
     return () => document.documentElement.classList.remove("tour-offered");
   }, [offered]);
 
-  // The small note beside "Show me around": put it next to the button, and take
-  // it away after a few seconds.
+  // The small note beside "Show me around": to the right of the button, or under
+  // it when there is no room there (phones, and top bars where the button sits
+  // near the right edge); taken away after a few seconds.
   const noteKind = corner && corner.kind !== "offer" ? corner.kind : null;
   useLayoutEffect(() => {
     const el = cornerRef.current;
     if (!noteKind || !el) return;
     const b = findMark("around")?.getBoundingClientRect();
     if (b) {
-      if (window.innerWidth < NARROW) el.style.cssText = `right:12px;top:${b.bottom + 8}px`;
-      else el.style.cssText = `left:${b.right + 10}px;top:${b.top}px`;
+      const roomRight = window.innerWidth - (b.right + 10 + el.offsetWidth) - 8;
+      if (window.innerWidth < NARROW || roomRight < 0) {
+        el.style.cssText = `right:${Math.max(8, Math.round(window.innerWidth - b.right))}px;top:${Math.round(b.bottom + 8)}px`;
+      } else {
+        el.style.cssText = `left:${Math.round(b.right + 10)}px;top:${Math.round(b.top)}px`;
+      }
     }
     const timer = window.setTimeout(() => setAside(null), 6000);
     return () => window.clearTimeout(timer);

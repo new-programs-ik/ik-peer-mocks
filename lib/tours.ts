@@ -8,7 +8,7 @@
 // To add a tour: write it here, add its page to toursFor(), and put the marks it
 // points at (data-tour="...") on the page. The check fails on a missing mark.
 
-export type TourPicture = "swap" | "fit" | "accept" | "join" | "score";
+export type TourPicture = "swap" | "fit" | "accept" | "join" | "score" | "profile" | "post";
 export type TourStep = {
   // data-tour marks; the first one found on the page is pointed at.
   target?: string[];
@@ -36,7 +36,11 @@ export type Tour = {
   needs?: string[];
   steps: TourStep[];
 };
-export type TourKey = "home" | "post" | "requests" | "browse" | "mocks" | "mock" | "after" | "settings" | "profile";
+export type TourKey =
+  | "home" | "post" | "requests" | "browse" | "mocks" | "mock" | "after" | "settings" | "profile"
+  // The admin area (staff only).
+  | "admin" | "admin-learners" | "admin-learner" | "admin-cohorts" | "admin-cohort"
+  | "admin-disputes" | "admin-moderation" | "admin-admins";
 
 export const TOURS: Record<TourKey, Tour> = {
   home: {
@@ -215,6 +219,152 @@ export const TOURS: Record<TourKey, Tour> = {
       },
     ],
   },
+  // ---- The admin area: for staff, offered once per page like the others. ----
+  admin: {
+    ask: "New to the admin area?",
+    steps: [
+      {
+        target: ["admin-counts"],
+        title: "The pilot at a glance",
+        say: "Counts for the whole pilot, straight from the database: learners, open requests, and mocks booked, done and cancelled.",
+      },
+      {
+        target: ["admin-reliability"],
+        title: "Who shows up",
+        say: "How many learners are at each reliability level. New means they haven't had a mock yet.",
+      },
+      {
+        target: ["admin-partners"],
+        title: "Pilot partners and flags",
+        say: "Pilot partners by domain, and anyone their partners flagged as not useful. Open a name to act on it.",
+      },
+      {
+        target: ["admin-recent"],
+        title: "What happened lately",
+        say: "The latest mocks, requests and sign-ups. Open any row for the details.",
+      },
+    ],
+  },
+  "admin-learners": {
+    ask: "Looking for someone?",
+    steps: [
+      {
+        target: ["admin-search"],
+        title: "Find anyone",
+        say: "Search by name or email, or filter by domain, cohort or pilot partners. It searches every learner, not just this page.",
+      },
+      {
+        target: ["admin-table"],
+        title: "Open a learner",
+        say: "Each row shows their role, place, reliability and mocks. Open one to see everything and to act.",
+      },
+    ],
+  },
+  "admin-learner": {
+    ask: "What can you do here?",
+    steps: [
+      {
+        target: ["admin-record"],
+        title: "Their record",
+        say: "Their profile and reliability, then their requests, mocks and scorecards below. Anonymous learners show their real name here, and only here.",
+      },
+      {
+        target: ["admin-test"],
+        title: "Test account",
+        say: "A test account only sees other test accounts. Use it for staff sign-ins, so they never reach real learners.",
+      },
+      {
+        target: ["admin-partner"],
+        title: "Pilot partner",
+        say: "Pilot partners are suggested first to people in their domain. Below the switch, see what their partners said.",
+      },
+      {
+        target: ["admin-actions"],
+        title: "Admin actions",
+        say: "Suspend, remove, or cancel a mock. Each one needs a reason and a confirm, and is written to the audit log.",
+      },
+    ],
+  },
+  "admin-cohorts": {
+    ask: "New to cohorts?",
+    steps: [
+      {
+        target: ["admin-cohort-new"],
+        title: "Start a cohort",
+        say: "Give it a name to get a join link. Members see their own cohort first in suggestions and on Browse.",
+      },
+      {
+        target: ["admin-cohort-list"],
+        title: "Open a cohort",
+        say: "See whose link is on, who joined and their mocks. Open one to manage its link and members.",
+      },
+    ],
+  },
+  "admin-cohort": {
+    ask: "Changing a cohort?",
+    steps: [
+      {
+        target: ["admin-cohort-link"],
+        title: "The join link",
+        say: "Copy it to share, or switch it off. A new link stops the old one, and everyone's personal links, from working.",
+      },
+      {
+        target: ["admin-cohort-settings"],
+        title: "Rename or delete",
+        say: "Renaming keeps the same join link. Deleting asks for the exact name; its members stay in the app.",
+      },
+      {
+        target: ["admin-cohort-members"],
+        title: "Members",
+        say: "Move anyone to another cohort, or out of all cohorts.",
+      },
+    ],
+  },
+  "admin-disputes": {
+    ask: "Settling a dispute?",
+    steps: [
+      {
+        target: ["admin-disputes-intro"],
+        title: "Both said no-show",
+        say: "Both people reported the other as a no-show. Pick who missed it, or confirm nobody did.",
+      },
+      {
+        target: ["admin-dispute"],
+        title: "Your decision",
+        say: "It applies at once, and both people's reliability is worked out again.",
+      },
+    ],
+  },
+  "admin-moderation": {
+    ask: "Reading the moderation log?",
+    steps: [
+      {
+        target: ["admin-moderation-intro"],
+        title: "What gets checked",
+        say: "Request notes, scorecards, cancel reasons and outcome notes are checked by AI before they're saved.",
+      },
+      {
+        target: ["admin-moderation-log"],
+        title: "Read failed_open",
+        say: "failed_open means the check couldn't run, so the text went through. Read those yourself.",
+      },
+    ],
+  },
+  "admin-admins": {
+    ask: "Managing admins?",
+    steps: [
+      {
+        target: ["admin-grant"],
+        title: "Add an admin",
+        say: "Type their email. If they haven't signed in yet, they become an admin when they do.",
+      },
+      {
+        target: ["admin-list"],
+        title: "Remove an admin",
+        say: "Anyone here can be removed, except the main admin and the last one left.",
+      },
+    ],
+  },
   profile: {
     ask: "Why these questions?",
     steps: [
@@ -243,9 +393,17 @@ const PAGES: Record<string, TourKey[]> = {
   "/mocks": ["mocks"],
   "/settings": ["settings"],
   "/onboarding": ["profile"],
+  "/admin": ["admin"],
+  "/admin/learners": ["admin-learners"],
+  "/admin/cohorts": ["admin-cohorts"],
+  "/admin/disputes": ["admin-disputes"],
+  "/admin/moderation": ["admin-moderation"],
+  "/admin/admins": ["admin-admins"],
 };
 export function toursFor(pathname: string): TourKey[] {
   if (/^\/sessions\/[^/]+$/.test(pathname)) return ["after", "mock"];
+  if (/^\/admin\/learners\/[^/]+$/.test(pathname)) return ["admin-learner"];
+  if (/^\/admin\/cohorts\/[^/]+$/.test(pathname)) return ["admin-cohort"];
   return PAGES[pathname] ?? [];
 }
 

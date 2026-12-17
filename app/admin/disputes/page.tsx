@@ -12,7 +12,7 @@ export default async function AdminDisputes() {
 
   return (
     <div className="space-y-5">
-      <div>
+      <div data-tour="admin-disputes-intro">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">Disputed sessions</h1>
         <p className="mt-1 text-sm text-muted">
           Both participants reported the other as a no-show. Resolve by assigning the no-show to one
@@ -27,7 +27,7 @@ export default async function AdminDisputes() {
       ) : (
         <ul className="space-y-4">
           {rows.map((s) => (
-            <li key={s.id}>
+            <li key={s.id} data-tour="admin-dispute">
               <div className="rounded-md border border-border bg-surface p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-foreground">{s.topic ?? "(untitled)"}</p>

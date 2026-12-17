@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { HelpPicture } from "./help-picture";
+import type { TourPicture } from "@/lib/tours";
 import { createClient } from "@/utils/supabase/server";
 import { buttonClasses } from "@/components/ui/button";
 import { PageContainer } from "@/components/ui/page";
@@ -25,30 +27,35 @@ const CONTENTS = [
   { id: "contact", label: "Contact" },
 ];
 
-const STEPS = [
+const STEPS: { n: string; title: string; picture: TourPicture; body: string }[] = [
   {
     n: "01",
     title: "Set up your profile",
+    picture: "profile",
     body: "Your role, level, experience and skills decide who you're matched with. You choose whether peers see your name or you stay anonymous until a mock is booked.",
   },
   {
     n: "02",
     title: "Post a request — or browse",
+    picture: "post",
     body: "Say what you want to practice (the interview types follow your role, from coding and system design to product sense and agentic AI) and add 1–5 free times. Or browse peers' open requests and raise a hand on one.",
   },
   {
     n: "03",
     title: "Get matched",
+    picture: "fit",
     body: "The app suggests your best-fit partners with a match score and a one-line reason. Invite the ones you like; they pick a 90-minute start inside one of your free times.",
   },
   {
     n: "04",
     title: "Book and practice",
+    picture: "swap",
     body: "When a mock is confirmed you both get an email and a Google Calendar invite with a Meet link. Each mock is 90 minutes, so you can each take a turn as the interviewer.",
   },
   {
     n: "05",
     title: "Trade scorecards",
+    picture: "score",
     body: "Afterwards you rate each other on the skills that round tests, say whether you'd hire, and write what went well and what to work on next. The AI turns the notes into a clear report.",
   },
 ];
@@ -235,6 +242,9 @@ export default async function HelpPage() {
                 <span className="num block text-4xl font-semibold text-primary">{s.n}</span>
                 <h3 className="mt-3 font-display text-lg font-semibold text-foreground">{s.title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{s.body}</p>
+                <div className="mt-4">
+                  <HelpPicture name={s.picture} />
+                </div>
               </li>
             ))}
           </ol>

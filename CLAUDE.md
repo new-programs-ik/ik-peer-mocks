@@ -1643,4 +1643,20 @@ This file is the *how we work together* layer on top of it.
   any person's name followed directly by a period. Local try-out: the stand-in
   in `Downloads\ik-peer-mocks-design\stand-in` (outside the repo) answers the
   new pages too.
+- **Walkthroughs, batch 3 + admin tours (2026-12-17; no DB change).** Same spec.
+  **Help:** each of the five steps has a moving picture under its text
+  (`app/help/help-picture.tsx` wraps `TourPicture`): profile and post are new,
+  fit / swap / score are the tours' own. A picture waits paused (`.pic-wait` in
+  globals.css) until 60% of it is on screen, then plays once; under "reduce
+  motion" it shows its last frame at once. `tours.check` makes sure each of the
+  five steps names a picture that exists. **Admin area:** a tour offered once on
+  each of its eight pages (`admin`, `admin-learners`, `admin-learner`,
+  `admin-cohorts`, `admin-cohort`, `admin-disputes`, `admin-moderation`,
+  `admin-admins`; words approved in chat), "Show me around" in the admin header
+  (`app/admin/layout.tsx`); the app frame already mounts the tour host on bare
+  pages that have a tour. **Tour host:** a tour now ends when the thing a card
+  points at goes away because the person used it (a hand raised from Browse, the
+  list hidden): a check on every change to the page; the "find it again" note
+  drops under the button when there is no room to its right (admin header,
+  profile form).
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
