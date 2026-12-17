@@ -14,4 +14,10 @@ assert.equal(h.browseLabel(1), "Browse 1 open request");
 assert.equal(h.browseLabel(3), "Browse 3 open requests");
 assert.equal(h.browseLabel(0), "Browse open requests");
 
+// The "line up a mock" headline. Until the first mock is done it must not say
+// "next": the "Your first mock" list sits right under it.
+assert.deepEqual(h.lineUpLabel(0), { eyebrow: "Rep one", title: "Line up your first mock" });
+assert.deepEqual(h.lineUpLabel(1), { eyebrow: "Ready for the next rep", title: "Line up your next mock" });
+assert.deepEqual(h.lineUpLabel(12), h.lineUpLabel(1));
+
 console.log("home-labels checks passed");

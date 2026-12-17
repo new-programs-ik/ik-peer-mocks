@@ -1,6 +1,7 @@
 import type { createClient } from "@/utils/supabase/server";
 import { average, weekLabels, weekStreak, weeklyCounts } from "./training-stats";
 import { countToAnswer, readMockProposals } from "./mock-proposals";
+import { placesUsed } from "./request-life";
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
@@ -33,6 +34,8 @@ export type NextAction =
   | { kind: "find_partner" };
 
 export type HomeData = {
+  // A piece of the learner id: whose "hidden on this device" notes apply.
+  who: string;
   firstName: string | null;
   consentNeeded: boolean;
   isFirstRun: boolean;
@@ -64,6 +67,16 @@ export type HomeData = {
     weekLabels: string[]; // matching labels ("Nov 2" … "This wk")
   };
   discovery: { openRequests: number };
+  // For the "Your first mock" checklist: what is waiting on other people, and
+  // who is waiting for an answer.
+  waiting: {
+    openRequests: number; // my own requests, open and not expired
+    invitesSent: number;
+    handsRaised: number;
+    invitedBy: (string | null)[];
+    handsFrom: (string | null)[];
+  };
+  scorecardsWritten: number; // finished mocks with my scorecard
 };
 
 const SOON_MINUTES = 30;
@@ -101,6 +114,8 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     reqCountRes,
     boardRes,
     proposals,
+    myOpenRes,
+    sentRes,
   ] = await Promise.all([
     supabase.rpc("get_my_sessions"),
     supabase.rpc("get_my_pending_invitations"),
@@ -117,6 +132,8 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     supabase.from("request").select("id", { count: "exact", head: true }).eq("requester_id", me.id),
     supabase.rpc("get_open_board"),
     readMockProposals(supabase, me.id),
+    supabase.from("request").select("status, expires_at").eq("requester_id", me.id).eq("status", "open"),
+    supabase.from("invitation").select("origin").eq("inviter_learner_id", me.id).eq("status", "pending"),
   ]);
 
   const upcomingAll = ((sessRes.data as UpcomingSession[] | null) ?? [])
@@ -170,6 +187,9 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     nextAction = { kind: "find_partner" };
   }
 
+  const myOpen = (myOpenRes.data as { status: string | null; expires_at: string | null }[] | null) ?? [];
+  const sent = (sentRes.data as { origin: string | null }[] | null) ?? [];
+
   const requestCount = reqCountRes.count ?? 0;
   const isFirstRun =
     requestCount === 0 &&
@@ -179,6 +199,7 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
     handraises.length === 0;
 
   return {
+    who: me.id.slice(0, 8),
     firstName: me.full_name?.split(/\s+/)[0] ?? null,
     consentNeeded: !(
       me.consent_status === "agreed" &&
@@ -209,5 +230,13 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       weekLabels: weekLabels(nowMs, tz, 7),
     },
     discovery: { openRequests: board.length },
+    waiting: {
+      openRequests: placesUsed(myOpen, nowMs),
+      invitesSent: sent.filter((i) => i.origin === "requester_invite").length,
+      handsRaised: sent.filter((i) => i.origin === "volunteer_handraise").length,
+      invitedBy: invitations.map((i) => i.inviter_name),
+      handsFrom: handraises.map((h) => h.volunteer_name),
+    },
+    scorecardsWritten: completedDone.filter((c) => c.i_left_feedback).length,
   };
 }

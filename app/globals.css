@@ -72,6 +72,7 @@
 
   /* motion: one easing curve for everything that moves; loading-outline greys */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --tour-dim: rgba(6, 14, 26, 0.58);
   --sk: #e6eaf0;
   --sk-hi: #f7f9fb;
   --flap: #0e4c94; /* countdown tiles on the blue block (same in both themes) */
@@ -121,6 +122,7 @@
   --elev-card-hover: 0 4px 14px rgba(0, 0, 0, 0.45);
   --elev-pop: 0 12px 32px rgba(0, 0, 0, 0.55);
 
+  --tour-dim: rgba(2, 6, 13, 0.68);
   --sk: #1c2a40;
   --sk-hi: #2a3b56;
 }
@@ -328,6 +330,30 @@ details[data-closing] > summary .faq-mark { rotate: 0deg; }
   animation: sheen 0.95s ease-out 0.9s;
 }
 @keyframes sheen { to { transform: translateX(130%); } }
+
+/* ---- Page tours (components/tour) ------------------------------------------ */
+/* Above the page and its bars (z-30), under the booking confetti (z-60). The
+   dim layer has a hole cut out where the highlighted thing is, so that thing
+   can still be used. Everything glides from one step to the next only while
+   data-glide is on; otherwise the highlight sticks to the thing. */
+.tour-layer { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
+.tour-dim { position: absolute; inset: 0; background: var(--tour-dim); pointer-events: auto; animation: fade-in 0.25s ease-out both; }
+.tour-ring { position: absolute; border-radius: 9px; box-shadow: 0 0 0 2px #4da8f7, 0 0 0 6px rgba(77, 168, 247, 0.3); }
+.tour-card { position: absolute; left: 0; top: 0; width: calc(100% - 24px); pointer-events: auto; animation: fade-in 0.25s ease-out both; }
+.tour-layer[data-glide] .tour-dim { transition: clip-path 0.4s var(--ease); }
+.tour-layer[data-glide] .tour-ring { transition: left 0.4s var(--ease), top 0.4s var(--ease), width 0.4s var(--ease), height 0.4s var(--ease); }
+.tour-layer[data-glide] .tour-card { transition: transform 0.4s var(--ease); }
+/* Spare room at the end of the page while a tour (or the card that offers it)
+   is up, so the last button can always be scrolled clear of the card. */
+.tour-on body::after { content: ""; flex: none; height: 340px; }
+.tour-offered body::after { content: ""; flex: none; height: 150px; }
+/* The small pictures in tour cards: --d is when each piece comes in. */
+.tour-come { animation: rise-in 0.45s var(--d, 0s) var(--ease) both; }
+.tour-go { animation: tour-go 0.2s var(--d, 0s) both; }
+.tour-fill { transform-origin: left; animation: tour-fill 4.2s linear both; }
+.tour-again { animation: fade-in 0.2s 4.4s both; }
+@keyframes tour-go { to { opacity: 0; } }
+@keyframes tour-fill { from { transform: scaleX(0); } }
 
 /* ---- Reduce motion --------------------------------------------------------- */
 /* Delays are removed too: a delayed animation would otherwise still hold its

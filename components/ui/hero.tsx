@@ -12,6 +12,7 @@ export function HeroBlock({
   actions,
   aside,
   className,
+  tour,
 }: {
   eyebrow: string;
   title: React.ReactNode;
@@ -19,9 +20,14 @@ export function HeroBlock({
   actions?: React.ReactNode;
   aside?: React.ReactNode;
   className?: string;
+  // The mark a page tour points at (lib/tours.ts).
+  tour?: string;
 }) {
   return (
-    <section className={cn("hero-spot animate-rise rounded-md bg-hero p-5 text-on-hero sm:px-7 sm:py-6", className)}>
+    <section
+      data-tour={tour}
+      className={cn("hero-spot animate-rise rounded-md bg-hero p-5 text-on-hero sm:px-7 sm:py-6", className)}
+    >
       <Spotlight />
       <div className="grid gap-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
         <div className="min-w-0">

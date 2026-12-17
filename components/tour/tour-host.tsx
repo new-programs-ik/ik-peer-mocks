@@ -1,0 +1,394 @@
+"use client";
+
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { prefersReducedMotion } from "@/lib/motion";
+import {
+  TOURS,
+  TOUR_STORE_KEY,
+  firstVisit,
+  holeFor,
+  isLoaded,
+  placeCard,
+  pointAt,
+  readMemory,
+  remember,
+  scrollNeeded,
+  tourFor,
+  usableSteps,
+  withName,
+  type Rect,
+  type TourKey,
+  type TourPicture,
+  type TourStep,
+} from "@/lib/tours";
+import { TourCard } from "./tour-card";
+
+// Runs the page tours. Sits once in the app frame (components/nav/app-shell),
+// outside the page itself, and knows from the address which tour a page has. The
+// frame gives it a new key on every page, so leaving a page ends its tour.
+//   - First visit: Home's tour opens by itself (until the first mock is done);
+//     every other page offers its tour in a corner card.
+//   - "Show me around" (in the frame) calls start() through the ref.
+//   - While a tour runs, the page is dimmed except for the thing the card is
+//     about. That thing stays usable: type in the field, tap the chip.
+// The words, the rules and the sums are in lib/tours.ts.
+
+export type TourHandle = { start: () => void };
+
+type Shown = { step: TourStep; picture: TourPicture | null };
+type Run = { key: TourKey; shown: Shown[]; i: number };
+type Note = { kind: "offer" | "hint" | "empty"; tips: number };
+
+// The bar that stays at the top of the screen on a phone (h-14 in the frame).
+const PHONE_BAR = 56;
+const NARROW = 768; // below this the sidebar is gone and the phone bars show
+
+// The element that carries a mark, if it is showing. The menu is drawn twice
+// (sidebar and phone tabs) and only one of the two shows.
+function findMark(name: string): HTMLElement | null {
+  for (const el of document.querySelectorAll<HTMLElement>(`[data-tour="${name}"]`)) {
+    if (el.getClientRects().length > 0) return el;
+  }
+  return null;
+}
+const has = (name: string) => findMark(name) !== null;
+
+// What was seen is kept in this browser. If storage is blocked, it is kept
+// until the page is closed, so a tour never opens again and again.
+let memoryOnly: string | null = null;
+function readStore(): string | null {
+  try {
+    return window.localStorage.getItem(TOUR_STORE_KEY) ?? memoryOnly;
+  } catch {
+    return memoryOnly;
+  }
+}
+function note(who: string, add: { seen?: string; hinted?: boolean }) {
+  memoryOnly = remember(readStore(), who, add);
+  try {
+    window.localStorage.setItem(TOUR_STORE_KEY, memoryOnly);
+  } catch {
+    // Blocked or full: memoryOnly still has it.
+  }
+}
+
+export function TourHost({
+  pathname,
+  firstName,
+  who,
+  ref,
+}: {
+  pathname: string;
+  firstName: string | null;
+  // Whose tours these are (a piece of the learner id), for what was seen.
+  who: string;
+  ref: React.Ref<TourHandle>;
+}) {
+  const [run, setRun] = useState<Run | null>(null);
+  const [aside, setAside] = useState<Note | null>(null);
+  const corner = run ? null : aside;
+
+  const layerRef = useRef<HTMLDivElement>(null);
+  const dimRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const cornerRef = useRef<HTMLParagraphElement>(null);
+  const cameFrom = useRef<HTMLElement | null>(null);
+
+  const start = useCallback(() => {
+    const key = tourFor(pathname);
+    if (!key) return;
+    const { steps } = TOURS[key];
+    // Still loading, or a page without its usual content (such as the post page
+    // at the limit of three requests): say so instead of doing nothing.
+    if (!isLoaded(steps, has)) {
+      setAside({ kind: "empty", tips: 0 });
+      return;
+    }
+    cameFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    note(who, { seen: key });
+    setAside(null);
+    setRun({
+      key,
+      i: 0,
+      shown: usableSteps(steps, has).map((step) => ({ step, picture: pointAt(step, has).picture })),
+    });
+  }, [pathname, who]);
+
+  useImperativeHandle(ref, () => ({ start }), [start]);
+
+  // First visit to a page with a tour. The page may still be loading, so look
+  // twice a second (for at most 20 seconds) until something to point at is there.
+  useEffect(() => {
+    const key = tourFor(pathname);
+    if (!key) return;
+    let looks = 0;
+    const timer = window.setInterval(() => {
+      const seen = readMemory(readStore(), who).seen.includes(key);
+      if (seen || ++looks > 40) {
+        window.clearInterval(timer);
+        return;
+      }
+      const what = firstVisit(TOURS[key], has);
+      if (!what) return;
+      window.clearInterval(timer);
+      if (what === "open") start();
+      else setAside({ kind: "offer", tips: usableSteps(TOURS[key].steps, has).length });
+    }, 500);
+    return () => window.clearInterval(timer);
+  }, [pathname, who, start]);
+
+  // The first time a tour or an offer is closed, show where to find it again.
+  const hint = useCallback(() => {
+    if (readMemory(readStore(), who).hinted) return;
+    note(who, { hinted: true });
+    setAside({ kind: "hint", tips: 0 });
+  }, [who]);
+
+  const close = useCallback(() => {
+    setRun(null);
+    setAside(null);
+    if (cameFrom.current?.isConnected) cameFrom.current.focus({ preventScroll: true });
+    hint();
+  }, [hint]);
+
+  const go = useCallback((by: number) => {
+    setRun((r) => (r && r.i + by >= 0 && r.i + by < r.shown.length ? { ...r, i: r.i + by } : r));
+  }, []);
+
+  const step = run ? run.shown[run.i].step : null;
+
+  // Put the highlight and the card in place, and keep them there.
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    const dim = dimRef.current;
+    const ring = ringRef.current;
+    const card = cardRef.current;
+    if (!step || !layer || !dim || !ring || !card) return;
+    // Spare room at the end of the page, so even the last thing on it can be
+    // scrolled clear of the card (.tour-on in globals.css).
+    document.documentElement.classList.add("tour-on");
+
+    const target = () => {
+      const { name } = pointAt(step, has);
+      return name ? findMark(name) : null;
+    };
+    // `shift`: how far the page is about to scroll, so the highlight goes
+    // straight to where the thing will be.
+    const place = (glide: boolean, shift = 0) => {
+      const view = { width: layer.clientWidth, height: layer.clientHeight };
+      const size = { width: card.offsetWidth, height: card.offsetHeight };
+      const el = target();
+      let hole: Rect | null = null;
+      if (el) {
+        const b = el.getBoundingClientRect();
+        hole = holeFor({ left: b.left, top: b.top - shift, width: b.width, height: b.height }, view);
+      }
+      layer.toggleAttribute("data-glide", glide);
+      const h = hole ?? { left: view.width / 2, top: view.height / 2, width: 0, height: 0 };
+      const r = h.left + h.width;
+      const btm = h.top + h.height;
+      dim.style.clipPath =
+        "polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, " +
+        `${h.left}px ${h.top}px, ${h.left}px ${btm}px, ${r}px ${btm}px, ${r}px ${h.top}px, ${h.left}px ${h.top}px)`;
+      ring.style.cssText = `left:${h.left}px;top:${h.top}px;width:${h.width}px;height:${h.height}px`;
+      ring.hidden = !hole;
+      const at = placeCard({ hole, card: size, view, narrow: view.width < NARROW, side: step.side });
+      card.style.transform = `translate(${at.x}px, ${at.y}px)`;
+    };
+
+    // Scroll only when the thing and its card don't both fit as they are.
+    let shift = 0;
+    const el = target();
+    if (el && !step.fixed) {
+      const b = el.getBoundingClientRect();
+      const narrow = layer.clientWidth < NARROW;
+      const want = scrollNeeded({
+        target: { left: b.left, top: b.top, width: b.width, height: b.height },
+        card: { width: card.offsetWidth, height: card.offsetHeight },
+        view: { width: layer.clientWidth, height: layer.clientHeight },
+        topBar: narrow ? PHONE_BAR : 0,
+      });
+      const room = document.documentElement.scrollHeight - layer.clientHeight - window.scrollY;
+      shift = Math.min(Math.max(want, -window.scrollY), Math.max(0, room));
+    }
+    place(true, shift);
+    if (shift !== 0) window.scrollBy({ top: shift, behavior: prefersReducedMotion() ? "instant" : "smooth" });
+
+    // While the page glides there, let the highlight glide too. After that it
+    // sticks to the thing: when the page scrolls, or the thing grows (a free
+    // time was added), it follows at once.
+    let settled = false;
+    const settle = () => {
+      settled = true;
+      place(false);
+    };
+    const follow = () => {
+      if (settled) place(false);
+    };
+    const timer = window.setTimeout(settle, shift === 0 ? 450 : 1000);
+    window.addEventListener("scrollend", settle);
+    window.addEventListener("scroll", follow, { passive: true });
+    window.addEventListener("resize", follow);
+    const watch = new ResizeObserver(follow);
+    watch.observe(card);
+    if (el) watch.observe(el);
+
+    card.querySelector<HTMLElement>("[data-tour-title]")?.focus({ preventScroll: true });
+
+    return () => {
+      document.documentElement.classList.remove("tour-on");
+      window.clearTimeout(timer);
+      window.removeEventListener("scrollend", settle);
+      window.removeEventListener("scroll", follow);
+      window.removeEventListener("resize", follow);
+      watch.disconnect();
+    };
+  }, [step]);
+
+  // Keys and focus. Escape always closes. Arrows and Tab belong to the card only
+  // while the focus is in it (someone may be typing in the highlighted field).
+  useEffect(() => {
+    if (!step) return;
+    let tabbing = false;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Tab") {
+        tabbing = true; // until the focus has moved, which happens at once
+        window.setTimeout(() => (tabbing = false));
+      }
+      if (e.key === "Escape") {
+        e.preventDefault();
+        close();
+        return;
+      }
+      const card = cardRef.current;
+      if (!card || !card.contains(document.activeElement)) return;
+      if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === "Tab") {
+        const buttons = Array.from(card.querySelectorAll<HTMLElement>("button")).filter((b) => b.getClientRects().length > 0);
+        const first = buttons[0];
+        const last = buttons[buttons.length - 1];
+        const on = document.activeElement;
+        if (e.shiftKey && (on === first || !buttons.includes(on as HTMLElement))) {
+          e.preventDefault();
+          last?.focus();
+        } else if (!e.shiftKey && on === last) {
+          e.preventDefault();
+          first?.focus();
+        }
+      }
+    };
+    // The focus landed on something dimmed. With Tab, out of the highlighted
+    // field: on to the card. Put there by the page (it found a mistake in the
+    // form): the person is needed there, so the tour gets out of the way.
+    const onFocus = (e: FocusEvent) => {
+      const to = e.target as Node;
+      const card = cardRef.current;
+      const { name } = pointAt(step, has);
+      if (card?.contains(to) || to === cameFrom.current || (name && findMark(name)?.contains(to))) return;
+      if (tabbing) card?.querySelector<HTMLElement>("[data-tour-title]")?.focus({ preventScroll: true });
+      else setRun(null);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("focusin", onFocus);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("focusin", onFocus);
+    };
+  }, [step, close, go]);
+
+  // The offer sits over the end of the page, so give that some spare room too.
+  const offered = corner?.kind === "offer";
+  useEffect(() => {
+    if (!offered) return;
+    document.documentElement.classList.add("tour-offered");
+    return () => document.documentElement.classList.remove("tour-offered");
+  }, [offered]);
+
+  // The small note beside "Show me around": put it next to the button, and take
+  // it away after a few seconds.
+  const noteKind = corner && corner.kind !== "offer" ? corner.kind : null;
+  useLayoutEffect(() => {
+    const el = cornerRef.current;
+    if (!noteKind || !el) return;
+    const b = findMark("around")?.getBoundingClientRect();
+    if (b) {
+      if (window.innerWidth < NARROW) el.style.cssText = `right:12px;top:${b.bottom + 8}px`;
+      else el.style.cssText = `left:${b.right + 10}px;top:${b.top}px`;
+    }
+    const timer = window.setTimeout(() => setAside(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [noteKind]);
+
+  if (run && step) {
+    const { picture } = run.shown[run.i];
+    return (
+      <div ref={layerRef} className="tour-layer">
+        <div ref={dimRef} className="tour-dim" />
+        <div ref={ringRef} className="tour-ring" />
+        <div ref={cardRef} className={`tour-card ${step.welcome ? "max-w-[420px]" : "max-w-[340px]"}`}>
+          <TourCard
+            key={run.i}
+            step={step}
+            title={withName(step.title, firstName)}
+            picture={picture}
+            index={run.i}
+            count={run.shown.length}
+            onNext={() => go(1)}
+            onBack={() => go(-1)}
+            onClose={close}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (corner?.kind === "offer") {
+    const key = tourFor(pathname);
+    return (
+      <section
+        aria-label="Tour of this page"
+        className="animate-rise fixed inset-x-3 bottom-20 z-40 rounded-md border border-border bg-surface p-4 shadow-pop md:inset-x-auto md:bottom-6 md:right-6 md:w-80"
+      >
+        <h2 className="font-display text-base font-semibold text-foreground">{key && TOURS[key].ask}</h2>
+        <p className="mt-0.5 text-sm text-muted">
+          {corner.tips === 1 ? "One quick tip shows how it works." : `${corner.tips} quick tips show how it works.`}
+        </p>
+        <div className="mt-3 flex items-center gap-2">
+          <Button type="button" size="sm" onClick={start}>
+            Show me
+          </Button>
+          <Button
+            type="button"
+            variant="subtle"
+            size="sm"
+            onClick={() => {
+              if (key) note(who, { seen: key });
+              setAside(null);
+              hint();
+            }}
+          >
+            Not now
+          </Button>
+        </div>
+      </section>
+    );
+  }
+
+  if (noteKind) {
+    return (
+      <p
+        ref={cornerRef}
+        role="status"
+        className="animate-rise fixed z-40 max-w-[230px] rounded-md bg-foreground px-3 py-2 text-[13px] font-medium text-background shadow-pop"
+      >
+        {noteKind === "hint"
+          ? "You can start a page's tour from here any time."
+          : "There's nothing to show on this page right now."}
+      </p>
+    );
+  }
+  return null;
+}

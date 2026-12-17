@@ -41,6 +41,7 @@ export default async function RootLayout({
   } = await supabase.auth.getUser();
 
   let userName: string | null = null;
+  let who = "me";
   let isAdmin = false;
   let counts: NavCounts = { mocks: 0 };
   if (user) {
@@ -48,6 +49,7 @@ export default async function RootLayout({
     // the shell renders, so the Admin item never flickers for non-admins.
     const { data: learners } = await supabase.from("learner").select("id, full_name, is_admin").limit(1);
     userName = (learners?.[0]?.full_name as string | null) ?? null;
+    who = (learners?.[0]?.id as string | undefined)?.slice(0, 8) ?? who;
     isAdmin = learners?.[0]?.is_admin === true;
     counts = await getNavCounts(supabase, (learners?.[0]?.id as string | undefined) ?? null);
   }
@@ -68,6 +70,7 @@ export default async function RootLayout({
           authed={!!user}
           userName={userName}
           userEmail={user?.email ?? null}
+          who={who}
           counts={counts}
           isAdmin={isAdmin}
         >

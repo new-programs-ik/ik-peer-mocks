@@ -176,7 +176,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
 
       <RequiredNote />
 
-      <div>
+      <div data-tour="post-topic">
         <label className="block text-sm font-medium">
           What do you want to practice?<RequiredMark />
         </label>
@@ -253,7 +253,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
         </select>
       </div>
 
-      <fieldset>
+      <fieldset data-tour="post-types">
         <legend className="text-sm font-medium">
           Interview types (choose at least one)<RequiredMark />
         </legend>
@@ -284,7 +284,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
           A mock is 90 minutes: about 45 minutes each, so you both interview one another. You
           and your partner can agree to run shorter or longer.
         </p>
-        <div className="mt-3">
+        <div className="mt-3" data-tour="post-times">
           <AvailabilityWindows
             windows={windows}
             onChange={setWindows}
@@ -302,6 +302,7 @@ export default function RequestForm({ prefill }: { prefill: Prefill }) {
       <div className="flex items-center gap-4 pt-2">
         <button
           type="submit"
+          data-tour="post-submit"
           disabled={saving}
           className="inline-flex h-11 items-center justify-center rounded-md bg-primary px-6 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-hover active:scale-[0.97] disabled:opacity-50"
         >

@@ -9,11 +9,14 @@ import { refreshProfileSummary, summaryNeedsRefresh } from "@/lib/profile-summar
 import { PageContainer } from "@/components/ui/page";
 import { getHomeData } from "@/lib/home-data";
 import { ensureLearner, needsOnboarding } from "@/lib/account-setup";
+import { LIST_OFF_COOKIE, firstMock } from "@/lib/first-mock";
+import { formatRange } from "../request/availability";
+import { FirstMockList } from "./first-mock-list";
 import { SetupPending } from "./setup-pending";
 import {
   ActionHero,
   ConsentBar,
-  FirstRun,
+  FirstRunHero,
   NeedsYou,
   NextMockHero,
   QuickActions,
@@ -40,7 +43,8 @@ export default async function HomePage({
   if (!setup.ok) return <SetupPending />;
 
   // A cohort join link was opened before signing in: finish joining first.
-  if ((await cookies()).get(JOIN_INTENT_COOKIE)) redirect("/join/complete");
+  const jar = await cookies();
+  if (jar.get(JOIN_INTENT_COOKIE)) redirect("/join/complete");
 
   // Profile not yet confirmed -> send them to onboarding (the row now exists, so
   // onboarding renders the form directly — no flash, no manual refresh).
@@ -77,6 +81,35 @@ export default async function HomePage({
   // quick-action tiles only appear when the hero is about something else.
   const heroHasActions = !data.nextSession && data.nextAction.kind === "find_partner";
 
+  // "Your first mock": shown until the first scorecard is written (then once
+  // more, to say so), unless this person put it away on this device.
+  const { attention: a, waiting: w, nextSession: next } = data;
+  const owed = a.feedbackOwed[0] ?? null;
+  const list = firstMock({
+    agreed: !data.consentNeeded,
+    openRequests: w.openRequests,
+    invitesSent: w.invitesSent,
+    handsRaised: w.handsRaised,
+    invitedBy: w.invitedBy,
+    handsFrom: w.handsFrom,
+    toReconfirm: a.reconfirms,
+    next: next && { id: next.session_id, who: next.other_name, when: formatRange(next.start_time, next.end_time, data.tz) },
+    owed: owed && { id: owed.session_id, who: owed.other_name },
+    finished: data.scorecardsWritten,
+  });
+  const listOn = data.scorecardsWritten <= 1 && jar.get(LIST_OFF_COOKIE)?.value !== data.who;
+  const guiding = listOn && !list.finished;
+  // "Needs you" leaves out the one thing the list's next step already names, with
+  // its button. Everything else that is waiting stays in it.
+  const covered = guiding ? list.covers : null;
+  const needsYou = {
+    ...a,
+    invitations: covered === "answers" ? 0 : a.invitations,
+    handraises: covered === "answers" ? 0 : a.handraises,
+    reconfirms: covered === "reconfirm" ? 0 : a.reconfirms,
+    feedbackOwed: covered === "scorecard" && a.feedbackOwed.length === 1 ? [] : a.feedbackOwed,
+  };
+
   return (
     <PageContainer>
       <p className="text-sm font-medium text-subtle">{today}</p>
@@ -108,23 +141,27 @@ export default async function HomePage({
         </div>
       )}
 
-      {data.consentNeeded && <ConsentBar />}
+      {/* With the list on screen, choosing how to take part is its next step. */}
+      {data.consentNeeded && !listOn && <ConsentBar />}
 
-      {data.isFirstRun ? (
-        <FirstRun openRequests={openRequests} />
-      ) : (
-        <div className="mt-8 space-y-10">
-          {data.nextSession ? (
-            <NextMockHero s={data.nextSession} tz={data.tz} serverNow={data.serverNow} />
-          ) : (
-            <ActionHero action={data.nextAction} openRequests={openRequests} />
-          )}
-          <NeedsYou attention={data.attention} />
-          {!heroHasActions && <QuickActions openRequests={openRequests} />}
-          <Scoreboard progress={data.progress} />
-          <Upcoming sessions={data.nextSession ? data.upcoming.slice(1) : data.upcoming} tz={data.tz} />
-        </div>
-      )}
+      <div className="mt-8 space-y-10">
+        {data.nextSession ? (
+          <NextMockHero s={data.nextSession} tz={data.tz} serverNow={data.serverNow} />
+        ) : data.isFirstRun ? (
+          <FirstRunHero openRequests={openRequests} />
+        ) : (
+          <ActionHero
+            action={data.nextAction}
+            openRequests={openRequests}
+            mocksDone={data.progress.completedTotal}
+          />
+        )}
+        {listOn && <FirstMockList list={list} who={data.who} />}
+        <NeedsYou attention={needsYou} />
+        {!heroHasActions && !guiding && <QuickActions openRequests={openRequests} />}
+        <Scoreboard progress={data.progress} />
+        <Upcoming sessions={data.nextSession ? data.upcoming.slice(1) : data.upcoming} tz={data.tz} />
+      </div>
     </PageContainer>
   );
 }

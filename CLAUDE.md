@@ -1587,4 +1587,35 @@ This file is the *how we work together* layer on top of it.
   session says whose it is (`requester_id`) or which one it is (`id`); the
   row rules alone are not enough.** Check:
   `scripts/checks/own-requests.check.mts`.
+- **Walkthroughs, batch 1: page tours and the "Your first mock" list
+  (2026-12-17; no DB change).** Spec
+  `docs/superpowers/specs/2026-12-17-walkthroughs-design.md`: three batches,
+  approved from a clickable demo. Batch 1 = the tour itself, Home, Post a
+  request, and the list. **Tours:** `lib/tours.ts` (pure) holds every tour's
+  words, the `data-tour` marks its steps point at, which page has which tour
+  (`tourFor`) and the sums (where the card goes, how far to scroll, what was
+  seen); `scripts/checks/tours.check.mts` fails when a step names a mark no page
+  has. `components/tour/`: `tour-host.tsx` runs them, once, in the app frame
+  (keyed by page, so leaving a page ends its tour), `tour-card.tsx` is the card,
+  `tour-picture.tsx` the small moving pictures. "Show me around" (sidebar;
+  compass button on a phone) appears only on pages with a tour. Home's tour
+  opens by itself the first time, only while the "Your first mock" list is on the
+  page; other pages offer theirs in a corner card. What was seen is kept in the
+  browser (localStorage `ikpm-tours`), per person by the first 8 characters of
+  the learner id. The highlighted thing stays usable; the tour ends if the page
+  itself moves the focus elsewhere (a mistake found in the form). **To add a
+  tour:** write it in `TOURS`, add its page to `tourFor`, put its marks on the
+  page. **"Your first mock":** `lib/first-mock.ts` (pure rules; check
+  `first-mock`) + `app/home/first-mock-list.tsx`: five steps worked out from what
+  is true right now (so a step can un-tick), with one sentence and its buttons on
+  the next step. It replaces Home's three starter steps; while it is shown it
+  takes the place of the "choose how to take part" bar and the two quick tiles,
+  and "Needs you" leaves out only what the next step already names (`covers`).
+  "Hide" sets the cookie `first_mock_off` (with the person's id piece, so
+  someone else on the same device still sees theirs). It stays until the first
+  scorecard is written, then says "That's your first mock done" once. Also:
+  Home's "Line up your … mock" headline says "first" until a mock is done
+  (`lineUpLabel`), and the sidebar scrolls when the window is too short for it.
+  Testing note: a scripted click does not make the window active, so focus events
+  never fire; use real clicks and keys for anything that depends on focus.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.

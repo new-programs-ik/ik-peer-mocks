@@ -96,6 +96,16 @@ export function MoonIcon({ className }: IconProps) {
   );
 }
 
+// A compass: "Show me around".
+export function CompassIcon({ className }: IconProps) {
+  return (
+    <svg {...base} className={className}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4 5.4-2.2Z" />
+    </svg>
+  );
+}
+
 export function HelpIcon({ className }: IconProps) {
   return (
     <svg {...base} className={className}>

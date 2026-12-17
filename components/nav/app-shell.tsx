@@ -1,18 +1,24 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/components/ui/cn";
-import { SignOutIcon, AdminIcon, HelpIcon } from "./icons";
+import { SignOutIcon, AdminIcon, HelpIcon, CompassIcon } from "./icons";
 import { NAV_ITEMS, showShell, isActive, type NavItem } from "./nav-config";
 import { ThemeToggle } from "./theme-toggle";
 import type { NavCounts } from "@/lib/nav-counts";
+import { TourHost, type TourHandle } from "@/components/tour/tour-host";
+import { tourFor } from "@/lib/tours";
+import { readableName } from "@/lib/display-name";
 
 type ShellProps = {
   authed: boolean;
   userName: string | null;
   userEmail: string | null;
+  // A piece of the learner id: whose page tours have been seen on this device.
+  who: string;
   counts: NavCounts;
   isAdmin: boolean;
   children: React.ReactNode;
@@ -82,15 +88,19 @@ function SignOutButton({ compact = false }: { compact?: boolean }) {
 function SidebarLink({
   href,
   active,
+  tour,
   children,
 }: {
   href: string;
   active: boolean;
+  // The mark a page tour points at (lib/tours.ts).
+  tour?: string;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
+      data-tour={tour}
       aria-current={active ? "page" : undefined}
       className={cn(
         "relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
@@ -104,8 +114,11 @@ function SidebarLink({
   );
 }
 
-export function AppShell({ authed, userName, userEmail, counts, isAdmin, children }: ShellProps) {
+export function AppShell({ authed, userName, userEmail, who, counts, isAdmin, children }: ShellProps) {
   const pathname = usePathname() || "/";
+  // The page's tour, if it has one. "Show me around" starts it.
+  const tour = useRef<TourHandle>(null);
+  const hasTour = tourFor(pathname) !== null;
   const adminActive = pathname === "/admin" || pathname.startsWith("/admin/");
   const helpActive = pathname === "/help";
 
@@ -114,8 +127,9 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
 
   return (
     <div className="min-h-dvh">
-      {/* ---- Desktop: persistent navy sidebar ---- */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col bg-sidebar md:flex">
+      {/* ---- Desktop: persistent navy sidebar (scrolls when the window is too
+          short for it, so Sign out is always reachable) ---- */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col overflow-y-auto bg-sidebar md:flex">
         <div className="px-5 pb-6 pt-6">
           <Link href="/home" aria-label="IK Peer Mocks home">
             <Wordmark />
@@ -126,7 +140,7 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
             const active = isActive(item, pathname);
             const n = badgeFor(item, counts);
             return (
-              <SidebarLink key={item.href} href={item.href} active={active}>
+              <SidebarLink key={item.href} href={item.href} active={active} tour={`nav-${item.href.slice(1)}`}>
                 <item.Icon className="h-5 w-5 shrink-0" />
                 <span className="flex-1">{item.label}</span>
                 <CountBadge n={n} />
@@ -140,6 +154,17 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
               <HelpIcon className="h-5 w-5 shrink-0" />
               <span className="flex-1">Help</span>
             </SidebarLink>
+            {hasTour && (
+              <button
+                type="button"
+                data-tour="around"
+                onClick={() => tour.current?.start()}
+                className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm font-medium text-sidebar-fg transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg-active"
+              >
+                <CompassIcon className="h-5 w-5 shrink-0" />
+                <span className="flex-1">Show me around</span>
+              </button>
+            )}
             {isAdmin && (
               <SidebarLink href="/admin" active={adminActive}>
                 <AdminIcon className="h-5 w-5 shrink-0" />
@@ -183,8 +208,21 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
               )}
             >
               <AdminIcon className="h-5 w-5" />
-              <AdminBadge />
+              {/* The word makes room for the other buttons on a small phone. */}
+              <AdminBadge className="max-[430px]:hidden" />
             </Link>
+          )}
+          {hasTour && (
+            <button
+              type="button"
+              data-tour="around"
+              onClick={() => tour.current?.start()}
+              aria-label="Show me around"
+              title="Show me around"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md text-sidebar-fg transition-colors hover:bg-sidebar-hover hover:text-sidebar-fg-active"
+            >
+              <CompassIcon className="h-5 w-5" />
+            </button>
           )}
           <Link
             href="/help"
@@ -220,6 +258,7 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
             <Link
               key={item.href}
               href={item.href}
+              data-tour={`nav-${item.href.slice(1)}`}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
@@ -237,6 +276,17 @@ export function AppShell({ authed, userName, userEmail, counts, isAdmin, childre
           );
         })}
       </nav>
+
+      {/* The page tours. Here, outside the page, so a page's own entrance
+          animation can't move them. The key starts it over on every page: a
+          tour left half-way does not wait there for the way back. */}
+      <TourHost
+        key={pathname}
+        ref={tour}
+        pathname={pathname}
+        firstName={readableName(userName)?.split(/\s+/)[0] ?? null}
+        who={who}
+      />
     </div>
   );
 }

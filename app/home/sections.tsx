@@ -9,7 +9,7 @@ import { DateBlock } from "@/components/ui/date-block";
 import { formatRange } from "../request/availability";
 import type { HomeData, NextAction, UpcomingSession } from "@/lib/home-data";
 import { HelpLink } from "@/components/ui/help-link";
-import { browseLabel } from "@/lib/home-labels";
+import { browseLabel, lineUpLabel } from "@/lib/home-labels";
 
 // Home sections, kept separate from the page so each state can be reviewed on
 // its own. Order on the page: hero → needs you → quick actions → training →
@@ -36,6 +36,7 @@ export function ConsentBar() {
 export function NextMockHero({ s, tz, serverNow }: { s: UpcomingSession; tz: string; serverNow: number }) {
   return (
     <HeroBlock
+      tour="hero-next"
       eyebrow="Next mock"
       title={s.topic ?? "Mock interview"}
       sub={
@@ -76,13 +77,22 @@ function HeroNumber({ n, label }: { n: number; label: string }) {
 
 // No mock booked: the top thing to do. "find_partner" (nothing pending) is the
 // "line up your next mock" hero, carrying both main actions itself.
-export function ActionHero({ action, openRequests }: { action: NextAction; openRequests: number }) {
+export function ActionHero({
+  action,
+  openRequests,
+  mocksDone,
+}: {
+  action: NextAction;
+  openRequests: number;
+  mocksDone: number;
+}) {
   if (action.kind === "invitation") {
     return (
       <HeroBlock
+        tour="hero-next"
         eyebrow="Waiting for you"
         title={action.count === 1 ? action.label : `${action.count} people want to practice with you`}
-        sub="Pick a time to book your next mock."
+        sub="Pick a time to book your mock."
         actions={
           <Link href="/mocks?tab=invitations" className={buttonClasses("inverse", "md")}>
             Review invitations
@@ -95,6 +105,7 @@ export function ActionHero({ action, openRequests }: { action: NextAction; openR
   if (action.kind === "reconfirm") {
     return (
       <HeroBlock
+        tour="hero-next"
         eyebrow="Action needed"
         title="A time changed. Reconfirm to keep your mock."
         sub="Pick a new time from the updated free times."
@@ -110,6 +121,7 @@ export function ActionHero({ action, openRequests }: { action: NextAction; openR
   if (action.kind === "feedback") {
     return (
       <HeroBlock
+        tour="hero-next"
         eyebrow="Close out the rep"
         title="Leave a scorecard for your partner"
         sub="A few specific notes make the next mock better for both of you."
@@ -122,10 +134,12 @@ export function ActionHero({ action, openRequests }: { action: NextAction; openR
       />
     );
   }
+  const { eyebrow, title } = lineUpLabel(mocksDone);
   return (
     <HeroBlock
-      eyebrow="Ready for the next rep"
-      title="Line up your next mock"
+      tour="hero-next"
+      eyebrow={eyebrow}
+      title={title}
       sub="Post a request with your free times, or join a peer who's already looking."
       actions={
         <>
@@ -296,48 +310,32 @@ export function Upcoming({ sessions, tz }: { sessions: UpcomingSession[]; tz: st
 
 /* ------------------------------------------------------------ First run ---- */
 
-export function FirstRun({ openRequests }: { openRequests: number }) {
-  const steps = [
-    { n: "01", title: "Check your profile", body: "Your role, level and skills decide who you're matched with.", href: "/onboarding", cta: "Review profile" },
-    { n: "02", title: "Post a request", body: "Say what you want to practice and when you're free.", href: "/request/new", cta: "Post a request" },
-    { n: "03", title: "Or join someone", body: "Raise a hand on a peer's open request and propose a time.", href: "/browse", cta: "Browse requests" },
-  ];
+// The blue block before someone has done anything. The steps to a first mock are
+// the checklist under it (first-mock-list.tsx).
+export function FirstRunHero({ openRequests }: { openRequests: number }) {
   return (
-    <div className="mt-8 space-y-12">
-      <HeroBlock
-        eyebrow="Rep one"
-        title="Your first mock is one request away"
-        sub="Peers matched to your role and level. 90-minute mocks. A scorecard after every one."
-        actions={
-          <>
-            <Link href="/request/new" className={buttonClasses("inverse", "md")}>
-              Post your first request
-            </Link>
-            <Link href="/browse" className={buttonClasses("inverseOutline", "md")}>
-              {browseLabel(openRequests)}
-            </Link>
-          </>
-        }
-        aside={
-          <div className="leading-none">
-            <span className="num block text-4xl font-semibold sm:text-6xl">90</span>
-            <span className="mt-2 block text-sm font-medium text-hero-muted">minutes per mock</span>
-          </div>
-        }
-      />
-      <ol className="stagger grid gap-8 sm:grid-cols-3">
-        {steps.map((s, idx) => (
-          <li key={s.n} style={{ "--i": idx } as React.CSSProperties} className="border-t-2 border-foreground pt-3">
-            <span className="num block text-4xl font-semibold text-primary">{s.n}</span>
-            <h3 className="mt-3 font-display text-lg font-semibold text-foreground">{s.title}</h3>
-            <p className="mt-1 text-sm text-muted">{s.body}</p>
-            <Link href={s.href} className="mt-3 inline-block text-sm font-semibold text-primary hover:underline">
-              {s.cta} →
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </div>
+    <HeroBlock
+      tour="hero-start"
+      eyebrow="Rep one"
+      title="Your first mock is one request away"
+      sub="Peers matched to your role and level. 90-minute mocks. A scorecard after every one."
+      actions={
+        <>
+          <Link href="/request/new" className={buttonClasses("inverse", "md")}>
+            Post your first request
+          </Link>
+          <Link href="/browse" className={buttonClasses("inverseOutline", "md")}>
+            {browseLabel(openRequests)}
+          </Link>
+        </>
+      }
+      aside={
+        <div className="leading-none">
+          <span className="num block text-4xl font-semibold sm:text-6xl">90</span>
+          <span className="mt-2 block text-sm font-medium text-hero-muted">minutes per mock</span>
+        </div>
+      }
+    />
   );
 }
 
