@@ -118,7 +118,7 @@ export default async function AdminLearners({
               </tr>
             ) : (
               rows.map((r) => (
-                <tr key={r.id} className="hover:bg-surface-muted">
+                <tr key={r.id} data-tour="admin-row" className="hover:bg-surface-muted">
                   <td className="px-4 py-2.5">
                     <Link href={`/admin/learners/${r.id}`} className="font-medium text-foreground hover:underline">
                       {r.full_name ?? "—"}

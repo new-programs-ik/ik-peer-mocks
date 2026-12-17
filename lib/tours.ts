@@ -254,7 +254,8 @@ export const TOURS: Record<TourKey, Tour> = {
         say: "Search by name or email, or filter by domain, cohort or pilot partners. It searches every learner, not just this page.",
       },
       {
-        target: ["admin-table"],
+        // The first row; the whole table only when no learner matches.
+        target: ["admin-row", "admin-table"],
         title: "Open a learner",
         say: "Each row shows their role, place, reliability and mocks. Open one to see everything and to act.",
       },
