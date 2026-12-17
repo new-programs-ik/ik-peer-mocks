@@ -30,10 +30,15 @@ export default async function RequestsPage({
   if (!me) redirect("/onboarding");
   const tz = (me.timezone as string | null) || "UTC";
 
-  // How many of the three places are in use (own-row RLS scopes this to the
-  // caller). A request holds a place while it is open and has not expired;
-  // the database counts the same way before it accepts a new request.
-  const { data: openRows } = await supabase.from("request").select("status, expires_at").eq("status", "open");
+  // How many of the three places are in use. Own requests only, by name: while
+  // someone is invited to a request, the database also lets them read that one.
+  // A request holds a place while it is open and has not expired; the database
+  // counts the same way before it accepts a new request.
+  const { data: openRows } = await supabase
+    .from("request")
+    .select("status, expires_at")
+    .eq("requester_id", me.id)
+    .eq("status", "open");
   const openCount = placesUsed(
     (openRows as { status: string | null; expires_at: string | null }[] | null) ?? [],
     serverClock(),

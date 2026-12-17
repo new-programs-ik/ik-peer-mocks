@@ -114,7 +114,7 @@ export async function getHomeData(supabase: ServerClient): Promise<HomeData | nu
       .eq("recipient_learner_id", me.id)
       .order("created_at", { ascending: false })
       .limit(200),
-    supabase.from("request").select("id", { count: "exact", head: true }),
+    supabase.from("request").select("id", { count: "exact", head: true }).eq("requester_id", me.id),
     supabase.rpc("get_open_board"),
     readMockProposals(supabase, me.id),
   ]);

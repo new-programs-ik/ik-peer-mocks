@@ -17,6 +17,9 @@ export async function RequestsList({ learnerId, tz }: { learnerId: string; tz: s
     .select(
       "id, topic, description, role_domain, target_company, level, interview_types, cross_country_ok, max_sessions, status, created_at, expires_at",
     )
+    // Own requests only: while someone is invited to a request, the database
+    // also lets them read that one, and it is not theirs to list here.
+    .eq("requester_id", learnerId)
     .order("created_at", { ascending: false });
   const reqList = (requests as RequestRow[] | null) ?? [];
 

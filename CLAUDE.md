@@ -1576,4 +1576,15 @@ This file is the *how we work together* layer on top of it.
   still shown. (2) The first-time Home hero said "Browse 1 open requests"; both
   Home heroes now take the words from `lib/home-labels.ts` (`browseLabel`,
   `openRequestsLabel`; check `home-labels`).
+- **My Requests lists only your own requests (2026-12-17; no DB change).** While
+  someone is invited to a request, `request_select_invitee` (0012) lets them
+  read that request too, and My Requests read "every request I can see". So a
+  person with a pending invitation found the inviter's request in their own
+  list, and it used up one of their three places there: with two requests of
+  their own, "Post a request" was switched off. The three reads (`app/requests/page.tsx`,
+  `app/requests/requests-list.tsx`, the request count in `lib/home-data.ts`)
+  now name the owner. **Rule: a read of `request` under the learner's own
+  session says whose it is (`requester_id`) or which one it is (`id`); the
+  row rules alone are not enough.** Check:
+  `scripts/checks/own-requests.check.mts`.
 - Deferred in Phase 1: Quiz agent, consent + delete-my-data.
